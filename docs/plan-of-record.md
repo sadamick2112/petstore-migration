@@ -50,3 +50,121 @@ Do not edit or delete past entries; correct them with a new entry.
 **Decisions / ADRs**
 - None. The audit dispositions are **proposed only**, for the Phase 2 interview. The 24 open questions are listed in
   `docs/discovery/inventory.md`.
+
+---
+
+## 2026-12-05 — Phase 2: interview decisions
+
+**What changed**
+- Ran the Phase 2 interview: one topic at a time, recommendation first. Topics: UI, module boundaries, persistence
+  and database, the petstore→OPC hand-off, sign-on security, coding standard, test strategy, CI/CD scope, the MongoDB
+  stretch goal, placeholder images, all 24 open questions (`docs/discovery/inventory.md` §7), each High finding
+  individually, Medium findings by theme, and Low findings in one batch.
+- Recorded the answers as ADR-0001 to ADR-0025 in `docs/adr/`. `docs/adr/README.md` maps every finding (AUD-1 to
+  AUD-77) and every open question (OQ1 to OQ24) to exactly one ADR.
+- `docs/discovery/audit.md`: every disposition is now decided and cites its ADR. The column is renamed from
+  "Proposed disposition" to "Disposition", and deviations are marked *(deviation)*. Findings, evidence and risk are
+  unchanged.
+- `docs/technology-guide.md`: replacement-map statuses changed from Proposed to Decided with ADR links. Corrected
+  these entries:
+  - HTTP API (now `/api/v1`, a deviation);
+  - message format (XML kept at the OPC edge);
+  - i18n (all three locales);
+  - CI (minimal + Gitleaks; CodeQL, Dependabot and SonarCloud are follow-ups);
+  - testing (Playwright `e2e` profile);
+  - MongoDB (branch spike, catalog + order history, no inventory);
+  - Spring Boot profiles.
+
+  Added rows for card encryption, placeholder images and catalog caching.
+
+**Key decisions** (details in the ADRs)
+- Thymeleaf keeps the legacy `*.screen`/`*.do` URLs, with one template set plus message bundles (0003). A thin REST
+  API under `/api/v1` (0004).
+- Modules: `catalog`, `customer`, `signon`, `cart`, `order`, `shared`; controllers live inside the modules (0002).
+- H2, Spring Data JPA, Flyway, with seed data in dev/test only (0005). Order ID = sequence, keeping `"1001"+n` (0006).
+- Modulith `OrderPlaced` event + JPA publication registry. A stub OPC adapter emits DTD-valid PurchaseOrder 1.1 XML.
+  Orders are not persisted (0007). The dummy card is kept with its fields un-swapped and its number masked (0008).
+- Spring Security on the legacy sign-on URLs. Two-screen sign-up saved atomically. Protected pages are the legacy 4
+  plus `order.do` and `update_customer.screen`. CSRF, with state-changing links moved to POST. BCrypt (0009–0012).
+- Card number: AES-GCM at rest, masked on screen (0013).
+- Money: `BigDecimal` at the currency scale, `HALF_EVEN` (0017).
+- Test strategy (0022): contract tests tagged `@Tag("parity")` or `@Tag("deviation")`, and deviations carry the ADR in
+  the display name (`[FR-05][ADR-0010] …`).
+
+**Conflicts found and resolved in the interview**
+- The MongoDB "add order history" answer conflicted with AUD-32 (orders not persisted). Resolved: order history is
+  spike-only. The main app still does not persist orders (ADR-0024).
+- The owner's AUD-19 note "Passwords must be encrypted and not plain text" was clarified to mean the card number in
+  the hand-off. It is now masked to the last 4 digits (ADR-0008). User passwords are covered by ADR-0012.
+
+**Still open**
+- What happens to a cart line whose item is missing in the new locale (EST-15 when switching to ja_JP). This was not
+  asked in the interview and is recorded as open in ADR-0020. It must be decided before the cart task.
+
+**Exceptions to CLAUDE.md defaults, made explicit in ADRs**
+- AES-GCM nonces are random (ADR-0013). Correlation IDs are random UUIDs from an injectable supplier (ADR-0015).
+  Neither is a business ID or affects observable behavior; tests assert on decrypted or fixed values.
+
+**Follow-ups (out of scope)**
+- TLS at the proxy (AUD-23), lockout and rate limiting (AUD-15), OPC/supplier/admin-only classes (AUD-71), catalog
+  caching if ever needed (AUD-58), CodeQL, Dependabot, SonarCloud, card-key rotation.
+
+**Files touched**
+- Added: `docs/adr/README.md`, `docs/adr/0001-*.md` … `docs/adr/0025-*.md`.
+- Modified: `docs/discovery/audit.md`, `docs/technology-guide.md`, `docs/plan-of-record.md` (this entry).
+- Unchanged: `legacy/`, `docs/discovery/inventory.md` and the component docs, `CLAUDE.md`. No code.
+- To check a citation, the file names in `legacy/…/docroot/images` were listed (42 GIFs, for ADR-0025). No image
+  contents were opened.
+
+**Evidence**
+- See the verification output in this session: 77 audit rows, none left "Proposed"; every AUD and OQ ID resolves to
+  an existing ADR; `scripts/check-legacy.sh`: "legacy/ unchanged (747 files match the baseline)".
+
+**Next**
+- `requirements.md` and `design-spec.md` pick these decisions up in their own phase. Each deviation's requirement row
+  uses `Contract (deviation: ADR-nnnn)`. `scripts/equivalence_matrix.py` needs to read the parity/deviation tags
+  (ADR-0022).
+
+---
+
+## 2026-12-05 — Phase 2: owner review of the ADRs
+
+**What changed**
+- **ADR-0020 (addendum):** decided the open item. A cart line whose item is missing in the new locale (EST-15 in ja_JP)
+  shows en_US text with no price. It cannot be purchased, and it is excluded from the total and the order. If no
+  purchasable line remains, checkout behaves as an empty cart. The owner chose this from three options; the other two
+  mixed currencies. ADR-0018 now points to it. ADR-0018's not-found rule for ja item pages and lists is unchanged.
+- **ADR-0013, ADR-0015, ADR-0022:** the AES-GCM nonce source and the correlation-ID supplier are injectable. Contract
+  and integration tests replace both with fixed-value test beans. Random values are used in production only.
+- **ADR-0024:** whether the MongoDB spike includes order history is **deferred** to the start of the spike. This
+  supersedes the "spike covers catalog + orders" line in the previous entry. The main app does not persist orders
+  (AUD-32) either way.
+- `docs/adr/README.md`, `audit.md` notes and `technology-guide.md` were updated to match.
+
+**Not changed: placeholder images (ADR-0025)**
+- The owner asked to copy the original legacy images into `app/` and commit them. This is on hold.
+  `legacy/petstore1.3.1_02/IMAGE_COPYRIGHT` says the graphics "may not be reproduced in any form, in whole or in part,
+  by any means without prior written authorization of Sun and its licensors". ADR-0025 stays as written until the
+  owner decides.
+
+**Files touched**
+- `docs/adr/0013-*.md`, `0015-*.md`, `0018-*.md`, `0020-*.md`, `0022-*.md`, `0024-*.md`, `README.md`;
+  `docs/discovery/audit.md`; `docs/technology-guide.md`; this file. `legacy/` was read only: the license files were
+  opened to check the image terms.
+
+---
+
+## 2026-12-05 — Phase 2: image decision (ADR-0025 amended)
+
+**What changed**
+- This resolves the image item left on hold in the previous entry. After seeing the `IMAGE_COPYRIGHT` terms, the owner
+  asked for AI-generated images "very close to the originals". Claude declined that framing: a close imitation would
+  still reproduce the artwork in part. Claude offered new images of the **same subjects** instead.
+- Decision (ADR-0025 addendum): new GIFs at the same paths and pixel sizes. Each one shows the subject named by the
+  seed data or file name. The originals are never used as a reference (no image-to-image, no tracing, no describing
+  their composition). Claude writes the prompt list; the owner generates the images with their own tool, confirms its
+  terms allow committing the output, and adds the files.
+- Updated: `docs/adr/0025-placeholder-images.md` (addendum), `docs/adr/README.md`, `docs/technology-guide.md`.
+
+**Next**
+- The prompt list becomes its own task when `tasks.md` is written.
