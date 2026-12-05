@@ -390,3 +390,53 @@ Now fixed (below).
   With the real config they pass.
 - `./mvnw verify` (JDK 21.0.13): BUILD SUCCESS, 14 tests, 0 failures. `./mvnw verify -Pe2e`: BUILD SUCCESS, Failsafe
   "No tests to run".
+
+---
+
+## 2026-12-05 — T-IMG-PROMPTS: image prompt list (waiting on owner subjects)
+
+**Branch:** `task/T-IMG` (from `main`).
+
+**Owner decisions** (this session; recorded in an ADR-0025 addendum)
+1. **House style:** flat vector illustration (wording in `docs/image-prompts.md`).
+2. **Subjects for 14 paths:**
+   - 13 paths have no seed or code reference: `bird2/3/5/6`, `cat2/4`, `dog3`, `frog1`, `jrat1`, `lizard1`,
+     `logo-topbar`, `search`, `separator`.
+   - `dog5.gif` is shared by the Dalmatian and the Labrador Retriever in the seed.
+   - The owner asked to have Claude identify `jrat1.gif` from the image. Claude pointed out that ADR-0025 says image
+     contents are never opened.
+   - Instead, the owner will look at those images and write the subject's name only, in the "Subjects to confirm"
+     table. Claude did not open any image.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - the house style and production notes;
+   - the prompt list for all 42 paths (path, size from the GIF header, subject, subject source, prompt);
+   - the "Subjects to confirm" table, 14 rows with a blank owner column; their prompts are marked provisional;
+   - the open point about `fish1.jpg`.
+2. `scripts/check_image_prompts.py`, with `scripts/test_check_image_prompts.py` (8 tests; fixtures are header-only
+   GIFs built in a temp directory).
+3. Docs: an ADR-0025 addendum, and a technology-guide row.
+
+**Facts found** (file names, GIF headers and the seed only)
+- Sizes:
+  - pets 120x90;
+  - category icons 74x74 to 83x81;
+  - category banners 298x60;
+  - `banner_logo` 377x72;
+  - `logo-topbar` 287x59;
+  - flags 22x15;
+  - `search` 42x18;
+  - `separator` 1x18;
+  - `splash` 357x347.
+- The seed names `lizard3.gif` for the Rattlesnake product (the subject comes from the seed, not the file name).
+- `fish3.gif` is used by product Koi and by items EST-1 and EST-2 of the Angelfish product.
+- The seed names `fish1.jpg` for the Angelfish product. No such file exists among the 42 (open point, owner).
+
+**Test evidence**
+- TDD red: `test_check_image_prompts` failed with an import error before the script existed.
+- Green: 8 tests OK.
+- `python3 scripts/check_image_prompts.py`: "42 paths match the legacy file names and GIF header sizes", exit 0.
+
+**Status:** T-IMG-PROMPTS is not ticked yet. Once the owner fills the 14 subjects, Claude finalizes those prompts,
+re-runs the check and ticks the task.

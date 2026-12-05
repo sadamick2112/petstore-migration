@@ -69,3 +69,16 @@ still reproduce them in part.
 - The image tool is outside the build and is not a project dependency.
 - Image work moves into its own task in `tasks.md`: write the prompt list, the owner generates the images, Claude
   checks them.
+
+## Addendum (2026-12-05): house style and owner-supplied subjects
+Raised in T-IMG-PROMPTS. Owner decisions:
+- **House style:** a friendly flat vector illustration (simple shapes, clean outlines, a limited flat palette, a
+  plain white background, a centered subject). This was chosen over watercolor and photo-realistic styles because it
+  reads well at the small sizes and in the 256-color GIF palette. The exact wording is in `docs/image-prompts.md`.
+- **Subjects the seed and code do not settle** (14 paths, listed in `docs/image-prompts.md`). The owner may look at
+  the legacy image and supply **only the subject's name**. Claude does not open the images, and the list records no
+  pose, colors or layout, so the "originals are not a reference" rule above stands.
+- `scripts/check_image_prompts.py` checks that the list has exactly the legacy paths and their GIF header sizes. It
+  reads file names and the 10-byte header only.
+- Not decided here: the seed names `fish1.jpg` (Angelfish), which does not exist among the 42 legacy files. Adding
+  an image at that path would be a scope change, so it waits for the owner.
