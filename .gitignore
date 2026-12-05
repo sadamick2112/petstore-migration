@@ -757,3 +757,5 @@ ModFac Developer Candidate Challenge.pdf
 
 # Local dev H2 file database (design-spec §6: disposable)
 app/data/
+# Fixture JUnit reports for the equivalence-matrix tests (T-TOOLING)
+!scripts/testdata/*/app/target/
