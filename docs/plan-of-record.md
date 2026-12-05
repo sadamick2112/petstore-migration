@@ -276,3 +276,117 @@ All 22 findings were accepted. None were rejected.
 - This file
 
 `legacy/` was read only.
+
+---
+
+## 2026-12-05 — T-SCAFFOLD: buildable skeleton
+
+**What changed**
+- New Maven project `app/` with the wrapper (Maven 3.10.2). Versions pinned: **Spring Boot 3.5.16, Spring Modulith
+  1.4.14, Flyway 11.7.2** (Boot-managed). Flyway needs **no separate H2 module**: `flyway-core` 11.7.2 migrates H2
+  (seen in the context-load tests). Full version list: ADR-0001 addendum "versions pinned at scaffold".
+- Only the design-spec §12 dependencies. `spring-boot-maven-plugin` is declared too, because CLAUDE.md's run command
+  (`./mvnw spring-boot:run`) needs it.
+- Modules `shared`, `catalog`, `cart`, `signon`, `customer`, `order`, each with an `internal` package. The non-shared
+  modules declare `allowedDependencies` from the design-spec §1 graph, so `ModularityTests` enforces the map.
+- `application.yml` plus `application-dev.yml`, `-test.yml`, `-prod.yml` with the §11 keys. The prod profile also
+  sets the §9 values `server.servlet.session.cookie.secure=true` and `server.forward-headers-strategy=framework`.
+- `.gitleaks.toml` (default rules + allowlist for `application-dev.yml`, `application-test.yml`,
+  `db/seed/demo-accounts.yml`). `.gitignore` gains `app/data/` (the disposable dev H2 file database, §6).
+- `signon.internal.SecurityConfig`: the single `SecurityFilterChain`, permit-all, CSRF on (session repository,
+  `X-CSRF-TOKEN` header).
+- Quality gates: Spotless `check` bound to `verify` (google-java-format); `-Xlint:all -Werror`; JaCoCo with the
+  80/70 rule and `jacoco.haltOnFailure=false` (T-SHARED sets it to `true`).
+- Annotation processing is off (`<proc>none</proc>`). `spring-modulith-starter-core` brings two annotation
+  processors (`spring-modulith-apt`, `spring-boot-configuration-processor`) whose output is not used (§12 excludes
+  `spring-modulith-docs`), and their presence raises a `processing` lint warning that `-Werror` turns into an error.
+  Turning processing off keeps `-Xlint:all -Werror` as written; no lint category is suppressed.
+- Surefire and Failsafe exclude `${contract.pending}` = `shared,catalog,cart,signon,customer,order` and the package
+  `contract/e2e`. The `e2e` profile adds Playwright and makes Failsafe run only `**/contract/e2e/**`.
+- `junit-platform.properties`: random method order (ADR-0022).
+- The design-spec §13 contract-surface types, as signatures. `Money.of/plus/times` throw
+  `UnsupportedOperationException` until T-SHARED. The redacted `toString` of `OrderContact`, `OrderPlaced` and
+  `PlacedOrderDocument` is left to T-ORDER (noted in their Javadoc).
+- Nothing under `contract/`.
+
+**Owner decision (never-assume stop)**
+- No doc said how the AES-GCM card key is encoded or how long it is, and the dev/test profiles needed a "labeled demo
+  key". Options offered: Base64 256-bit, Base64 128-bit, or defer. **Owner chose: defer to T-CUSTOMER.** The scaffold
+  has only `petstore.card-key: ${PETSTORE_CARD_KEY}`. T-CUSTOMER decides the encoding and adds the demo key with the
+  converter. Updated: `tasks.md` (T-SCAFFOLD AC3 note, T-CUSTOMER AC2) and `design-spec.md` §11. This is a sequencing
+  decision, not a design decision, so it has no ADR.
+
+**Known, left to later tasks**
+- Spring Boot logs "Using generated security password" at startup, because no `UserDetailsService` exists yet. No
+  login mechanism is configured, so that password can't be used. T-SIGNON's `UserDetailsService` makes Boot back off.
+- The prod fail-fast on a missing `PETSTORE_CARD_KEY` comes with its consumer in T-CUSTOMER (AC2). Nothing reads the
+  key yet.
+
+**Files touched**
+- `app/pom.xml`, `app/mvnw`, `app/mvnw.cmd`, `app/.mvn/wrapper/maven-wrapper.properties`
+- `app/src/main/java/com/example/petstore/**` (application class, 12 `package-info.java`, 18 contract-surface
+  types, `signon/internal/SecurityConfig.java`)
+- `app/src/main/resources/application{,-dev,-test,-prod}.yml`
+- `app/src/test/java/com/example/petstore/{ModularityTests,DevProfileContextTests,TestProfileContextTests,ProdProfileContextTests}.java`,
+  `.../signon/internal/SecurityConfigTests.java`, `app/src/test/resources/junit-platform.properties`
+- `.gitleaks.toml`, `.gitignore`, `docs/tasks.md`, `docs/design-spec.md`, ADR-0001 addendum, this file
+
+**Test evidence**
+- TDD red first: config tests failed on missing values (for example `expected: "/petstore" but was: null`), the
+  security tests got 401 from Boot's default chain, and the module test lacked the six modules.
+- `./mvnw verify` (JDK 21.0.13): BUILD SUCCESS, 12 tests, 0 failures. `./mvnw verify -Pe2e`: BUILD SUCCESS, Failsafe
+  "No tests to run". Both also BUILD SUCCESS on JDK 25.0.3.
+- Gate probes (throwaway, deleted): a test tagged `catalog` was skipped, and it ran with `-Dcontract.pending=none`;
+  a misformatted file failed `verify` at `spotless:check`.
+- Gitleaks is not installed locally; `.gitleaks.toml` is first exercised in CI (T-CI).
+
+`legacy/` was read only.
+
+---
+
+## 2026-12-05 — T-SCAFFOLD: review findings applied
+
+**Input:** the reviewer subagent's report on T-SCAFFOLD: APPROVE WITH CHANGES, no blockers, 4 should-fix, 6 nits.
+The work is on branch `task/T-SCAFFOLD`. The earlier entry's "on main" assumption came from a stale session snapshot.
+
+**Correction to the T-SCAFFOLD entry above:** it said `ModularityTests` "enforces the map". It did not enforce the
+`shared` edge: `shared` had no `@ApplicationModule`, and the annotation's default (`OPEN_TOKEN`) allows every module.
+Now fixed (below).
+
+**Owner decisions**
+- **Constructor injection in tests too.** CLAUDE.md updated (Engineering rules), plus an ADR-0022 addendum.
+- The owner approved Claude's recommendations for the other findings:
+  - accept `spring-modulith-docs` as an unused transitive test dependency (design-spec §12, technology guide);
+  - an ADR-0021 addendum for `<proc>none</proc>`;
+  - a fixed random-order seed (ADR-0022 addendum);
+  - notes on later tasks.
+
+**Changes**
+1. `shared/package-info.java`: `@ApplicationModule(allowedDependencies = {})`, so `shared` may depend on no module
+   (design-spec §1).
+2. `SecurityConfigTests`:
+   - `csrfTokenIsAcceptedFromTheHeader` (it used `csrf().asHeader()`, which takes any header name) is replaced by
+     `sessionTokenIsAcceptedFromTheXCsrfTokenHeader`. It reads the real session token, asserts the header name
+     `X-CSRF-TOKEN`, and posts it in that literal header.
+   - New: `csrfTokenIsNotIssuedAsACookie`.
+3. `ModularityTests`: new `eachModuleDeclaresExactlyItsDesignDependencies`. It checks each module's declared
+   `allowedDependencies` against the §1 graph, with an empty list for `shared`.
+4. Constructor injection in `DevProfileContextTests`, `TestProfileContextTests`, `ProdProfileContextTests`,
+   `SecurityConfigTests`. `junit-platform.properties` gains `spring.test.constructor.autowire.mode=all` and the seed
+   `junit.jupiter.execution.order.random.seed=20260115`.
+5. Docs:
+   - design-spec §12 note on `spring-modulith-docs`;
+   - technology guide (Spring Modulith entry);
+   - ADR-0021 and ADR-0022 addenda;
+   - CLAUDE.md;
+   - `tasks.md` notes: T-CT-BASE AC4 (Flyway reset for every test-profile `@SpringBootTest` class; shared in-memory
+     database) and AC5 (constructor injection); T-SIGNON AC7 (no generated-password log); T-CI AC5 (planted-secret
+     Gitleaks check).
+
+**Test evidence**
+- TDD red: `eachModuleDeclaresExactlyItsDesignDependencies` failed ("Expecting actual not to be null", the missing
+  annotation on `shared`) before change 1, and passed after it.
+- Mutation check (throwaway, reverted): with `CookieCsrfTokenRepository` swapped in, both new CSRF tests failed.
+  With the real config they pass.
+- `./mvnw verify` (JDK 21.0.13): BUILD SUCCESS, 14 tests, 0 failures. `./mvnw verify -Pe2e`: BUILD SUCCESS, Failsafe
+  "No tests to run".

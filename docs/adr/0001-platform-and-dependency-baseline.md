@@ -47,3 +47,17 @@ is, to Claude's knowledge, past its open-source support end (about June 2026).
 - This supersedes "the newest GA release on the day the skeleton is created" in the Decision above.
 - **Known risk:** no free security patches for the 3.5 line. **Follow-up:** upgrade to Boot 4.x (OOS-16 in
   `requirements.md`).
+
+## Addendum (2026-12-05): versions pinned at scaffold (T-SCAFFOLD)
+Recorded as the Decision and the first addendum require. These are the newest releases on scaffold day within the
+lines the first addendum allows.
+- Spring Boot **3.5.16** (parent). Managed versions in use: Spring Framework 6.2.19, Spring Security 6.5.11,
+  Hibernate ORM 6.6.53.Final, Flyway **11.7.2**, H2 2.3.232, Thymeleaf 3.1.5, Tomcat 10.1.55, Jackson 2.21.4,
+  JUnit Jupiter 5.12.2.
+- Spring Modulith **1.4.14** (BOM).
+- Flyway: `flyway-core` alone supports H2 at 11.7.2 (the test contexts migrate an H2 database with it), so **no
+  separate Flyway H2 module** is added.
+- Not managed by Boot, pinned in `app/pom.xml`: Maven 3.10.2 (wrapper 3.3.4), spotless-maven-plugin 3.12.0 with
+  google-java-format 2.0.0, jacoco-maven-plugin 0.8.16, Playwright 1.65.2 (`e2e` profile).
+- Bytecode targets Java 21 (`java.version=21`). The build was verified on JDK 21.0.13 and on JDK 25.0.3 (the
+  `.sdkmanrc` default).

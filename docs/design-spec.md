@@ -420,6 +420,8 @@ requested path.
 | `spring.flyway.clean-disabled` | `true` | | `false` | |
 | `spring.jpa.open-in-view` | `false` | | | |
 
+- The dev/test demo card key is added by T-CUSTOMER, together with the converter that reads it and the decision on
+  its encoding (owner decision 2026-12-05). Until then the key is read only from `PETSTORE_CARD_KEY`.
 - The demo card key and the demo account values live only in `application-dev.yml`, `application-test.yml` and
   `db/seed/demo-accounts.yml`. Each is labeled demo, and these files are on the Gitleaks allowlist (`.gitleaks.toml`).
 - The prod context-load test supplies `PETSTORE_CARD_KEY` and `PETSTORE_DB_URL` (an H2 in-memory URL) as test
@@ -441,7 +443,9 @@ requested path.
   `maven-failsafe-plugin`.
 - JDK only: `javax.crypto` (AES-GCM), JAXP (XML), `java.text.NumberFormat`.
 - **Not used:** `thymeleaf-extras-springsecurity6` (the banner uses the `signedOn` model attribute, §1),
-  `spring-modulith-docs`, Lombok, any other test library.
+  `spring-modulith-docs`, Lombok, any other test library. `spring-modulith-docs` does arrive on the **test**
+  classpath as a transitive dependency of the allowed `spring-modulith-starter-test`. It is accepted there and stays
+  unused: no code or test calls its API (owner decision 2026-12-05, T-SCAFFOLD review).
 
 ## 13. Test design (ADR-0022 and addenda)
 

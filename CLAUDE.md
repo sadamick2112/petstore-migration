@@ -75,7 +75,8 @@ There are two kinds of tests, with different rules.
 - Coding standard: **Google Java Style** via Spotless + google-java-format. Run `./mvnw spotless:apply` before finishing.
 - Spring Modulith: one top-level package per module under `com.example.petstore`. Modules talk via their public API
   or via application events, never through another module's `internal` package. `ModularityTests` must pass.
-- Constructor injection only. No field injection. No static mutable state.
+- Constructor injection only, in production code and tests alike (test classes take their beans through the
+  constructor; `spring.test.constructor.autowire.mode=all` is set). No field injection. No static mutable state.
 - Persistence lives behind repository interfaces owned by the module, so the relational → MongoDB swap is contained.
 - Configuration goes in `application.yml` with profiles. **No secrets in the repo, ever** — no passwords, tokens,
   keys, or real credentials in code, config, tests, docs, or commit messages. Use environment variables or a git-ignored
