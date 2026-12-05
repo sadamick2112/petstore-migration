@@ -1,7 +1,8 @@
 # Architectural Decision Records
 
 Decisions for the Pet Store migration. Each ADR has: status, context, options considered, decision, consequences.
-ADRs 0001–0025 record the Phase 2 interview (2026-12-05). Later decisions append new numbers; an accepted ADR is
+ADRs 0001–0025 record the Phase 2 interview (2026-12-05). ADRs 0026–0027 and the addenda to 0012, 0016, 0017, 0018
+and 0022 record the Phase 3 design review (2026-12-05). Later decisions append new numbers; an accepted ADR is
 changed only by an addendum or a superseding ADR.
 
 **Parity vs deviation.** Each ADR's Consequences section says which contract tests it affects as *parity* (matches
@@ -23,20 +24,22 @@ legacy) or *deviation* (an approved difference). Deviation tests carry the ADR I
 | [0009](0009-authentication-and-sign-up.md) | Authentication and sign-up with Spring Security |
 | [0010](0010-protected-pages-and-path-matching.md) | Protected pages and path matching |
 | [0011](0011-csrf-and-post-for-state-changes.md) | CSRF protection and POST for state-changing links |
-| [0012](0012-password-hashing-and-registration-rules.md) | Password hashing and registration rules |
+| [0012](0012-password-hashing-and-registration-rules.md) | Password hashing and registration rules (addendum: rule violations re-render the form) |
 | [0013](0013-card-data-encrypted-and-masked.md) | Card data encrypted at rest and masked on screen |
 | [0014](0014-transport-cookies-secrets-logging.md) | Transport, cookies, secrets and sensitive logging |
 | [0015](0015-error-handling-and-logging.md) | Error handling and logging |
-| [0016](0016-server-side-form-validation.md) | Server-side form validation |
-| [0017](0017-money-bigdecimal-per-currency-scale.md) | Money as BigDecimal with per-currency scale |
-| [0018](0018-locale-selection-and-catalog-gaps.md) | Locale selection and localized catalog gaps |
+| [0016](0016-server-side-form-validation.md) | Server-side form validation (addendum: option lists) |
+| [0017](0017-money-bigdecimal-per-currency-scale.md) | Money as BigDecimal with per-currency scale (addendum: tests assert amount and currency code) |
+| [0018](0018-locale-selection-and-catalog-gaps.md) | Locale selection and localized catalog gaps (addendum: unknown IDs → 404) |
 | [0019](0019-catalog-browse-search-paging.md) | Catalog browse, search and paging |
 | [0020](0020-cart-behavior.md) | Cart behavior |
 | [0021](0021-coding-standard.md) | Coding standard |
-| [0022](0022-test-strategy.md) | Test strategy |
+| [0022](0022-test-strategy.md) | Test strategy (addendum: FR vs NFR rows; slice tags and pending list) |
 | [0023](0023-ci-scope.md) | CI scope |
 | [0024](0024-mongodb-branch-spike.md) | MongoDB stretch goal as a branch spike |
 | [0025](0025-placeholder-images.md) | Placeholder images (amended: AI-generated images of the same subjects) |
+| [0026](0026-demo-credential-prefill.md) | Demo credential pre-fill only with the demo seed |
+| [0027](0027-context-root-and-landing.md) | Context root /petstore and landing page |
 
 ## Audit findings → ADR
 

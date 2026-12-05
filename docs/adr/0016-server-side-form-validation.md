@@ -35,3 +35,12 @@ The card-field checks and the shared option list were accepted as proposed.
 - Contract tests: **parity** for which fields are required. **Deviation** (ADR-0016) for the re-rendered form (legacy:
   HTTP 500), the per-field card checks and the unified option list.
 - The exact option values and messages are listed in `design-spec.md`.
+
+## Addendum (2026-12-05): option lists
+Checked against `P/docroot/create_customer.jsp:144-172` and `P/docroot/edit_customer.jsp:230-263`. The seed rows hold
+card types `Meow Card` and `VISA` and expiry `04/04` (`P/docroot/populate/Populate-UTF8.xml:105-193`); neither list
+contains them. Decision (owner's choice from three):
+- Card types: `Java(TM) Card`, `Duke Express`, `Meow Card` (value = label; create's `Meow Club` value is dropped).
+- Expiry month: `01`–`12`. Expiry year: `2001`–`2005` (the union of both screens).
+- A stored value that is not in a list (for example `VISA`, or year `04`) is rendered as an extra option, selected,
+  and is accepted if it is submitted unchanged. Any other value outside the list is a field error.

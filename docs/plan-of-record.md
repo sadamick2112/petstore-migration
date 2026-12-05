@@ -168,3 +168,59 @@ Do not edit or delete past entries; correct them with a new entry.
 
 **Next**
 - The prompt list becomes its own task when `tasks.md` is written.
+
+---
+
+## 2026-12-05 — Phase 3: approach, requirements, design spec, tasks
+
+**What changed**
+- Wrote `approach.md`, `requirements.md` (FR-01–FR-75, NFR-01–NFR-30, OOS-1–OOS-15, and a generated AUD coverage
+  table), `design-spec.md` (module map, URL catalog, Mermaid flows, `/api/v1` contract, event catalog, data model,
+  MongoDB mapping, design choices DC-1–DC-28) and `tasks.md` (T-SCAFFOLD through T-EVIDENCE, optional
+  T-MONGO-SPIKE).
+- Updated `technology-guide.md`:
+  - fixed the status legend;
+  - seed data comes from `Populate-UTF8.xml`, not SQL scripts;
+  - cart state is a session-scoped bean;
+  - every status links its ADR;
+  - Playwright Decided, PIT Optional;
+  - added rows/notes for the context root, demo pre-fill, the Modulith registry, JAXP, Jackson and currency display.
+
+**Decisions taken in this phase** (owner answers in the planning session)
+- **FR vs NFR** (ADR-0022 addendum): fixes a test can observe are FR deviation rows. Invisible fixes are NFRs with a
+  named proof, kept out of the equivalence matrix.
+- **Pending slices** (ADR-0022 addendum): a slice tag per contract class and a `contract.pending` excludedGroups
+  list. This resolves the conflict between "write the whole locked suite first" (PLAYBOOK) and "every task ends
+  green" (CLAUDE.md).
+- **ADR-0026:** the demo-credential pre-fill happens only with `petstore.demo-prefill` (dev/test).
+- **ADR-0027:** context path `/petstore`; `/` and `/index.jsp` redirect to `main.screen`.
+- **ADR-0017 addendum:** currency is asserted by amount and currency code via `data-amount`/`data-currency`. The
+  JDK 1.4 symbols cannot be confirmed from source.
+- **ADR-0012 addendum:** every registration rule failure re-renders the form. Legacy showed `duplicate_account`.
+- **ADR-0018 addendum:** an unknown category, product or item ID returns the localized 404.
+- **ADR-0016 addendum:** card options are Java(TM) Card, Duke Express, Meow Card; months 01–12; years 2001–2005;
+  plus the stored-value rule (seed `VISA`, `04/04`).
+
+**Legacy files opened** (citation checks only, read-only)
+- `P/docroot/create_customer.jsp` and `edit_customer.jsp` option lists.
+- Seed `CardType`/`ExpiryDate` lines in `Populate-UTF8.xml`; no credential values were copied.
+- `fmt:setLocale`/`fmt:formatNumber` lines in the en/ja/zh JSPs.
+- `LICENSE` §1b: sample code may be redistributed; graphical images are excluded. The copied DTDs keep their header.
+
+**Files touched**
+- Added: `docs/approach.md`, `docs/requirements.md`, `docs/design-spec.md`, `docs/tasks.md`,
+  `docs/adr/0026-demo-credential-prefill.md`, `docs/adr/0027-context-root-and-landing.md`.
+- Modified: `docs/technology-guide.md`; addenda in `docs/adr/0012-*`, `0016-*`, `0017-*`, `0018-*`, `0022-*`;
+  `docs/adr/README.md`; this file.
+- Unchanged: `legacy/`, `docs/discovery/**`, `CLAUDE.md`, `scripts/`. No code.
+
+**Evidence**
+- `scripts/equivalence_matrix.py` parses all 75 FR rows (0/75 passing, as expected with no tests).
+- The AUD coverage table maps every AUD-1–AUD-77 to at least one FR, NFR or OOS row.
+- Every deviation row names an existing ADR file.
+
+**Flagged for owner review** (design values that no ADR fixes exactly)
+- Card-number format "12–19 digits, spaces or dashes allowed" (ADR-0016 said "sensible length").
+- REST status codes (409 for an empty cart or duplicate, 400 with a `fields` map) and the `/api/v1/csrf` endpoint.
+- The fixed test clock `2026-01-15T10:00Z`.
+- Flattening the six customer CMP tables into one `customer` table (DC-9).

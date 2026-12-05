@@ -43,3 +43,10 @@ The other findings were accepted as proposed.
 ## Consequences
 - Contract tests: **parity** for the locale rules and per-locale content. **Deviation** (ADR-0018) for the EST-15 ja
   page (legacy outcome unconfirmed) and for the locale-switch mechanism (only the redirect target is observable).
+
+## Addendum (2026-12-05): unknown catalog IDs
+No ADR covered `category.screen`, `product.screen` or `item.screen` with an ID that does not exist. Legacy
+`getCategory`/`getProduct`/`getItem` return null (`GenericCatalogDAO.java:174,227,294`); the rendered outcome is
+unconfirmed. Options offered: (1) **localized 404 (chosen)**; (2) render an empty page with 200. Rule: any category,
+product or item ID with no row in the current locale (an unknown ID, or EST-15 in ja_JP) returns the localized 404
+page. Contract tests: **deviation** (ADR-0018).
