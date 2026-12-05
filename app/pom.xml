@@ -135,6 +135,11 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <excludedGroups>${contract.pending}</excludedGroups>
+          <!-- Display names in the JUnit XML, so equivalence_matrix.py reads [FR-nn][ADR-nnnn] (ADR-0022 addendum). -->
+          <statelessTestsetReporter
+              implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+            <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+          </statelessTestsetReporter>
           <excludes>
             <!-- Browser journeys run only in the e2e profile (Failsafe). -->
             <exclude>**/contract/e2e/**</exclude>
@@ -147,6 +152,11 @@
         <artifactId>maven-failsafe-plugin</artifactId>
         <configuration>
           <excludedGroups>${contract.pending}</excludedGroups>
+          <!-- Display names in the JUnit XML, so equivalence_matrix.py reads [FR-nn][ADR-nnnn] (ADR-0022 addendum). -->
+          <statelessTestsetReporter
+              implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+            <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+          </statelessTestsetReporter>
           <excludes>
             <exclude>**/contract/e2e/**</exclude>
           </excludes>
