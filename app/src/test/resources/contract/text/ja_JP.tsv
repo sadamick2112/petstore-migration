@@ -1,0 +1,232 @@
+key	text	source
+main.title	ようこそ	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:46
+cart.title	Cart	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:56
+category.title	カテゴリ	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:75
+product.title	商品に相当するアイテム	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:66
+item.title	アイテム	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:84
+update_customer.title	顧客情報を更新	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:102
+search.title	検索	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:111
+create_customer.title	Create Customer	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:120
+order_complete.title	Order Placed	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:129
+customer.title	顧客情報	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:93
+enter_order_information.title	Enter Order Information	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:138
+signoff.title	Sign Off	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:146
+signon_welcome.title	Welcome	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:154
+signon.title	Sign On	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:163
+duplicate_account.title	Duplicate Account	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:171
+signon_error.title	Sign On Error	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:187
+cart_empty_order_error.title	Cart Empty Error	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:195
+general_error.title	General Error	P/docroot/WEB-INF/screendefinitions_ja_JP.xml:203
+banner.logo_alt	Java ペット屋さんデモ ロゴマーク	P/docroot/ja/banner.jsp:53
+banner.search_button	検索	P/docroot/ja/banner.jsp:59
+banner.account_link	顧客情報	P/docroot/ja/banner.jsp:62
+banner.cart_link	カート	P/docroot/ja/banner.jsp:63
+banner.sign_out	ログアウト	P/docroot/ja/banner.jsp:67
+banner.sign_in	ログイン	P/docroot/ja/banner.jsp:68
+banner.locale_en_alt	Change the Language to English	P/docroot/ja/banner.jsp:77
+banner.locale_ja_alt	日本語のJava ペット屋さんデモへ	P/docroot/ja/banner.jsp:88
+banner.locale_zh_alt	中文版的Java 宠物商店样板	P/docroot/ja/banner.jsp:99
+sidebar.heading	ペット	P/docroot/ja/sidebar.jsp:63
+mylist.heading	お気に入りのペット	P/docroot/ja/mylist.jsp:80
+mylist.subtitle	ここであなたのお気に入りのペットを購入できます。	P/docroot/ja/mylist.jsp:81
+footer.about	Java ペット屋さんでもは Java BluePrints for the Enterprise のサンプルアプリケーションです。詳細情報は、 Java BluePrints for the Enterpriseのウェブサイト	P/docroot/ja/footer.jsp:51
+footer.url_text	http://java.sun.com/j2ee/blueprints/	P/docroot/ja/footer.jsp:54
+footer.about_end	をご覧ください。	P/docroot/ja/footer.jsp:54
+footer.blueprints_link	Java BluePrints for the Enterprise	P/docroot/ja/footer.jsp:61
+footer.java_software_link	Java Software	P/docroot/ja/footer.jsp:62
+footer.sun_link	Sun Microsystems	P/docroot/ja/footer.jsp:63
+footer.copyright	© 2002 Sun Microsystems Inc. All rights reserved. Use is subject to license terms.	P/docroot/ja/footer.jsp:63
+main.map.birds	Birds	P/docroot/main.jsp:45
+main.map.fish	Fish	P/docroot/main.jsp:48
+main.map.dogs	Dogs	P/docroot/main.jsp:51
+main.map.reptiles	Reptiles	P/docroot/main.jsp:54
+main.map.cats	Cats	P/docroot/main.jsp:57
+main.map.alt	Pet Selection Map	P/docroot/main.jsp:65
+category.heading	このカテゴリの商品	P/docroot/ja/category.jsp:77
+category.previous	前へ	P/docroot/ja/category.jsp:122
+category.next	次へ	P/docroot/ja/category.jsp:133
+product.heading	この商品に相当するアイテム	P/docroot/ja/product.jsp:80
+product.add_to_cart	カートに追加	P/docroot/ja/product.jsp:115
+product.previous	前へ	P/docroot/ja/product.jsp:138
+product.next	次へ	P/docroot/ja/product.jsp:148
+item.list_price	定価:	P/docroot/ja/item.jsp:70
+item.your_price	今日の値段:	P/docroot/ja/item.jsp:73
+item.add_to_cart	カートに追加	P/docroot/ja/item.jsp:80
+search.no_results	該当する商品は見つかりません。	P/docroot/ja/search.jsp:81
+search.results_heading	検索の結果:	P/docroot/ja/search.jsp:88
+search.add_to_cart	カートに追加	P/docroot/ja/search.jsp:123
+search.previous	前へ	P/docroot/ja/search.jsp:144
+search.next	次へ	P/docroot/ja/search.jsp:155
+search.matching_after	をキーワードに検索した該当するアイテム	P/docroot/ja/search.jsp:91
+cart.empty	ショッピングカートには何も入ってません。	P/docroot/ja/cart.jsp:45
+cart.heading	ショッピングカート	P/docroot/ja/cart.jsp:47
+cart.remove	削除	P/docroot/ja/cart.jsp:76
+cart.update_button	カートを更新	P/docroot/ja/cart.jsp:92
+cart.total	総合計:	P/docroot/ja/cart.jsp:95
+cart.checkout	チェクアウトへ	P/docroot/ja/cart.jsp:109
+cart_empty_order_error.heading	発注エラー	P/docroot/ja/cart_empty_order_error.jsp:39
+cart_empty_order_error.message	ショッピングカートに何も入っていないため、発注できませんでした。	P/docroot/ja/cart_empty_order_error.jsp:43
+cart_empty_order_error.resubmit_note	同じ注文をすると、再度このページが表示されるかもしれません。 発注できた場合はすぐに注文内容の確認メールが届きます。	P/docroot/ja/cart_empty_order_error.jsp:46
+signon.heading	ログイン	P/docroot/ja/signon.jsp:48
+signon.returning_question	お店に入りますか ?	P/docroot/ja/signon.jsp:49
+signon.returning_yes	お店に入る場合はこちらからログインしてください。	P/docroot/ja/signon.jsp:58
+signon.username	ユーザ ID:	P/docroot/ja/signon.jsp:63
+signon.password	パスワード:	P/docroot/ja/signon.jsp:79
+signon.signin_button	ログイン	P/docroot/ja/signon.jsp:117
+signon.remember_username	ユーザ IDを保存する	P/docroot/ja/signon.jsp:122
+signon.signup_intro	新規にユーザ登録する場合はこちらに必要事項を入力してください。	P/docroot/ja/signon.jsp:136
+signon.signup_username	ユーザ ID:	P/docroot/ja/signon.jsp:141
+signon.signup_password	パスワード:	P/docroot/ja/signon.jsp:153
+signon.signup_password_repeat	パスワード (確認):	P/docroot/ja/signon.jsp:165
+signon.signup_button	新規ユーザ登録	P/docroot/ja/signon.jsp:177
+signon_error.heading	ログインエラー	P/docroot/ja/signon_failed.jsp:47
+signon_error.message	入力された情報で認証できませんでした。	P/docroot/ja/signon_failed.jsp:49
+signon_error.message_2	ユーザ名とパスワードのご確認をお願いします。	P/docroot/ja/signon_failed.jsp:50
+signon_error.back_link	ログインページに戻る	P/docroot/ja/signon_failed.jsp:52
+signoff.thanks	Java ペット屋さん デモ でのお買い物ありがとうございました。	P/docroot/ja/signoff.jsp:47
+signoff.come_again	またのお越しをお待ちしております。	P/docroot/ja/signoff.jsp:49
+duplicate_account.heading	Error:	P/docroot/ja/duplicate_account.jsp:45
+duplicate_account.message	選択されたユーザ ID は、すでに使われております。ブラウザ上で 'Back' ボタンを 使用して、前の画面に戻って異なるユーザ ID を選択して下さい。	P/docroot/ja/duplicate_account.jsp:49
+general_error.heading	サーバエラー	P/docroot/ja/general_error.jsp:60
+general_error.message	あなたのリクエストは正常に終了しませんでした。サーバで以下のエラーが 発生しました。	P/docroot/ja/general_error.jsp:65
+general_error.notify	システム管理者にお問い合わせ下さい。	P/docroot/ja/general_error.jsp:74
+order_complete.heading	注文が完了しました	P/docroot/ja/order_completed.jsp:47
+order_complete.order_id_before	あなたの注文 Id は	P/docroot/ja/order_completed.jsp:51
+order_complete.email_before	すぐに	P/docroot/ja/order_completed.jsp:54
+order_complete.thanks	Java ペット屋さんデモをご利用いただきましてありがとうございました。	P/docroot/ja/order_completed.jsp:58
+order_complete.order_id_after	です。	P/docroot/ja/order_completed.jsp:51
+order_complete.email_after	宛に確認メールが届きます	P/docroot/ja/order_completed.jsp:55
+customer.heading	顧客情報	P/docroot/ja/customer.jsp:48
+customer.contact_heading	連絡先	P/docroot/ja/customer.jsp:49
+customer.given_name	名	P/docroot/ja/customer.jsp:57
+customer.family_name	姓	P/docroot/ja/customer.jsp:53
+customer.street	町名番地	P/docroot/ja/customer.jsp:83
+customer.city	市町村名	P/docroot/ja/customer.jsp:76
+customer.state	都道府県名	P/docroot/ja/customer.jsp:69
+customer.zip	郵便番号	P/docroot/ja/customer.jsp:63
+customer.country	国名	P/docroot/ja/customer.jsp:98
+customer.phone	電話番号	P/docroot/ja/customer.jsp:106
+customer.email	E-Mail アドレス	P/docroot/ja/customer.jsp:115
+customer.card_heading	クレジットカード情報	P/docroot/ja/customer.jsp:123
+customer.card_type	クレジットカード種別	P/docroot/ja/customer.jsp:126
+customer.card_number	カード番号	P/docroot/ja/customer.jsp:133
+customer.card_expiry	有効期限	P/docroot/ja/customer.jsp:141
+customer.profile_heading	プロフィール情報	P/docroot/ja/customer.jsp:151
+customer.language_question	わたしの PetStore は次の言語を希望します。	P/docroot/ja/customer.jsp:156
+customer.language.english	英語	P/docroot/ja/customer.jsp:160
+customer.language.japanese	日本語	P/docroot/ja/customer.jsp:161
+customer.language.chinese	中国語	P/docroot/ja/customer.jsp:162
+customer.category_question	私の好きなカテゴリは、	P/docroot/ja/customer.jsp:170
+customer.category.birds	鳥	P/docroot/ja/customer.jsp:174
+customer.category.cats	猫	P/docroot/ja/customer.jsp:175
+customer.category.dogs	犬	P/docroot/ja/customer.jsp:176
+customer.category.fish	魚	P/docroot/ja/customer.jsp:177
+customer.category.reptiles	爬虫類	P/docroot/ja/customer.jsp:178
+customer.yes	はい	P/docroot/ja/customer.jsp:189
+customer.no	いいえ	P/docroot/ja/customer.jsp:192
+customer.mylist_question	MyList 機能を有効にすることを希望します。	P/docroot/ja/customer.jsp:198
+customer.mylist_description	MyList は、お買い物の時に 目に付くように、お気に入りの商品やカテゴリを表示します。	P/docroot/ja/customer.jsp:199
+customer.banner_question	ペットの情報バナー機能を有効にすることを希望します。	P/docroot/ja/customer.jsp:218
+customer.banner_description	Java ペット屋さんは、あなたのお気に入りの商品やカテゴリをもとに、お買い物の時に、ペットの情報を表示します。	P/docroot/ja/customer.jsp:220
+customer.edit_link	顧客情報を変更する	P/docroot/ja/customer.jsp:226
+customer.expiry_month_label	月:	P/docroot/ja/customer.jsp:143
+customer.expiry_year_label	年:	P/docroot/ja/customer.jsp:145
+create_customer.heading	顧客情報	P/docroot/ja/create_customer.jsp:46
+create_customer.contact_heading	連絡先	P/docroot/ja/create_customer.jsp:50
+create_customer.given_name	名	P/docroot/ja/create_customer.jsp:61
+create_customer.family_name	姓	P/docroot/ja/create_customer.jsp:54
+create_customer.street	町名番地	P/docroot/ja/create_customer.jsp:89
+create_customer.city	市町村名	P/docroot/ja/create_customer.jsp:82
+create_customer.state	都道府県名	P/docroot/ja/create_customer.jsp:73
+create_customer.zip	郵便番号	P/docroot/ja/create_customer.jsp:68
+create_customer.country	国名	P/docroot/ja/create_customer.jsp:103
+create_customer.country.usa	アメリカ	P/docroot/ja/create_customer.jsp:106
+create_customer.country.canada	カナダ	P/docroot/ja/create_customer.jsp:107
+create_customer.country.japan	日本	P/docroot/ja/create_customer.jsp:107
+create_customer.country.china	中国	P/docroot/ja/create_customer.jsp:108
+create_customer.phone	電話番号	P/docroot/ja/create_customer.jsp:113
+create_customer.email	E-Mail アドレス	P/docroot/ja/create_customer.jsp:120
+create_customer.card_heading	クレジットカード情報	P/docroot/ja/create_customer.jsp:128
+create_customer.card_number	カード番号	P/docroot/ja/create_customer.jsp:142
+create_customer.card_type	クレジットカード種別	P/docroot/ja/create_customer.jsp:132
+create_customer.card_expiry	有効期限	P/docroot/ja/create_customer.jsp:147
+create_customer.profile_heading	プロフィール情報	P/docroot/ja/create_customer.jsp:174
+create_customer.language_question	わたしの PetStore は次の言語を希望します。	P/docroot/ja/create_customer.jsp:181
+create_customer.language.english	英語	P/docroot/ja/create_customer.jsp:183
+create_customer.language.japanese	日本語	P/docroot/ja/create_customer.jsp:184
+create_customer.language.chinese	中国語	P/docroot/ja/create_customer.jsp:185
+create_customer.category_question	私の好きなカテゴリは、	P/docroot/ja/create_customer.jsp:192
+create_customer.category.birds	鳥	P/docroot/ja/create_customer.jsp:194
+create_customer.category.cats	猫	P/docroot/ja/create_customer.jsp:195
+create_customer.category.dogs	犬	P/docroot/ja/create_customer.jsp:196
+create_customer.category.fish	魚	P/docroot/ja/create_customer.jsp:197
+create_customer.category.reptiles	爬虫類	P/docroot/ja/create_customer.jsp:198
+create_customer.mylist_question	MyList 機能を有効にすることを希望します。	P/docroot/ja/create_customer.jsp:209
+create_customer.mylist_description	MyList は、お買い物の時に 目に付くように、お気に入りの商品やカテゴリを表示します。	P/docroot/ja/create_customer.jsp:209
+create_customer.banner_question	ペットの情報バナー機能を有効にすることを希望します。	P/docroot/ja/create_customer.jsp:219
+create_customer.banner_description	Java ペット屋さんは、 あなたのお気に入りの商品やカテゴリをもとに、お買い物の時に、ペットの情報を表示します。	P/docroot/ja/create_customer.jsp:219
+create_customer.submit_button	送信	P/docroot/ja/create_customer.jsp:226
+create_customer.expiry_month_label	月:	P/docroot/ja/create_customer.jsp:148
+create_customer.expiry_year_label	年:	P/docroot/ja/create_customer.jsp:163
+update_customer.heading	顧客情報	P/docroot/ja/edit_customer.jsp:48
+update_customer.contact_heading	連絡先	P/docroot/ja/edit_customer.jsp:56
+update_customer.given_name	名	P/docroot/ja/edit_customer.jsp:76
+update_customer.family_name	姓	P/docroot/ja/edit_customer.jsp:62
+update_customer.street	町名番地	P/docroot/ja/edit_customer.jsp:133
+update_customer.city	市町村名	P/docroot/ja/edit_customer.jsp:118
+update_customer.state	都道府県名	P/docroot/ja/edit_customer.jsp:104
+update_customer.zip	郵便番号	P/docroot/ja/edit_customer.jsp:91
+update_customer.country	国名	P/docroot/ja/edit_customer.jsp:160
+update_customer.country.usa	アメリカ	P/docroot/ja/edit_customer.jsp:166
+update_customer.country.canada	カナダ	P/docroot/ja/edit_customer.jsp:167
+update_customer.country.japan	日本	P/docroot/ja/edit_customer.jsp:168
+update_customer.country.china	中国	P/docroot/ja/edit_customer.jsp:169
+update_customer.phone	電話番号	P/docroot/ja/edit_customer.jsp:175
+update_customer.email	E-Mail アドレス	P/docroot/ja/edit_customer.jsp:190
+update_customer.card_heading	クレジットカード情報	P/docroot/ja/edit_customer.jsp:206
+update_customer.card_number	カード番号	P/docroot/ja/edit_customer.jsp:225
+update_customer.card_type	クレジットカード種別	P/docroot/ja/edit_customer.jsp:212
+update_customer.card_expiry	有効期限	P/docroot/ja/edit_customer.jsp:240
+update_customer.profile_heading	プロフィール情報	P/docroot/ja/edit_customer.jsp:273
+update_customer.language_question	わたしの PetStore は次の言語を希望します。	P/docroot/ja/edit_customer.jsp:279
+update_customer.language.english	英語	P/docroot/ja/edit_customer.jsp:283
+update_customer.language.japanese	日本語	P/docroot/ja/edit_customer.jsp:284
+update_customer.language.chinese	中国語	P/docroot/ja/edit_customer.jsp:285
+update_customer.category_question	私の好きなカテゴリは、	P/docroot/ja/edit_customer.jsp:292
+update_customer.category.birds	鳥	P/docroot/ja/edit_customer.jsp:296
+update_customer.category.cats	猫	P/docroot/ja/edit_customer.jsp:297
+update_customer.category.dogs	犬	P/docroot/ja/edit_customer.jsp:298
+update_customer.category.fish	魚	P/docroot/ja/edit_customer.jsp:299
+update_customer.category.reptiles	爬虫類	P/docroot/ja/edit_customer.jsp:300
+update_customer.mylist_question	MyList 機能を有効にすることを希望します。	P/docroot/ja/edit_customer.jsp:311
+update_customer.mylist_description	MyList は、お買い物の時に 目に付くように、お気に入りの商品やカテゴリを表示します。	P/docroot/ja/edit_customer.jsp:311
+update_customer.banner_question	ペットの情報バナー機能を有効にすることを希望します。	P/docroot/ja/edit_customer.jsp:322
+update_customer.banner_description	Java ペット屋さんは、 あなたのお気に入りの商品やカテゴリをもとに、お買い物の時に、ペットの情報を表示します。	P/docroot/ja/edit_customer.jsp:322
+update_customer.update_button	更新	P/docroot/ja/edit_customer.jsp:327
+update_customer.expiry_month_label	月:	P/docroot/ja/edit_customer.jsp:243
+update_customer.expiry_year_label	年:	P/docroot/ja/edit_customer.jsp:260
+enter_order_information.billing_heading	請求書送付先	P/docroot/ja/enter_order_information.jsp:49
+enter_order_information.billing.given_name	名	P/docroot/ja/enter_order_information.jsp:70
+enter_order_information.billing.family_name	姓	P/docroot/ja/enter_order_information.jsp:55
+enter_order_information.billing.street	町名番地	P/docroot/ja/enter_order_information.jsp:125
+enter_order_information.billing.city	市町村名	P/docroot/ja/enter_order_information.jsp:110
+enter_order_information.billing.state	都道府県名	P/docroot/ja/enter_order_information.jsp:96
+enter_order_information.billing.zip	郵便番号	P/docroot/ja/enter_order_information.jsp:84
+enter_order_information.billing.country	国名	P/docroot/ja/enter_order_information.jsp:152
+enter_order_information.country.usa	アメリカ	P/docroot/ja/enter_order_information.jsp:157
+enter_order_information.country.canada	カナダ	P/docroot/ja/enter_order_information.jsp:158
+enter_order_information.country.japan	日本	P/docroot/ja/enter_order_information.jsp:159
+enter_order_information.country.china	中国	P/docroot/ja/enter_order_information.jsp:160
+enter_order_information.billing.phone	電話番号	P/docroot/ja/enter_order_information.jsp:166
+enter_order_information.billing.email	E-Mailアドレス	P/docroot/ja/enter_order_information.jsp:181
+enter_order_information.shipping_heading	商品配送先	P/docroot/ja/enter_order_information.jsp:197
+enter_order_information.shipping.given_name	名	P/docroot/ja/enter_order_information.jsp:217
+enter_order_information.shipping.family_name	姓	P/docroot/ja/enter_order_information.jsp:202
+enter_order_information.shipping.street	町名番地	P/docroot/ja/enter_order_information.jsp:274
+enter_order_information.shipping.city	市町村名	P/docroot/ja/enter_order_information.jsp:260
+enter_order_information.shipping.state	都道府県名	P/docroot/ja/enter_order_information.jsp:243
+enter_order_information.shipping.zip	郵便番号	P/docroot/ja/enter_order_information.jsp:231
+enter_order_information.shipping.country	国名	P/docroot/ja/enter_order_information.jsp:301
+enter_order_information.shipping.phone	電話番号	P/docroot/ja/enter_order_information.jsp:314
+enter_order_information.shipping.email	E-Mailアドレス	P/docroot/ja/enter_order_information.jsp:329
+enter_order_information.submit_button	送信	P/docroot/ja/enter_order_information.jsp:343

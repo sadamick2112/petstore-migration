@@ -1,0 +1,25 @@
+locale	key	evidence
+en_US	mylist.subtitle	absent in en_US; present in ja_JP P/docroot/ja/mylist.jsp:81, zh_CN P/docroot/zh/mylist.jsp:81
+zh_CN	footer.about_end	absent in zh_CN; en_US has it at P/docroot/footer.jsp:52
+ja_JP	search.matching_before	absent in ja_JP; en_US has it at P/docroot/search.jsp:89
+zh_CN	search.matching_before	absent in zh_CN; en_US has it at P/docroot/search.jsp:89
+en_US	search.matching_after	absent in en_US; present in ja_JP P/docroot/ja/search.jsp:91, zh_CN P/docroot/zh/search.jsp:91
+en_US	signon_error.message_2	absent in en_US; present in ja_JP P/docroot/ja/signon_failed.jsp:50, zh_CN P/docroot/zh/signon_failed.jsp:50
+en_US	signon_error.back_link	absent in en_US; present in ja_JP P/docroot/ja/signon_failed.jsp:52, zh_CN P/docroot/zh/signon_failed.jsp:52
+ja_JP	signoff.heading	absent in ja_JP; en_US has it at P/docroot/signoff.jsp:45
+zh_CN	signoff.heading	absent in zh_CN; en_US has it at P/docroot/signoff.jsp:45
+ja_JP	signoff.again_before	absent in ja_JP; en_US has it at P/docroot/signoff.jsp:49
+zh_CN	signoff.again_before	absent in zh_CN; en_US has it at P/docroot/signoff.jsp:49
+ja_JP	signoff.again_link	absent in ja_JP; en_US has it at P/docroot/signoff.jsp:49
+zh_CN	signoff.again_link	absent in zh_CN; en_US has it at P/docroot/signoff.jsp:49
+ja_JP	signoff.again_after	absent in ja_JP; en_US has it at P/docroot/signoff.jsp:50
+zh_CN	signoff.again_after	absent in zh_CN; en_US has it at P/docroot/signoff.jsp:50
+en_US	signoff.come_again	absent in en_US; present in ja_JP P/docroot/ja/signoff.jsp:49, zh_CN P/docroot/zh/signoff.jsp:49
+en_US	order_complete.order_id_after	absent in en_US; present in ja_JP P/docroot/ja/order_completed.jsp:51
+en_US	order_complete.email_after	absent in en_US; present in ja_JP P/docroot/ja/order_completed.jsp:55
+en_US	customer.expiry_month_label	absent in en_US; present in ja_JP P/docroot/ja/customer.jsp:143, zh_CN P/docroot/zh/customer.jsp:146
+en_US	customer.expiry_year_label	absent in en_US; present in ja_JP P/docroot/ja/customer.jsp:145, zh_CN P/docroot/zh/customer.jsp:145
+en_US	create_customer.expiry_month_label	absent in en_US; present in ja_JP P/docroot/ja/create_customer.jsp:148, zh_CN P/docroot/zh/create_customer.jsp:173
+en_US	create_customer.expiry_year_label	absent in en_US; present in ja_JP P/docroot/ja/create_customer.jsp:163, zh_CN P/docroot/zh/create_customer.jsp:158
+en_US	update_customer.expiry_month_label	absent in en_US; present in ja_JP P/docroot/ja/edit_customer.jsp:243, zh_CN P/docroot/zh/edit_customer.jsp:268
+en_US	update_customer.expiry_year_label	absent in en_US; present in ja_JP P/docroot/ja/edit_customer.jsp:260, zh_CN P/docroot/zh/edit_customer.jsp:251
