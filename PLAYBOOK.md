@@ -1,7 +1,27 @@
 # Migration Playbook — prompts per phase
 
-Model key: **[Opus]** = reasoning-heavy (discovery, design, review). **[Sonnet]** = implementation.
-Start each phase in **plan mode** and approve the plan before Claude writes anything.
+Model key: **[Opus]** = reasoning-heavy (discovery, design). **[Sonnet]** = implementation and reviews.
+Start each phase or task in **plan mode** and approve the plan before Claude writes anything.
+
+**Source of truth for tasks:** from Phase 4 on, `docs/tasks.md` defines the tasks, their order, acceptance criteria
+and dependencies. This playbook gives the prompts and the human steps around them. If the two disagree, `tasks.md`
+wins; fix the playbook.
+
+## Working rhythm (every task from Phase 4 on)
+1. **Branch** from an up-to-date `main`: `git switch main && git pull && git switch -c <branch>`.
+2. **New conversation** per task (Sonnet), plan mode; approve in **Auto** mode (guardrails still apply).
+3. **Before merging:**
+   ```bash
+   cd app && ./mvnw -q verify && cd ..                                    # until T-CI exists, this is the gate
+   scripts/check-legacy.sh                                                # legacy unchanged
+   git diff --stat contract-suite-approved -- '**/src/test/**/contract/**'  # after Phase 5: must print nothing
+   git diff main -- app/pom.xml | grep -A3 pending                        # contract.pending only shrank
+   ```
+4. **Publish** (you, never Claude): `git push -u origin HEAD && gh pr create --fill`, then
+   `gh pr merge --squash --delete-branch && git switch main && git pull`.
+5. **Tag** milestones on `main` after the merge (phase tags, `contract-suite-approved`, `slice-<name>`).
+6. **Check `/usage`** at each task boundary. If a session is past ~85%, stop at a clean point (green, committed).
+
 
 ---
 
@@ -68,66 +88,110 @@ requirement says so, so the equivalence report shows it as a deliberate, tested 
 > disproved, remove "confirm in discovery" notes, set each status and link its ADR), and `docs/tasks.md` (ordered checklist; each task has ID, goal,
 > inputs, acceptance criteria, the tests that prove it, and dependencies). Keep each doc lean. Stop for my review.
 
-## Phase 4 — Scaffold  [Sonnet, ~15 min]
-> Do task T-SCAFFOLD from `docs/tasks.md`.
+## Phase 4 — Scaffold and setup tasks  [Sonnet]
+Tasks (see `docs/tasks.md`): **T-SCAFFOLD** → **T-TOOLING** + **T-BUNDLES** (+ **T-IMG-PROMPTS** any time;
+**T-IMG-CHECK** after you add the generated images). One session per task.
 
-## Phase 5 — Contract tests first  [Sonnet writes, Opus reviews; human unlocks tests, ~15 min]
-Run `touch .claude/TESTS_UNLOCKED` first.
-> Do the contract-test tasks in `docs/tasks.md`: write contract and acceptance tests for every FR, derived only from
-> the approved requirements, design spec, and legacy evidence (seed data, screen flows, sign-on rules, order XML schema).
-> Put them under `app/src/test/java/com/example/petstore/contract/` (and `src/test/resources/contract/` for fixtures).
-> Name the FR ID each test proves. Do not write production code or unit tests. The tests are expected to fail.
-> Finish with a table mapping every FR ID to its tests, and list any FR with no test.
+> Do task <ID> from `docs/tasks.md`. Follow CLAUDE.md "Working a task".
 
-Then, in a fresh session:
-> Use the reviewer subagent to review the uncommitted contract tests against requirements.md and docs/discovery/.
-> Focus on FRs with no test, assertions not backed by legacy evidence, and weak or tautological assertions.
+Task notes:
+- **T-TOOLING:** tests stay **locked** (its tag meta-test is a unit test outside `contract`).
+- **T-BUNDLES:** acceptance item 3 writes the per-locale text table under `app/src/test/resources/contract/text/`,
+  so **unlock** for this task only (`touch .claude/TESTS_UNLOCKED`), and lock again after (`rm …`). Add to the prompt:
+  > Work one screen at a time; read only the JSPs and screen definitions for that screen. Don't load whole directories.
 
-Fix what the review finds (tests still unlocked), commit as `test: approved contract suite`,
-then run `rm .claude/TESTS_UNLOCKED`.
+  Ported legacy text is covered by the license decision in the ADRs (section 1(b): modify/redistribute as part of
+  the Program; no images). If no ADR says so yet, add an addendum before porting.
+- **T-IMG-PROMPTS / T-IMG-CHECK:** generating the images is an owner action between the two.
 
-## Phase 6 — Slice implementation  [Sonnet, one fresh session per task]
-> Do task <ID> from `docs/tasks.md`. Follow CLAUDE.md "Working a task": run the task's contract tests first,
-> then work test-first with new unit tests next to the code.
+Branches: `task/T-SCAFFOLD` (done), `task/T-TOOLING-BUNDLES`, `task/T-IMG`. Tag `main` with `phase-4-scaffold` after
+T-SCAFFOLD (done) and `phase-4-setup` after T-TOOLING + T-BUNDLES.
 
-Before accepting each task, check that the contract tests were not changed (should print nothing):
+## Phase 5 — Contract tests  [Sonnet writes, Sonnet reviewer, human approves and locks]
+Tasks: **T-CT-BASE** → **T-CT-SHARED, -CATALOG, -CART, -SIGNON, -CUSTOMER, -ORDER** → **T-CT-APPROVE**.
+All on one branch, one session per task:
 ```bash
-git diff --stat HEAD -- '**/src/test/**/contract/**'
+git switch main && git pull && git switch -c test/contract-suite
+touch .claude/TESTS_UNLOCKED
 ```
 
-Between slices, in a fresh session:
-> Use the reviewer subagent to review task <ID>.
+Prompt for each T-CT task:
+> Do task <T-CT-…> from `docs/tasks.md`. Additionally:
+> - Each test's `@DisplayName` starts with its FR ID, e.g. `[FR-03] …`; deviation tests carry their ADR as tasks.md
+>   and T-TOOLING define.
+> - Tag every test class with its slice tag and with `parity` or `deviation`.
+> - Write the tests **black-box** over HTTP (MockMvc / web test client) against the contract-surface types only.
+>   Do not import production classes that don't exist yet: excluded tests must still compile.
+> - Expected values come from the legacy evidence cited in the requirements; cite the source in a comment. Never
+>   compute an expected value with the code under test.
+> - Read only the requirement rows and discovery sections you need for this slice, not whole files.
+> - With every slice still in `contract.pending`, `./mvnw verify` must be green. Show me that run.
+> - Finish with the FR → test table and list any FR you could not test, with the reason.
 
-The reviewer (`.claude/agents/reviewer.md`) runs on Opus with no edit tools and works through a fixed checklist:
-legacy parity, test integrity, unit test coverage, design conformance, determinism, security, code quality, and
-docs/traceability. It returns a verdict and a findings table.
-- **REQUEST CHANGES:** paste the blocker and should-fix findings back into the implementation session (or a new
-  Sonnet session) as "Fix these review findings for task <ID>". Then run the reviewer again.
-- **Questions for the human:** answer them yourself; if one changes the design, follow the change-control protocol.
-- You still approve the merge. The reviewer is a second opinion, not a sign-off.
+**T-CT-APPROVE** (the most important human step in the project):
+1. Reviewer, in a fresh session:
+   > Use the reviewer subagent to review the uncommitted contract tests against `requirements.md`, the ADRs and
+   > `docs/discovery/`. Focus on FRs with no test, assertions not backed by legacy evidence, weak or tautological
+   > assertions, missing FR IDs or tags, and imports of production classes.
+2. Your own sample check against `docs/reviews/contract-test-review.md` (about 10 FRs whose expected values you
+   looked up yourself in the legacy source).
+3. Fix the findings while still unlocked. Decide any scope cuts now (e.g. ja/zh locale tests, Playwright journeys)
+   so the locked suite matches what will be built.
+4. Lock and publish:
+   ```bash
+   git add app/src/test docs && git commit -m "test: approved contract suite"
+   rm .claude/TESTS_UNLOCKED
+   chmod -R a-w app/src/test/java/com/example/petstore/contract app/src/test/resources/contract
+   cd app && ./mvnw -q verify && cd ..
+   git push -u origin HEAD && gh pr create --fill
+   gh pr merge --squash --delete-branch && git switch main && git pull
+   git tag contract-suite-approved && git push origin contract-suite-approved
+   ```
+
+## Phase 6 — Slices  [Sonnet, one fresh session per task, Auto mode]
+Order: **T-SHARED → T-CATALOG → T-CART → T-SIGNON → T-CUSTOMER → T-ORDER**. Branch `task/<ID>` each.
+
+> Do task <ID> from `docs/tasks.md`. Follow CLAUDE.md "Working a task": remove only this slice's tag from
+> `contract.pending`, run its contract tests and confirm they fail for the expected reason, then work test-first with
+> unit tests next to the code. End with the demo walkthrough in the plan-of-record entry.
+
+Before each merge: the working-rhythm checks above, plus start the app and click through the slice's demo.
+Skim the main classes so you can explain them in the review. Tag `main` with `slice-<name>` after each merge.
+
+Reviewer (`.claude/agents/reviewer.md`, now on Sonnet): run it at least once on the whole change set before
+Phase 7, and on any slice that felt messy:
+> Use the reviewer subagent to review task <ID>: the commits on this branch compared with main.
+
+- **REQUEST CHANGES:** paste the blocker and should-fix findings into a Sonnet session: "Fix these review findings
+  for task <ID>". Then re-check.
+- **Questions for the human:** answer them yourself; a design change follows the change-control protocol.
+- You approve every merge. The reviewer is a second opinion, not a sign-off.
 
 Near the end, also run the built-in security review on the whole change set.
 
-## Phase 7 — Harden and present  [Sonnet, then Opus]
-> Write the README (prerequisites, build, run, test, demo walkthrough, links to the docs, and a "Legacy source" note:
-> where the original comes from, that it is not redistributed here because of its license, and how to place it in
-> `legacy/` to run the discovery and checksum checks), then do the CI tasks.
-> Add a CI step that runs `scripts/equivalence_matrix.py` after the tests and uploads `docs/equivalence-matrix.md`.
+## Phase 7 — Harden and present  [Sonnet, then Opus for the summary]
+Tasks: **T-CI → T-README → T-EVIDENCE** (→ optional **T-MONGO-SPIKE** on its own branch).
 
-Generate the evidence yourself (so the numbers are real):
-```bash
-scripts/repeat-verify.sh 5                 # determinism: 5 runs, random order, must be identical
-python3 scripts/equivalence_matrix.py      # writes docs/equivalence-matrix.md from the JUnit reports
-git diff <approval-commit> --stat -- '**/src/test/**/contract/**'   # must print nothing
-```
+> Do task <ID> from `docs/tasks.md`.
 
-Then [Opus]:
-> Fill in `docs/executive-summary.md` from `docs/templates/executive-summary.md`. Take every number from
-> `docs/equivalence-matrix.md`, the repeat-verify output I paste below, the JaCoCo report, and the ADRs; cite the
-> source for each. Do not estimate or round up. Where evidence is missing, write "not measured".
-> <paste repeat-verify output>
+- **T-CI:** you push; the green run on GitHub is the test. The Gitleaks proof uses a throwaway branch that is never
+  merged. Afterward, consider branch protection on `main` (require PR + passing CI).
+- **T-README:** follow it yourself from a fresh clone; record the walkthrough in the plan of record.
+- **T-EVIDENCE:** generate the numbers yourself:
+  ```bash
+  scripts/repeat-verify.sh 5
+  python3 scripts/equivalence_matrix.py
+  git diff --stat contract-suite-approved -- '**/src/test/**/contract/**'   # must print nothing
+  scripts/check-legacy.sh
+  ```
+  Then [Opus]:
+  > Fill in `docs/executive-summary.md` from `docs/templates/executive-summary.md`. Take every number from
+  > `docs/equivalence-matrix.md`, the repeat-verify output I paste below, the JaCoCo report, `docs/discovery/audit.md`
+  > and the ADRs; cite the source for each. Do not estimate or round up. Where evidence is missing, write "not measured".
+  > <paste repeat-verify output>
+- **T-MONGO-SPIKE:** only if time and usage allow; `main` stays untouched.
 
-Present the executive summary first in the review; the matrix, ADRs, and plan of record are the backup slides.
+Present the executive summary first in the review; the matrix, ADRs, audit and plan of record are the backup.
 
 ## Change control (any phase)
 > Run the "never assume" protocol: propose options, wait, then update docs + ADR + plan-of-record.
