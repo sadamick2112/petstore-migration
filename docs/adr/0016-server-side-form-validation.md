@@ -1,0 +1,37 @@
+# ADR-0016: Server-side form validation
+
+- **Status:** Accepted
+- **Date:** 2026-12-05
+- **Deciders:** project owner (Phase 2 interview)
+- **Related:** AUD-40, AUD-41; open questions 19 and 24; `customer.md`, `purchaseorder.md`
+
+## Context
+- When required contact fields are missing, `extractContactInfo` returns null and stores an exception that no code
+  reads. The null then causes an NPE and an HTTP 500. A missing parameter causes an NPE on `.trim()`. The only guard
+  is client-side JavaScript (AUD-40, open question 19; the legacy outcome is most likely a 500).
+- In the card checks, all four "missing" tests check `creditCardNumber` (a copy-paste bug). There is no card-number
+  format or expiry validation (AUD-41).
+- The create and edit account screens use different option values ("Meow Club" vs "Meow Card", and different year
+  ranges), so a stored value may not appear in the edit list (open question 24).
+
+## Options considered
+1. **Jakarta Bean Validation, re-rendering the form with field errors (chosen).**
+2. Validate on the server but send failures to `general_error`. Less UI work, poor UX.
+
+The card-field checks and the shared option list were accepted as proposed.
+
+## Decision
+- Order, account create and account edit forms are validated on the server with Jakarta Bean Validation. On failure
+  the same form re-renders with localized field messages and the entered values kept (AUD-40: Fix).
+- Required contact fields are preserved: last name, first name, street, city, state, postal code, phone (billing and
+  shipping on the order form; contact on the account form) (AUD-40: Preserve).
+- Each card field is validated on its own: number (digits, with spaces or dashes allowed, sensible length), type (one
+  of the listed types), expiry month and year (from the lists) (AUD-41: Fix).
+- Create and edit share one option list for card types and expiry years. A stored value that is not in the list is
+  still shown, selected, so editing never silently changes it (open question 24).
+- Client-side checks may stay, but the server is the authority.
+
+## Consequences
+- Contract tests: **parity** for which fields are required. **Deviation** (ADR-0016) for the re-rendered form (legacy:
+  HTTP 500), the per-field card checks and the unified option list.
+- The exact option values and messages are listed in `design-spec.md`.

@@ -1,0 +1,71 @@
+# ADR-0025: Placeholder images
+
+- **Status:** Accepted, amended 2026-12-05 (see Addendum)
+- **Date:** 2026-12-05
+- **Deciders:** project owner (Phase 2 interview)
+- **Related:** `petstore-webapp.md` §6 (42 images in `P/docroot/images`), `catalog.md` (`main.jsp` image map; `image`
+  columns in `*_details`)
+
+## Context
+The legacy app ships 42 GIF images in `P/docroot/images`: category banners and icons, product and item pictures,
+logo, separators, the search button, locale flags and the `main.jsp` image map. Seed rows reference images by path.
+The legacy code is local only and not in Git because of its license, so **the images cannot be redistributed** or
+copied into `app/`.
+
+## Options considered
+Images:
+1. Original SVG placeholders at the legacy base names with a `.svg` extension. Paths change; tests assert base names.
+2. **Original raster placeholders at the exact legacy paths and extensions, generated once and committed (chosen).**
+   Full path parity; binary files in Git.
+3. One generic placeholder for every picture.
+
+Home image map:
+1. **One original SVG with five labeled, linked regions (chosen).**
+2. A plain list of five category links.
+
+## Decision
+- For every legacy image path, an original placeholder GIF is committed at the **same path and file name**
+  (e.g. `images/fish1.gif`, `images/us_flag.gif`). Each one is a plain shape with its file name or label as text and is
+  clearly marked as a placeholder. No legacy pixels are copied, traced or derived.
+- Placeholders are produced by a small JDK-only generator (`java.awt` / `ImageIO`, no new dependency), run once. The
+  output is committed so the build does not depend on it.
+- The inventory of paths comes from file names only (directory listing and seed `image` columns). Image contents are
+  never opened or reproduced.
+- The `main.screen` image map becomes one original SVG with five labeled regions, each linking to the same
+  `category.screen?category_id=X` URL as legacy, with accessible text labels.
+- Seed image paths are unchanged.
+
+## Consequences
+- Contract tests: **parity** for image paths in rendered HTML and seed data. The home screen keeps its five category
+  links (**parity** on URLs). The SVG replacing the image map is a visual-only change and needs no deviation test.
+- About 42 small binary files are added to Git.
+
+## Addendum (2026-12-05): AI-generated images of the same subjects
+**Supersedes** the "plain shape with its file name as text" and "JDK-only generator" parts of the Decision above.
+Paths, file names, the SVG home image map and the parity consequences are unchanged.
+
+**Context.** On review the owner first asked to commit the original images, then for AI-generated images "very close
+to the originals". `legacy/petstore1.3.1_02/IMAGE_COPYRIGHT` says the graphics "may not be reproduced in any form, in
+whole or in part, by any means without prior written authorization of Sun and its licensors". A close imitation would
+still reproduce them in part.
+
+**Options offered.** (1) **The owner generates new images with an AI tool from prompts Claude writes (chosen)**;
+(2) simple original SVG illustrations rasterized by a JDK-only script; (3) labeled placeholders (the original decision).
+
+**Decision.**
+- Each legacy image path gets a new image showing the **same subject**: an animal from the seed data or file name
+  (e.g. `fish1.gif` → the fish its seed rows describe), a category banner, a flag, the logo, a separator, the search
+  button. Same path, file name, format (GIF) and pixel size.
+- The originals are **not** used as a reference: no image-to-image, no tracing, no describing their composition,
+  colors or layout in prompts. Prompts take only the subject from the seed text or file name, plus a shared house style.
+  Pixel sizes are read from the GIF headers (metadata only).
+- Logos and banners use a new "Pet Store" wordmark. No Sun or Java marks.
+- Claude writes the prompt list (path, size, subject, style). The owner generates the images with a tool of their
+  choice, checks that the tool's terms allow committing the output, and adds the files. Claude checks names, format
+  and sizes against the list.
+- The images are labeled in `app/` as generated replacements, not the legacy artwork.
+
+**Consequences.**
+- The image tool is outside the build and is not a project dependency.
+- Image work moves into its own task in `tasks.md`: write the prompt list, the owner generates the images, Claude
+  checks them.

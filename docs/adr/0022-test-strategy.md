@@ -1,0 +1,75 @@
+# ADR-0022: Test strategy
+
+- **Status:** Accepted
+- **Date:** 2026-12-05
+- **Deciders:** project owner (Phase 2 interview)
+- **Related:** AUD-76; CLAUDE.md (Test integrity, Determinism rules); `scripts/equivalence_matrix.py`
+
+## Context
+The legacy app has no tests (AUD-76). CLAUDE.md defines two kinds of tests: locked **contract** tests derived from
+legacy behavior and traced to FR IDs (in `app/src/test/java/com/example/petstore/contract/**` and
+`app/src/test/resources/contract/**`), and **unit** tests written test-first in each slice. Many decisions in these
+ADRs intentionally change legacy behavior; the equivalence report must tell parity apart from deviation.
+
+## Options considered
+Parity/deviation tagging:
+1. **JUnit `@Tag("parity")` / `@Tag("deviation")`, with the ADR in the deviation's display name (chosen).**
+2. Custom `@Parity` / `@Deviation(adr = …)` annotations meta-annotated with `@Tag`. Adds a test-support library.
+3. A display-name convention only. Cannot filter test runs by tag.
+
+Test layers:
+1. MockMvc + Spring Modulith test support only, no browser.
+2. **The same plus browser end-to-end journeys (chosen),** with Playwright for Java (chosen over HtmlUnit and
+   Selenium), in a separate Maven profile (chosen over always running in `verify`).
+
+Database state per test class:
+1. **Flyway clean + migrate before each class (chosen).**
+2. A fresh in-memory H2 database per class. A new Spring context per class (slower).
+3. Roll back each test. Sequences and event-registry writes do not roll back.
+
+Coverage gate:
+1. **80% line / 70% branch (chosen).**
+2. 90% line / 80% branch.
+3. Report only.
+
+## Decision
+**Tagging (parity vs deviation)**
+- Every contract test has exactly one of `@Tag("parity")` or `@Tag("deviation")`.
+- A **parity** test asserts behavior that matches legacy. Display name: `[FR-03] adds an item to the cart`.
+- A **deviation** test asserts an intentional difference approved in an ADR. Its display name carries the FR and the
+  ADR: `[FR-05][ADR-0010] order.do requires sign-on`. Its requirement row in `requirements.md` uses the level
+  `Contract (deviation: ADR-0010)`.
+- `scripts/equivalence_matrix.py` reads the FR ID, the tag and any ADR ID, and reports parity and deviation
+  separately. A deviation test without an ADR ID, or a test with neither or both tags, fails the report.
+- Maven can run either group (`-Dgroups=parity`).
+- Unit tests (outside `contract`) are not tagged parity or deviation.
+
+**Layers**
+- Contract and acceptance tests: `@SpringBootTest` + MockMvc against the HTML screens and the REST API (ADR-0004), on
+  H2, under the `test` profile.
+- Events: Spring Modulith `Scenario` / `PublishedEvents` for `OrderPlaced`. Order XML: validated against the legacy
+  PurchaseOrder 1.1 DTD, copied as a contract test resource (ADR-0007).
+- Module tests: `@ApplicationModuleTest` per module, plus `ModularityTests`.
+- Unit tests: JUnit 5, AssertJ, Mockito, test-first, next to the code.
+- Browser journeys: Playwright for Java against the app on a random port, in a Maven profile `e2e`
+  (`./mvnw verify -Pe2e`). They are few, contract-tagged journeys (browse → cart → sign on → checkout, sign-up,
+  locale switch). `./mvnw verify` without the profile stays browser-free.
+
+**Determinism**
+- A JUnit extension runs Flyway `clean` + `migrate` (schema and seed) before each contract and integration class, so
+  every class starts from the seed and the order-ID sequence restarts (first order `10011`). `clean` is enabled only
+  in the `test` profile.
+- A fixed `Clock` and zone, a fixed locale. The correlation-ID supplier (ADR-0015) and the AES-GCM nonce source
+  (ADR-0013) are replaced with fixed-value test beans, shared by the contract tests through a test configuration in
+  the `contract` package. Methods run in random order
+  (`junit.jupiter.testmethod.order.default=random`) to prove independence.
+
+**Coverage**
+- JaCoCo fails `verify` below 80% line and 70% branch coverage of production code.
+
+## Consequences
+- The equivalence report can show "N parity, M deviation (each with its ADR)" from real test results.
+- Contract tests are written only in the approved test-authoring step and are then locked (CLAUDE.md).
+- Playwright downloads a browser on first use. That cost stays out of the default `verify`; CI runs both (ADR-0023).
+- `equivalence_matrix.py` needs a change to read tags and ADR IDs. That is a tooling task, done before the contract
+  suite is written.
