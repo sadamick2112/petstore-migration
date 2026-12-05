@@ -300,6 +300,7 @@ how each one is used in this project, and which modern technology replaces which
 | `.claude/hooks/guard-tests.sh` | Blocks edits to approved contract tests unless the human unlocks them |
 | `.claude/agents/reviewer.md` | Read-only Opus reviewer with a fixed migration checklist |
 | `scripts/equivalence_matrix.py` | Builds the functional-equivalence table from real JUnit results |
+| `scripts/make_placeholder_images.py` (Python + Pillow) | Writes interim placeholder GIFs (flat tile, category color, subject text, labeled) at the 42 image paths until the owner's AI images replace them. Pillow is a script-only tool installed by the owner, not an app dependency. _Decided, ADR-0025 addendum (interim placeholders)._ |
 | `scripts/check_image_prompts.py` | Checks that `docs/image-prompts.md` lists exactly the 42 legacy image paths with their GIF header sizes (T-IMG-PROMPTS, ADR-0025); tested with `unittest` |
 | `scripts/repeat-verify.sh` | Proves determinism: repeated runs in random order must match |
 | `docs/legacy-manifest.sha256` + `scripts/check-legacy.sh` | Proves `legacy/` is unchanged (legacy code is local only, not in Git, because of its license) |

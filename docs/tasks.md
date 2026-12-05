@@ -86,11 +86,20 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** a script check that the list's paths equal the legacy file names.
   - **Depends on:** —
 
+- [x] **T-IMG-PLACEHOLDERS — Interim placeholder images** (owner request 2026-12-05, ADR-0025 addendum)
+  - **Goal:** pages render real files at the 42 image paths before the owner's images exist.
+  - **Acceptance:** `scripts/make_placeholder_images.py` writes a labeled placeholder GIF at every listed path and
+    size into `app/src/main/resources/static/images/`, never opening a legacy image and never overwriting an owner
+    image; `scripts/check_image_prompts.py --images` passes on the output.
+  - **Tests:** `scripts/test_make_placeholder_images.py`.
+  - **Depends on:** T-IMG-PROMPTS; Pillow installed by the owner.
+
 - [ ] **T-IMG-CHECK — Verify owner-generated images**
   - **Goal:** the images the owner generated sit at the legacy paths.
   - **Inputs:** owner-added files under `app/src/main/resources/static/images/`.
   - **Acceptance:**
-    1. Every path in the list exists, is a GIF, and has the listed size.
+    1. Every path in the list exists, is a GIF, and has the listed size, and none is still an interim placeholder
+       (no "Generated placeholder" GIF comment).
     2. The labeling note "generated replacements" is in place.
     3. The SVG home map is in place.
   - **Tests:** a unit test that compares the files against the list.

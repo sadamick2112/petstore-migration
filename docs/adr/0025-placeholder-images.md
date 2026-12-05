@@ -82,3 +82,16 @@ Raised in T-IMG-PROMPTS. Owner decisions:
   reads file names and the 10-byte header only.
 - Not decided here: the seed names `fish1.jpg` (Angelfish), which does not exist among the 42 legacy files. Adding
   an image at that path would be a scope change, so it waits for the owner.
+
+## Addendum (2026-12-05): interim generated placeholders
+Owner request. Until the owner's AI-generated images exist, `scripts/make_placeholder_images.py` (Python + Pillow, a
+script-only tool) writes an **interim** placeholder GIF at every path in `docs/image-prompts.md`, into
+`app/src/main/resources/static/images/`. Each placeholder:
+- has the listed pixel size;
+- is a flat tile in a per-category color (gray for non-category images);
+- shows the list's Subject text and, where there is room, the word "placeholder";
+- carries a GIF comment "Generated placeholder, not the legacy artwork".
+
+The legacy images are never opened. The owner's images replace the placeholders file by file. The script never
+overwrites a file that lacks its comment. Chosen over making the placeholders final (which would retire the AI-image
+step). T-IMG-CHECK still checks the owner's images, and fails while any placeholder remains.

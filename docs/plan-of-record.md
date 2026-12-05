@@ -479,3 +479,60 @@ No ADR change is needed: these decisions follow ADR-0025 and its addenda.
 
 **Next:** the owner generates the images (owner action), then T-IMG-CHECK. The `fish1.jpg` scope question is still
 open.
+
+---
+
+## 2026-12-05 — T-IMG-PLACEHOLDERS: interim placeholder images
+
+**Input:** an owner request: a script (Python + Pillow, or ask) that writes a GIF at every legacy image path and size
+from the list. Each GIF is a flat tile in a per-category color with the subject name, labeled as a generated
+placeholder, made with no use of the original images.
+
+**Owner decisions** (this session; recorded in an ADR-0025 addendum)
+1. **Pillow:** not installed and no pip, so Claude asked. The owner installed Pillow 13.0.0 in a local `.venv/`.
+   `.venv/` is added to `.gitignore`.
+2. **Interim role:** the placeholders fill the 42 paths until the owner's AI images replace them file by file. The
+   AI-image step stays.
+3. **Tile text:** the Subject column of `docs/image-prompts.md` (seed, code and owner subjects in one place), not the
+   raw file name.
+
+**Changes**
+1. `scripts/make_placeholder_images.py`:
+   - It reads only the `docs/image-prompts.md` prompt list and never opens `legacy/`.
+   - It writes each GIF at the listed size to `app/src/main/resources/static/images/`:
+     - a flat tile in a category color, chosen by file name (birds, cats, dogs, fish, reptiles; gray otherwise);
+     - a 1-pixel darker border;
+     - the Subject text and "placeholder" where they fit;
+     - the GIF comment "Generated placeholder, not the legacy artwork (ADR-0025). Subject: …".
+   - It never overwrites a file without that comment (an owner image).
+   - Its output is deterministic.
+2. `scripts/test_make_placeholder_images.py`, 6 tests:
+   - all 42 paths at their sizes;
+   - the label comment;
+   - the category colors;
+   - an owner image is kept;
+   - identical bytes on a rerun;
+   - the category mapping.
+3. `app/src/main/resources/static/images/`: 42 generated GIFs, 172 KB.
+4. Docs:
+   - an ADR-0025 addendum (interim placeholders);
+   - a technology-guide row (the script; Pillow as a script-only tool);
+   - `tasks.md`: new T-IMG-PLACEHOLDERS, ticked;
+   - T-IMG-CHECK AC1 now also requires that no placeholder remains.
+
+**Test evidence**
+- TDD red: before Pillow was installed, the new test module failed on `import PIL`. That was the only error.
+- Green:
+  - `.venv/bin/python3 -m unittest discover -s scripts`: 14 tests OK.
+  - The script output: "42 placeholders written …; 0 owner images kept".
+  - `check_image_prompts.py --images app/src/main/resources/static/images`: "42 paths match …".
+- A contact sheet of sample tiles was viewed. The text is legible on the pet, icon, banner, logo and map tiles. The
+  flags (22x15), `search.gif` (42x18) and `separator.gif` (1x18) are too small for text and are plain tiles; their
+  GIF comment still labels them.
+- `./mvnw -q verify`: exit 0.
+- `scripts/check-legacy.sh`: `legacy/` unchanged.
+
+**Notes**
+- Run the scripts with `.venv/bin/python3` (Pillow lives there).
+- `main.screen` still gets its SVG map in the catalog slice (ADR-0025). `splash.gif` is a placeholder only for path
+  parity.
