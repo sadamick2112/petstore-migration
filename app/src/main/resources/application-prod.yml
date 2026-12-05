@@ -1,0 +1,14 @@
+# prod profile: secrets and the database come from the environment only (ADR-0013, ADR-0014).
+petstore:
+  demo-prefill: false
+
+spring:
+  datasource:
+    url: ${PETSTORE_DB_URL}
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true

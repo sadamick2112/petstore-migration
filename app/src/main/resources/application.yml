@@ -1,0 +1,24 @@
+# Defaults for every profile (design-spec §11). Profile files override per environment.
+server:
+  servlet:
+    context-path: /petstore
+    session:
+      timeout: 15m
+    encoding:
+      charset: UTF-8
+      force: true
+
+petstore:
+  locales: en_US,ja_JP,zh_CN
+  default-locale: en_US
+  time-zone: UTC
+  # AES-GCM card-number key (ADR-0013). Always from the environment; never commit a real key.
+  card-key: ${PETSTORE_CARD_KEY}
+  demo-prefill: false
+
+spring:
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: true
+  jpa:
+    open-in-view: false
