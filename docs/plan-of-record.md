@@ -448,3 +448,76 @@ Now fixed (below).
 - `contract.e2e` classes import Playwright, which is only on the `e2e` profile's classpath. Test compilation in
   the default build would then fail. T-CT-BASE or T-CT-ORDER must settle this before the first journey is written.
   That is a "never assume" stop for that task.
+
+---
+
+## 2026-12-05 — T-BUNDLES: message bundles from legacy text
+
+**Branch:** `task/T-TOOLING-BUNDLES`.
+
+**Owner decisions** (this session; recorded in addenda to ADR-0003 and ADR-0016)
+1. **Empty = absent.** The ja/zh copies differ from English in structure. Some elements exist in one locale only:
+   - ja/zh `signon_failed.jsp` has a back link and a second message line;
+   - `mylist.jsp` has a subtitle;
+   - `signoff.jsp` has different lines;
+   - the account forms have 月/年 labels;
+   - `order_completed.jsp` and `search.jsp` have text after the dynamic value.
+
+   Each element has one key, and an empty value marks a locale that does not have it. The allowed empties
+   (24) are listed with evidence in `i18n/empty-keys.tsv`. This refines the T-BUNDLES AC "no value is empty";
+   tasks.md is annotated.
+2. **English field order** in one template set. Labels are bound to their fields.
+3. **TSV text tables** (`key`, `text`, `source`), generated from the legacy files, not from the bundles.
+4. **The §8 option lists apply in every locale.** The ja/zh state lists and the other ja/zh option values are
+   dropped. State labels fall back to English. Country, language and category labels are translated where legacy
+   has them.
+
+**Changes**
+1. `scripts/extract_bundles.py`: the generator, read-only on `legacy/`.
+   - It extracts the visible text nodes of each JSP: text, `alt`, button values, value-only `<waf:option/>` labels.
+   - It aligns them to keys through `scripts/bundles/map.txt` and fails on any count or text mismatch.
+   - The output is idempotent: two runs give identical files.
+2. Generated files:
+   - `app/src/main/resources/messages.properties`: 245 legacy keys plus 27 new keys;
+   - `messages_ja_JP.properties`: 230 entries;
+   - `messages_zh_CN.properties`: 228 entries;
+   - `app/src/test/resources/contract/text/{en_US,ja_JP,zh_CN}.tsv`: 232, 231 and 228 rows;
+   - `app/src/test/resources/i18n/empty-keys.tsv`.
+3. New strings, base only (AC4):
+   - the design-spec §8 validation keys (now listed in §8);
+   - `not_found.title`, `not_found.message`, `general_error.correlation_id` (§10).
+
+   Their English wording is new and is open to owner review.
+4. `MessageBundlesTests` (unit, `com.example.petstore.shared`) checks that:
+   - every ja/zh key is in the base bundle;
+   - the empty values are exactly the allowed ones;
+   - the files are strict UTF-8 with no duplicate keys;
+   - the new strings are in the base bundle only;
+   - every screen has a title.
+5. Docs:
+   - addenda to ADR-0003 and ADR-0016;
+   - design-spec §7 (bundle rules, the empty-message rendering rule), §8 (validation keys), §13 (text-table
+     format);
+   - the technology guide (a generator row);
+   - `tasks.md` (T-BUNDLES ticked, with the AC note).
+
+**Left out, with reasons**
+- `signon_create`: its JSP `create_user.jsp` does not exist, and it has no URL.
+- `index.jsp` and `populating.jsp`: replaced by the redirect and the seed (FR-70, FR-71).
+- The `template.jsp` CSS.
+- The `<head>` title inside `general_error.jsp`: not visible, and it echoed the exception message.
+- Punctuation residue (`|`, `/`, `@`) and the hidden `itemQuantity_` name.
+
+**Test evidence**
+- TDD red: `MessageBundlesTests` failed 5 of 5 (no bundle resources) before the generator ran.
+- Green:
+  - `./mvnw -q verify`: exit 0.
+  - `./mvnw verify -Pe2e`: BUILD SUCCESS, Surefire 31 tests, 0 failures (26 before plus 5 new).
+  - `python3 -m unittest discover -s scripts`: OK.
+  - `scripts/check-legacy.sh`: `legacy/` unchanged (747 files match the baseline).
+
+**Notes for later tasks**
+- T-SHARED: configure the `MessageSource` as in design-spec §7.
+- Templates: render an element only when its message is non-empty.
+- FR-33 ("You are signed out."): ja/zh legacy `signoff.jsp` has no such line (`signoff.heading` is empty there).
+  T-CT-SIGNON should assert that text in en_US only, or by the text table.

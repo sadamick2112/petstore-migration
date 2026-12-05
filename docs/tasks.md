@@ -65,7 +65,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     the meta-test passes on an empty contract package.
   - **Depends on:** T-SCAFFOLD
 
-- [ ] **T-BUNDLES — Message bundles from legacy text**
+- [x] **T-BUNDLES — Message bundles from legacy text**
   - **Goal:** one template set can render each locale's legacy text (ADR-0003, FR-19).
   - **Inputs:** `P/docroot/*.jsp`, `ja/`, `zh/`, `screendefinitions_*.xml` (read-only).
   - **Acceptance:**
@@ -75,7 +75,8 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     3. A per-locale text table in `app/src/test/resources/contract/text/` is produced for the contract tests.
     4. The new strings from design-spec §8 and §10 are in the base bundle only.
   - **Tests:** a unit test that every key in the ja and zh bundles exists in the base bundle and that no value is
-    empty.
+    empty. (Owner decision 2026-12-05, ADR-0003 addendum: the exception is an element a locale does not have, which
+    is empty by design; the allowed keys are listed with evidence in `i18n/empty-keys.tsv`.)
   - **Depends on:** T-SCAFFOLD
 
 - [ ] **T-IMG-PROMPTS — Image prompt list**
