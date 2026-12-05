@@ -27,7 +27,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
 
 ## Setup
 
-- [ ] **T-SCAFFOLD — Buildable skeleton**
+- [x] **T-SCAFFOLD — Buildable skeleton**
   - **Goal:** an empty Spring Boot app with modules, profiles and quality gates, so later tasks only add code.
   - **Inputs:** design-spec §1, §9, §11, §12, §13 (contract surface); ADR-0001 + addendum, 0002, 0021, 0022, 0027.
   - **Acceptance:**
@@ -35,7 +35,8 @@ This file is the only place task status lives. Tick a task only when its "Done" 
        dependencies of design-spec §12.
     2. Packages `shared`, `catalog`, `cart`, `signon`, `customer`, `order`, each with an `internal` package.
     3. `application.yml` with the `dev`, `test` and `prod` profiles and the keys of design-spec §11; `.gitleaks.toml`
-       allowlisting the labeled demo files.
+       allowlisting the labeled demo files. (Owner decision 2026-12-05: the dev/test demo card-key values are
+       deferred to T-CUSTOMER; the scaffold has only `petstore.card-key: ${PETSTORE_CARD_KEY}`.)
     4. A permit-all `SecurityFilterChain` in `signon.internal` with CSRF on.
     5. Spotless `check` bound to `verify`; `-Xlint:all -Werror`; JaCoCo configured with enforcement **off**.
     6. The `e2e` profile with Playwright, plus the `contract.e2e` include/exclude.
@@ -117,6 +118,9 @@ All T-CT tasks follow these rules:
     1. `ContractTestBase`, `FixedTestBeans` and the Flyway-reset extension (which also clears the outbox).
     2. Helpers for `data-amount`/`data-currency`, the CSRF token and waiting for the outbox.
     3. The DTD fixtures with the Sun copyright header.
+    4. The Flyway reset runs for **every** `@SpringBootTest` class on the `test` profile, not only contract classes:
+       all cached test contexts share the in-memory database `jdbc:h2:mem:petstore` (T-SCAFFOLD review).
+    5. Constructor injection in the support classes and tests (CLAUDE.md).
   - **Tests:** the tag meta-test passes.
   - **Depends on:** T-TOOLING, T-BUNDLES
 - [ ] **T-CT-SHARED** — slice `shared` in the map. **Depends on:** T-CT-BASE
@@ -194,6 +198,8 @@ All T-CT tasks follow these rules:
     4. `createuser.do` with `PendingRegistration`; the `SignedOn` event; the demo pre-fill flag; prod hardening.
     5. `/api/v1/csrf`.
     6. Tag `signon` removed.
+    7. The startup log no longer shows Boot's "Using generated security password" (the `UserDetailsService` over
+       `signon_user` makes Boot back off; T-SCAFFOLD review).
   - **Tests:** contract slice `signon`; unit tests for the registration rules, the cookie writer and pre-fill off by
     default (NFR-30); integration tests for the BCrypt column (NFR-10) and prod cookie flags and HSTS (NFR-14).
   - **Demo:** sign-on and sign-off work. Sign-up stops at `create_customer.screen` (dead until T-CUSTOMER); account
@@ -205,7 +211,9 @@ All T-CT tasks follow these rules:
   - **Inputs:** design-spec §1, §3, §6, §8; `customer.md`; ADR-0009, 0013, 0016.
   - **Acceptance:**
     1. `V40_0` schema and the `@Profile({"dev","test"})` Java seed `V40_1`.
-    2. The AES-GCM converter with the env key and the prod fail-fast check.
+    2. The AES-GCM converter with the env key and the prod fail-fast check. The key's encoding and length are decided
+       here (a "never assume" stop), and the labeled demo key is added to `application-dev.yml` and
+       `application-test.yml` (deferred from T-SCAFFOLD, owner decision 2026-12-05).
     3. Account screens (masked card, empty-means-keep, option lists with the stored-value rule) and Bean Validation
        re-render.
     4. `createcustomer.do` in one transaction with sign-in; the `SignedOn` locale listener; the `myList` and
@@ -244,6 +252,8 @@ All T-CT tasks follow these rules:
     2. It fails if `contract.pending` is not empty.
     3. It runs `scripts/equivalence_matrix.py` and uploads `docs/equivalence-matrix.md` as an artifact.
     4. No deployment.
+    5. Gitleaks is proved once: a planted fake secret in a file outside the `.gitleaks.toml` allowlist fails the scan
+       (on a throwaway branch, never merged; T-SCAFFOLD review).
   - **Tests:** a green run on the owner's push (the owner pushes).
   - **Depends on:** T-ORDER
 

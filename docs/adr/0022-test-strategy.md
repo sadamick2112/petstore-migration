@@ -109,3 +109,14 @@ prefix do not go together.
   T-SHARED turns it on, and from then it stays on.
 - **Failure seams.** Contract tests may replace the beans listed in `design-spec.md` §13 with Mockito spies to
   inject infrastructure failures. No other production bean is mocked in a contract test.
+
+## Addendum (2026-12-05): fixed random-order seed; constructor injection in tests
+Raised by the T-SCAFFOLD review.
+- **Seed.** Methods still run in random order, but with a fixed seed
+  (`junit.jupiter.execution.order.random.seed=20260115` in `app/src/test/resources/junit-platform.properties`), so an
+  order-dependent failure can be reproduced (CLAUDE.md: no unseeded randomness). To explore other orders, change the
+  seed in a local run.
+- **Constructor injection.** The owner decided that "constructor injection only" (CLAUDE.md) covers tests too. Test
+  classes take beans through their constructor. `spring.test.constructor.autowire.mode=all` is set in
+  `junit-platform.properties`, so the constructor needs no `@Autowired`. This applies to the contract support in
+  T-CT-BASE as well. CLAUDE.md was updated to say so.

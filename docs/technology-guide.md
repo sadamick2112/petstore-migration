@@ -233,7 +233,9 @@ how each one is used in this project, and which modern technology replaces which
   reaches into another's internals. `@ApplicationModuleTest` tests a module on its own. The event publication
   registry (`spring-modulith-starter-jpa`) stores `OrderPlaced` until its listener completes, replacing JMS
   ([ADR-0007](adr/0007-order-handoff-modulith-event.md)); the listener runs asynchronously after commit. Version
-  line 1.4.x, matching Boot 3.5. Module documentation (`spring-modulith-docs`) is not used.
+  line 1.4.x, matching Boot 3.5. Module documentation (`spring-modulith-docs`) is not used; it is on the test
+  classpath only because `spring-modulith-starter-test` brings it. Annotation processing is off in the build, so the
+  Modulith Javadoc processor does not run ([ADR-0021](adr/0021-coding-standard.md) addendum).
 
 ### Spring MVC and Thymeleaf
 - **Role:** web layer and server-rendered UI.

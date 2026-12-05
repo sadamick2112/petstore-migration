@@ -1,0 +1,13 @@
+# test profile: automated tests only.
+# DEMO VALUES ONLY. This file is on the Gitleaks allowlist (.gitleaks.toml) for labeled demo data;
+# it must never hold a real credential.
+petstore:
+  demo-prefill: true
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:petstore
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+    # Contract and integration tests reset the schema with Flyway clean + migrate (ADR-0022).
+    clean-disabled: false

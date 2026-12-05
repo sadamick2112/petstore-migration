@@ -754,3 +754,6 @@ legacy/petstore1.3.1_02/webservices/setup.sh
 legacy/petstore1.3.1_02/webservices/setup.xml
 legacy/petstore1.3.1_02/webservices/supplier.ear
 ModFac Developer Candidate Challenge.pdf
+
+# Local dev H2 file database (design-spec §6: disposable)
+app/data/

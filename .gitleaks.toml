@@ -1,0 +1,14 @@
+# Gitleaks configuration (ADR-0023). Default rules plus an allowlist for the files that hold
+# labeled demo values only (design-spec §11). These files must never hold a real credential.
+title = "petstore-migration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Labeled demo values: dev/test profile config and the demo seed accounts"
+paths = [
+  '''app/src/main/resources/application-dev\.yml''',
+  '''app/src/main/resources/application-test\.yml''',
+  '''app/src/main/resources/db/seed/demo-accounts\.yml''',
+]

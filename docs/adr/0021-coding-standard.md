@@ -30,3 +30,14 @@ Further static checks:
 ## Consequences
 - Formatting is never a review topic. CI fails on drift (ADR-0023).
 - Security analysis is not covered by these checks. CodeQL is a follow-up (ADR-0023).
+
+## Addendum (2026-12-05): annotation processing off
+Raised by the T-SCAFFOLD review. `spring-modulith-starter-core` puts two annotation processors on the compile
+classpath (`spring-modulith-apt`, `spring-boot-configuration-processor`). No annotation claims them, so javac emits a
+`processing` lint warning, and `-Werror` fails the build. Their output (Javadoc metadata for `spring-modulith-docs`,
+configuration metadata for IDEs) is not used (design-spec §12).
+- `maven-compiler-plugin` runs with `<proc>none</proc>`. No lint category is suppressed: `-Xlint:all -Werror` stays
+  as decided. This is a build-wide switch, not a narrow-scope suppression, because the warning comes from the build
+  classpath, not from code.
+- A later task that needs an annotation processor (none is planned) must turn processing back on for that processor
+  only (`<annotationProcessorPaths>`), with a "never assume" stop first.
