@@ -48,3 +48,7 @@ amounts only (chosen)**.
 - Every rendered price carries `data-amount` (plain string at the currency scale) and `data-currency` (ISO code).
   Contract tests assert those two attributes, never the symbol or grouping.
 - This replaces the sentence "The exact format per locale is pinned in `design-spec.md`".
+
+## Addendum (2026-12-05): which ADR the XML amount tests cite
+The XML amount-format deviation is shared with ADR-0007. The tests (FR-65) cite **ADR-0007**. Tests for the single
+total calculation (FR-57) cite this ADR.

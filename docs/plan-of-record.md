@@ -224,3 +224,55 @@ Do not edit or delete past entries; correct them with a new entry.
 - REST status codes (409 for an empty cart or duplicate, 400 with a `fields` map) and the `/api/v1/csrf` endpoint.
 - The fixed test clock `2026-01-15T10:00Z`.
 - Flattening the six customer CMP tables into one `customer` table (DC-9).
+
+---
+
+## 2026-12-05 — Phase 3: design review findings applied
+
+**Input:** an external architecture review of the Phase 3 docs (`phase3-design-review.md`, outside this repo, 22
+findings). The cited legacy lines were checked before acting:
+- `SignOnFilter.java:145` forwards, it does not redirect;
+- `product.jsp:66-72,130-146` pages with `start`/`count`;
+- the seed has 15/48/83 detail rows.
+
+All 22 findings were accepted. None were rejected.
+
+**Owner decisions** (interview)
+- FR-24: keep the legacy **forward** (parity). Design §3/§9 corrected: `setUseForward(true)`.
+- The OPC listener stays **asynchronous in every profile**; tests wait for it (Scenario/Awaitility). FR-66 is
+  reworded to failures inside the checkout transaction (ADR-0007 addendum).
+- Slice order: **cart moves right after catalog**. New order: shared → catalog → cart → signon → customer → order.
+- **Spring Boot 3.5.x pinned** instead of Boot 4.x (ADR-0001 addendum). The owner confirmed this after being told
+  that Boot 3.5 is, to Claude's knowledge, past its open-source support end. The upgrade is follow-up OOS-16.
+
+**Applied without a question** (each follows from the docs, the ADRs or the review's evidence)
+- Tests are tagged with the latest slice they need. One FR → slice map in design-spec §13 drives the T-CT tasks
+  (1, 14). `contract.pending` only shrinks. E2E runs by package plus profile (10). REST names on a deviation FR carry
+  two ADRs, and the script reads pending slices from the map (9) (ADR-0022 addendum).
+- Failure seams named: `UserRegistration`, `OrderIdAllocator`, `OrderEvents`, `CatalogService` (4).
+- Full contract-surface signatures, with `OrderContact` instead of the clashing `ContactInfo` and `lineNumber` as a
+  String (5).
+- `NoResourceFoundException` handles unknown paths (6). The request cache no longer adds `?continue` (7).
+- Seed ownership per module, per-module Flyway version ranges, and the Java seed migrations behind
+  `@Profile({"dev","test"})` (8).
+- Layout data comes from module-owned `@ModelAttribute` advice, plus a `customer → catalog` edge (11).
+- Contract support is written only in T-CT-BASE. JaCoCo enforcement is off in the scaffold and switched on in
+  T-SHARED (12). Each slice lists its known dead links (13).
+- `create_customer.screen` with no pending registration goes to sign-on. CSRF 403 comes before 404, and GET
+  `cart.do?action` returns 405 (15).
+- CI runs the equivalence report and the pending gate (ADR-0023 addendum) (16). Notes on which ADR the tests cite
+  (ADR-0017 and ADR-0020 addenda) (17).
+- Seed counts corrected (18). The missing NFR proofs are added to their tasks (19). FR-04 paging (20). Mongo spike
+  clarifications (21). REST `Error.fields`, the `Account` body, the Gitleaks allowlist, prod test env vars, and the
+  dependencies not used (22).
+
+**Files touched**
+- `docs/requirements.md` (FR-04, FR-24, FR-66, NFR-01, NFR-18, OOS-16)
+- `docs/design-spec.md` (§1–6, §9–15)
+- `docs/tasks.md` (rewritten for the new order and map)
+- `docs/approach.md`
+- `docs/technology-guide.md`
+- ADR addenda: `0001`, `0007`, `0017`, `0020`, `0022`, `0023`; `docs/adr/README.md`
+- This file
+
+`legacy/` was read only.

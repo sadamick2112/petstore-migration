@@ -11,6 +11,7 @@ package. Controllers and templates live inside the module that owns them (ADR-00
 ```mermaid
 flowchart LR
   customer --> signon
+  customer --> catalog
   cart --> catalog
   order --> cart
   order --> customer
@@ -24,11 +25,18 @@ flowchart LR
 | Module | Owns (FRs) | Public API (root package) | Notes |
 |---|---|---|---|
 | `shared` | Locale, layout, errors, 404, UTF-8, landing (FR-14, 16, 17, 20, 69, 71–73) | `Money`, `Currencies`, `CurrentLocale`, `NotFoundException`, `ScreenPaths` (known screens), `CorrelationIdSupplier`, `NonceSource` | Also: `Clock` bean, global error handlers, correlation filter, layout fragments. No business logic. |
-| `catalog` | Browse, search, paging, seed catalog (FR-01–13, 70) | `CatalogService`, `CategoryView`, `ProductView`, `ItemView`, `Page<T>` | One query API for screens, cart and REST (ADR-0019). |
-| `signon` | Sign-on and sign-off, cookie, protection, CSRF, sign-up step 1 (FR-21–38) | `UserRegistration`, `PendingRegistration`, `SignedOn` (event), `SignOnUrls` | Owns the single `SecurityFilterChain` (ADR-0009–0011). |
-| `customer` | Account, sign-up step 2, profile locale (FR-18, 39–48, 13 profile part) | `CustomerService`, `CustomerView`, `ProfileView`, `AccountForm`, `ContactInfo`, `Address` | Listens to `SignedOn` to set the locale. |
+| `catalog` | Browse, search, paging, seed catalog (FR-01–12, 69, 70) | `CatalogService`, `CategoryView`, `ProductView`, `ItemView`, `Page<T>` | One query API for screens, cart and REST (ADR-0019). |
+| `signon` | Sign-on and sign-off, cookie, protection, CSRF, sign-up step 1 (FR-21–34, 37–38) | `UserRegistration`, `PendingRegistration`, `SignedOn` (event), `SignOnUrls` | Owns the single `SecurityFilterChain` (ADR-0009–0011). The scaffold creates it permit-all with CSRF on; T-SIGNON adds login and protection. |
+| `customer` | Account, sign-up step 2, profile locale, my-list and advice banner (FR-13, 18, 35–36, 39–48) | `CustomerService`, `CustomerView`, `ProfileView`, `AccountForm`, `ContactInfo`, `Address` | Listens to `SignedOn` to set the locale. Reads products for my-list through `CatalogService`. |
 | `cart` | Session cart (FR-15, 49–57, 74) | `Cart` (session bean), `CartService`, `CartView`, `CartLine` | Prices are read from `catalog` at view time. |
 | `order` | Checkout, order ID, hand-off (FR-25, 57–68) | `CheckoutService`, `OrderPlaced`, `PurchaseOrderOutbox`, `PlacedOrderDocument` | Contains the OPC adapter (ADR-0007). |
+
+**Shared layout data.** The layout fragments in `shared` take their data from model attributes. Each owning module adds
+its own with a module-local `@ControllerAdvice` + `@ModelAttribute`, so `shared` depends on no module:
+- `catalog` adds `sidebarCategories`;
+- `customer` adds `myList` and `adviceBanner` for a signed-on user with those preferences;
+- `shared` adds `signedOn` (from Spring Security's `SecurityContextHolder`, the library, not the `signon` module) and
+  the locale links.
 
 **Avoiding cycles.**
 - `signon` publishes `SignedOn`, and `customer` handles it synchronously to set the locale (FR-18), so `signon`
@@ -56,13 +64,13 @@ token (ADR-0011).
 | `signoff.do` | POST | signon | `signoff` | |
 | `createuser.do` | POST | signon | `create_customer` or re-rendered sign-up form | |
 | `duplicate_account.screen` | GET | signon | `duplicate_account` | |
-| `create_customer.screen` | GET | customer | `create_customer` (needs a pending registration) | |
+| `create_customer.screen` | GET | customer | `create_customer`; with no pending registration, 302 → `signon.screen` | |
 | `createcustomer.do` | POST | customer | 302 → saved request or `main.screen` | |
 | `customer.do` | GET | customer | `customer` (no action = view) | Auth |
 | `customer.do` `action=update` | POST | customer | 302 → `customer.screen`, or re-rendered edit form | Auth |
 | `customer.screen` | GET | customer | `customer` | Auth |
 | `update_customer.screen` | GET | customer | `edit_customer` | Auth |
-| `cart.do` | GET (no action) | cart | `cart` | |
+| `cart.do` | GET (no action; mapped with `params = "!action"`) | cart | `cart` | |
 | `cart.do` `action=purchase&itemId` | POST | cart | 302 → `cart.screen`; unknown item → 404 | |
 | `cart.do` `action=remove&itemId` | POST | cart | 302 → `cart.screen` | |
 | `cart.do` `action=update&itemQuantity_<id>` | POST | cart | 302 → `cart.screen`, or `cart` with a field message | |
@@ -72,7 +80,10 @@ token (ADR-0011).
 | `cart_empty_order_error.screen`, `general_error.screen` | GET | shared/order | the screen | |
 | any other path | any | shared | localized 404 (FR-26, FR-73) | |
 
-- GET on a POST-only action returns 405 (FR-34). `cart.do` with an action and GET returns 405.
+- GET on a POST-only action returns 405 (FR-34). A GET to `cart.do` with an `action` parameter matches no GET
+  mapping and returns 405.
+- CSRF is checked before routing: a POST without a valid token gets 403 on any path, known or not. A POST with a
+  token to an unknown or nested path gets the localized 404 (FR-26, FR-73).
 - Controllers map exact paths only, so nested paths never match a controller (FR-26).
 - The known-screen list used by `changelocale.do` is `ScreenPaths`: the `*.screen` paths of this table.
 
@@ -102,7 +113,7 @@ sequenceDiagram
   participant A as signon auth provider
   participant L as customer SignedOn listener
   U->>F: GET customer.screen (anonymous)
-  F-->>U: 302 signon.screen (request saved)
+  F-->>U: signon.screen form by server-side forward (URL unchanged, request saved)
   U->>F: POST j_signon_check j_username j_password [j_remember_username] + CSRF
   F->>A: authenticate (BCrypt)
   alt valid
@@ -175,13 +186,15 @@ sequenceDiagram
   O->>E: publish OrderPlaced (same tx)
   O->>O: register afterCommit -> cart.clear()
   O-->>U: order_complete (orderId, email)
-  E->>A: after commit: OrderPlaced
+  E-)A: after commit, asynchronously: OrderPlaced
   A->>A: build PO 1.1 DOM, serialize UTF-8 with DOCTYPE
   A->>X: record(orderId, xml)
   A-->>E: completed
 ```
 Any exception before commit rolls back. No event is stored, the cart is kept, and the global handler renders
-`general_error` (FR-66). The sequence value is not reused, so an ID gap is possible (NFR-17).
+`general_error` (FR-66). The sequence value is not reused, so an ID gap is possible (NFR-17). The listener runs in its
+own transaction on another thread. If it fails, the user already has their confirmation and the publication stays
+incomplete until it is resubmitted (NFR-18, ADR-0007 addendum).
 
 **Account edit** (FR-42–48): `GET update_customer.screen` → the form bound from `CustomerView`, with the card number
 empty and the masked hint → `POST customer.do action=update` → Bean Validation → on errors re-render with values,
@@ -207,7 +220,8 @@ components:
     Money: { type: object, required: [amount, currency],
              properties: { amount: { type: string, example: "16.50" }, currency: { type: string, example: USD } } }
     Error: { type: object, required: [status, error, correlationId],
-             properties: { status: { type: integer }, error: { type: string }, correlationId: { type: string } } }
+             properties: { status: { type: integer }, error: { type: string }, correlationId: { type: string },
+             fields: { type: object, additionalProperties: { type: string }, description: "field -> message key, on 400 only" } } }
     Page: { type: object, properties: { start: { type: integer }, count: { type: integer },
              hasNext: { type: boolean }, items: { type: array, items: {} } } }
     Item: { type: object, properties: { itemId: {type: string}, productId: {type: string}, categoryId: {type: string},
@@ -221,6 +235,12 @@ components:
              properties: { familyName: {type: string}, givenName: {type: string}, street1: {type: string},
              street2: {type: string}, city: {type: string}, state: {type: string}, zip: {type: string},
              country: {type: string}, phone: {type: string}, email: {type: string} } }
+    Account: { type: object, required: [contact],
+             properties: { contact: {$ref: '#/components/schemas/ContactInfo'},
+             cardNumber: { type: string, description: "write: empty keeps stored; read: masked ****1234" },
+             cardType: {type: string}, expiryMonth: {type: string}, expiryYear: {type: string},
+             preferredLanguage: {type: string}, favoriteCategory: {type: string},
+             myList: {type: boolean}, banner: {type: boolean} } }
   parameters:
     locale: { name: locale, in: query, schema: { type: string, enum: [en_US, ja_JP, zh_CN] } }
     start:  { name: start, in: query, schema: { type: integer, default: 0 } }
@@ -239,7 +259,7 @@ paths:
     delete: { responses: { "200": {} } }
   /account:                      # auth
     get: { responses: { "200": {}, "401": {} } }
-    put: { summary: "Account form; empty cardNumber keeps stored", responses: { "200": {}, "400": {}, "401": {} } }
+    put: { summary: "Body Account; same rules as the HTML form (§8)", responses: { "200": {}, "400": {}, "401": {} } }
   /orders:                       # auth
     post: { summary: "{billTo: ContactInfo, shipTo: ContactInfo}",
             responses: { "201": { description: "{orderId, email}" }, "400": {}, "401": {}, "409": { description: empty cart } } }
@@ -252,12 +272,12 @@ paths:
 
 | Event | Publisher → listener | When | Delivery |
 |---|---|---|---|
-| `order.OrderPlaced` | `CheckoutService` → `order.internal.OpcHandoffListener` (`@ApplicationModuleListener`) | Inside the checkout transaction | Stored in the JPA event publication registry; delivered after commit; marked complete when the listener returns; incomplete ones are resubmitted on restart. Externalizable later (OOS-6). |
+| `order.OrderPlaced` | `OrderEvents.publish` from `CheckoutService` → `order.internal.OpcHandoffListener` (`@ApplicationModuleListener`) | Inside the checkout transaction | Stored in the JPA event publication registry; delivered asynchronously after commit in every profile; marked complete when the listener returns; incomplete ones are resubmitted on restart. Tests wait for the outbox (Scenario or Awaitility). Externalizable later (OOS-6). |
 | `signon.SignedOn` | Sign-on success handler, sign-up → `customer.internal.ProfileLocaleListener` (`@EventListener`, synchronous) | After authentication, same request | In-process only; not stored. |
 
 `OrderPlaced` (record; `toString` never prints the card number or addresses in full, NFR-13):
 `orderId` (String `"1001"+n`), `userId`, `email`, `orderDate` (`LocalDate`), `locale` (`Locale`), `billTo` and
-`shipTo` (`ContactInfo`: familyName, givenName, street1, street2, city, state, zip, country, email, phone),
+`shipTo` (`OrderContact`: familyName, givenName, street1, street2, city, state, zip, country, email, phone),
 `card` (`OrderCard`: `maskedNumber` `****2334`, `type` `Duke Express`, `expiry` `10/2001`),
 `lines` (`OrderLine`: categoryId, productId, itemId, lineNumber `"0"`…, quantity, unitPrice `Money`),
 `total` (`Money`).
@@ -271,8 +291,8 @@ the second `StreetName` is written only if `street2` is non-empty; `TotalPrice`/
 ContactInfo, Address, CreditCard, LineItem 1.1) are copied with their Sun copyright header into
 `app/src/main/resources/dtd/` (used by the adapter's self-check) and `app/src/test/resources/contract/dtd/`.
 
-`PurchaseOrderOutbox` (port): `record(String orderId, String xml)`, `List<PlacedOrderDocument> all()`, `clear()`.
-`InMemoryPurchaseOrderOutbox` is the only implementation. It is a stub for OPC and is cleared by the test reset.
+`PurchaseOrderOutbox` (port) and `PlacedOrderDocument` are defined in §13. `InMemoryPurchaseOrderOutbox` is the only
+implementation. It is a stub for OPC and is cleared by the test reset.
 
 ## 6. Data model (Flyway, H2)
 
@@ -300,10 +320,23 @@ erDiagram
   mechanical. The six one-to-one customer CMP tables are flattened into `customer` with JPA `@Embeddable`s
   (DC-9).
 - Prices are stored at `decimal(10,2)` and read as `BigDecimal`, then scaled to the currency (JPY 0) by `Money`.
-- **Locations:** `db/migration` (schema, every profile) and `db/seed` (dev/test only). The catalog seed is SQL
-  generated once from `Populate-UTF8.xml` (5 categories, 16 products, 28 items, 83 detail rows). Demo users and
-  customers come from one Java migration (`V1000__DemoAccounts`) that BCrypt-hashes passwords and encrypts card
-  numbers through the `customer` converter, reading the demo values from the seed resource, labeled demo.
+- **Locations:** `db/migration` (schema, every profile) and `db/seed` (SQL seed, `dev`/`test` only).
+- **Versions** (one Flyway history; each module has its own range, assigned in build order, so a `dev` file database
+  never sees a lower version arrive later):
+
+  | Module | Schema | Seed (dev/test only) |
+  |---|---|---|
+  | shared | V1_x (none planned) | — |
+  | catalog | V10_0 | V10_1 SQL: 5 categories, 16 products, 28 items; 15 + 48 + 83 detail rows |
+  | cart | none (session only) | — |
+  | signon | V30_0 | V30_1 Java `DemoUsers`: 4 users, BCrypt |
+  | customer | V40_0 | V40_1 Java `DemoCustomers`: 4 customers, card numbers encrypted |
+  | order | V50_0 (`order_id_seq`, `event_publication`) | — |
+
+- **Seed ownership:** each module seeds only its own tables. The Java seed migrations are Spring beans annotated
+  `@Profile({"dev","test"})`, because Boot passes every `JavaMigration` bean to Flyway whatever the locations are.
+  They read the labeled demo values from `db/seed/demo-accounts.yml`.
+- If a pre-release `dev` database fails validation, delete `./data/` (dev data is disposable).
 - **Tests:** a JUnit extension runs Flyway `clean` + `migrate` before each contract and integration class and clears
   the outbox; `clean` is allowed only in `test` (ADR-0022).
 
@@ -338,6 +371,10 @@ erDiagram
 - One `SecurityFilterChain` in `signon.internal`:
   - form login: `loginPage("/signon.screen")`, `loginProcessingUrl("/j_signon_check")`, parameters `j_username` and
     `j_password`, failure URL `/signon_error.screen`;
+  - an authentication entry point `LoginUrlAuthenticationEntryPoint("/signon.screen")` with `setUseForward(true)`,
+    so the protected URL stays in the browser as in legacy (FR-24);
+  - `HttpSessionRequestCache` with `setMatchingRequestParameterName(null)`, so the return redirect is the exact
+    original URL with no `?continue` (FR-21, FR-24, FR-39);
   - `SavedRequestAwareAuthenticationSuccessHandler` with default target `/main.screen`;
   - session fixation `changeSessionId`;
   - CSRF on (cookie-less, session repository), with `X-CSRF-TOKEN` accepted.
@@ -357,15 +394,15 @@ erDiagram
 
 | Exception (most specific first) | HTML | REST |
 |---|---|---|
-| `NotFoundException` (unknown ID or not in locale), no handler found | 404 localized `not_found` | 404 `Error` |
+| `NotFoundException` (unknown ID or not in locale), `NoResourceFoundException` (unknown path) | 404 localized `not_found` | 404 `Error` |
 | `HttpRequestMethodNotSupportedException` | 405 | 405 `Error` |
 | `CartEmptyException` | `cart_empty_order_error` (200) | 409 `Error` |
 | `DuplicateUsernameException` | `duplicate_account` (200) | 409 `Error` |
 | `MethodArgumentNotValidException` / `BindException` | form re-render | 400 `Error` + `fields` |
 | any other `Exception` (including `OrderIdAllocationException`, `CatalogLookupException`) | 500 `general_error` with correlation ID | 500 `Error` |
 
-`spring.mvc.throw-exception-if-no-handler-found` and static-resource mapping are set so that unknown paths reach the
-handler. The 404 page never includes the requested path.
+Unknown paths raise `NoResourceFoundException` (Spring 6.1+) and reach the handler. The 404 page never includes the
+requested path.
 
 ## 11. Configuration (`application.yml`)
 
@@ -383,40 +420,128 @@ handler. The 404 page never includes the requested path.
 | `spring.flyway.clean-disabled` | `true` | | `false` | |
 | `spring.jpa.open-in-view` | `false` | | | |
 
-## 12. Allowed dependencies (ADR-0001: nothing else without a stop)
-- Spring Boot parent (newest GA at scaffold; versions recorded in the ADR-0001 addendum).
-- Starters: `web`, `thymeleaf`, `security`, `data-jpa`, `validation`.
+- The demo card key and the demo account values live only in `application-dev.yml`, `application-test.yml` and
+  `db/seed/demo-accounts.yml`. Each is labeled demo, and these files are on the Gitleaks allowlist (`.gitleaks.toml`).
+- The prod context-load test supplies `PETSTORE_CARD_KEY` and `PETSTORE_DB_URL` (an H2 in-memory URL) as test
+  environment values.
+
+## 12. Allowed dependencies (ADR-0001 + addendum: nothing else without a stop)
+- Spring Boot parent **3.5.x** (newest 3.5 patch at scaffold; versions recorded in the plan of record). Jackson 2
+  comes with it.
+- Starters: `spring-boot-starter-web`, `-thymeleaf`, `-security`, `-data-jpa`, `-validation`.
 - `com.h2database:h2` (runtime).
-- `org.flywaydb:flyway-core`, plus `flyway-database-h2` only if the pinned Flyway needs it (checked at scaffold).
-- `spring-modulith-starter-core`, `spring-modulith-starter-jpa`; test: `spring-modulith-starter-test`.
+- `org.flywaydb:flyway-core` (Boot-managed). A separate Flyway H2 module is added only if the managed Flyway
+  version needs one; this is checked at scaffold and recorded.
+- Spring Modulith 1.4.x BOM: `spring-modulith-starter-core`, `spring-modulith-starter-jpa`; test:
+  `spring-modulith-starter-test` (it brings Awaitility, which the tests may use directly).
 - Test: `spring-boot-starter-test` (JUnit 5, AssertJ, Mockito, JsonPath), `spring-security-test`.
 - Profile `e2e`: `com.microsoft.playwright:playwright`.
 - Plugins: `maven-compiler-plugin` (`-Xlint:all -Werror`), `spotless-maven-plugin` (google-java-format),
-  `jacoco-maven-plugin` (80/70 gate), `maven-surefire-plugin` and `maven-failsafe-plugin`.
+  `jacoco-maven-plugin` (80/70 gate, enforcement switched on in T-SHARED), `maven-surefire-plugin` and
+  `maven-failsafe-plugin`.
 - JDK only: `javax.crypto` (AES-GCM), JAXP (XML), `java.text.NumberFormat`.
+- **Not used:** `thymeleaf-extras-springsecurity6` (the banner uses the `signedOn` model attribute, §1),
+  `spring-modulith-docs`, Lombok, any other test library.
 
-## 13. Test design (ADR-0022 + addendum)
-- **Layout:** `app/src/test/java/com/example/petstore/contract/<slice>/…ContractTest.java`, fixtures in
-  `app/src/test/resources/contract/` (DTDs, expected XML values, legacy text tables per locale).
-  `contract/support/` holds `ContractTestBase` (`@SpringBootTest`, MockMvc, `test` profile, Flyway reset extension)
-  and `FixedTestBeans` (Clock `2026-01-15T10:00Z`, zone UTC, fixed nonce, correlation ID `test-correlation-id`).
-- **Tags:** each class has exactly one slice tag (`shared`, `catalog`, `signon`, `customer`, `cart`, `order`). Each
-  test has exactly one of `parity`/`deviation`. Deviation display names are `[FR-nn][ADR-nnnn] …`, parity names
-  `[FR-nn] …`; REST tests add `[ADR-0004]` and are tagged `deviation`.
+## 13. Test design (ADR-0022 and addenda)
+
+### Layout and support
+- Tests live in `app/src/test/java/com/example/petstore/contract/<slice>/…ContractTest.java`. Fixtures (DTDs,
+  expected XML values, legacy text tables per locale) live in `app/src/test/resources/contract/`.
+- `contract/support/` (written in T-CT-BASE only) holds:
+  - `ContractTestBase`: `@SpringBootTest`, MockMvc, the `test` profile, and the Flyway reset extension (which also
+    clears the outbox);
+  - `FixedTestBeans`: `Clock` fixed at `2026-01-15T10:00:00Z` in zone UTC, a fixed `NonceSource`, and
+    `CorrelationIdSupplier` returning `test-correlation-id`;
+  - helpers for `data-amount`/`data-currency`, the CSRF token, and waiting for the outbox.
+
+### Tags and names
+- Each test carries exactly one of `parity` or `deviation` and exactly one slice tag.
+- The slice tag is the **latest slice, in build order, that the test needs**. Build order: `shared` → `catalog` →
+  `cart` → `signon` → `customer` → `order`.
+- Display names:
+  - parity: `[FR-nn] …`;
+  - deviation: `[FR-nn][ADR-nnnn] …`;
+  - REST on a parity FR: `[FR-nn][ADR-0004] …`;
+  - REST on a deviation FR: `[FR-nn][ADR-row][ADR-0004] …`.
+
+  All REST tests are tagged `deviation`.
 - **Pending gate:** the pom property `contract.pending` (Surefire/Failsafe `excludedGroups`) starts as
-  `shared,catalog,signon,customer,cart,order`. Each slice task removes its tag.
-- **Tag meta-test:** a unit test in `com.example.petstore.testsupport` scans the `contract` classes and enforces the
-  tag rules. The JUnit XML carries no tags, so `equivalence_matrix.py` reads parity vs deviation from the `[ADR-…]`
-  prefix, and the meta-test keeps the two consistent.
-- **Contract surface created by the scaffold** (so the suite compiles before the slices exist): `order.OrderPlaced`
-  and its nested records, `order.PurchaseOrderOutbox`, `order.PlacedOrderDocument`, `shared.Money`, and the
-  `FixedTestBeans` interfaces (`shared.NonceSource`, `shared.CorrelationIdSupplier`). Signatures only.
-- **Event tests:** Modulith `Scenario` (`@ApplicationModuleTest` in `order`) and contract tests read the outbox.
-- **E2E:** Playwright journeys in the `contract/e2e` package, tagged as above, run only with `-Pe2e`.
+  `shared,catalog,cart,signon,customer,order`. It only shrinks: each slice task removes its own tag.
+- **E2E:** journeys live in package `contract.e2e` (tag `order`). The default build excludes the package, and
+  Failsafe includes it only in the `e2e` profile.
+- **Tag meta-test:** a unit test in `com.example.petstore.testsupport` enforces the tag and name rules.
+  `equivalence_matrix.py` reads parity vs deviation from the `[ADR-…]` prefix, and the FR → slice map below to
+  report slices that are still pending.
+
+### FR → slice map (latest slice needed; T-CT tasks follow it)
+| Slice | FRs (test parts in brackets when an FR is split across slices) |
+|---|---|
+| `shared` | FR-16, FR-20, FR-71, FR-73 |
+| `catalog` | FR-01–12, FR-14, FR-17, FR-19 [catalog screens], FR-69, FR-70, FR-72, FR-75 [catalog, search] |
+| `cart` | FR-15, FR-19 [cart screen], FR-34 [cart actions], FR-49–51, FR-53–56, FR-57 [cart total], FR-74, FR-75 [cart] |
+| `signon` | FR-19 [sign-on screens], FR-21–23, FR-24 [`signon_welcome.screen`], FR-26–30, FR-31 [sign-on form], FR-32, FR-33, FR-34 [`signoff.do`], FR-37, FR-38, FR-52, FR-75 [csrf] |
+| `customer` | FR-13, FR-18, FR-19 [account screens], FR-24 [`customer.screen`, `customer.do`], FR-25 [`update_customer.screen`], FR-31 [create-customer form], FR-35, FR-36, FR-39–48, FR-75 [account] |
+| `order` | FR-19 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
+
+### Contract surface (created by T-SCAFFOLD as signatures; method bodies throw `UnsupportedOperationException` until their slice)
+```java
+// com.example.petstore.shared
+public record Money(BigDecimal amount, Currency currency) {
+  public static Money of(String amount, String currencyCode);
+  public Money plus(Money other);
+  public Money times(int quantity);
+}
+public interface NonceSource { byte[] next(int length); }
+public interface CorrelationIdSupplier { String get(); }
+
+// com.example.petstore.catalog
+public record Page<T>(List<T> items, int start, boolean hasNext) {}
+public record CategoryView(String id, String name, String image, String description) {}
+public record ProductView(String id, String categoryId, String name, String image, String description) {}
+public record ItemView(String itemId, String productId, String categoryId, String productName, String description,
+    String image, List<String> attributes, Money listPrice, Money unitCost) {}
+public interface CatalogService {
+  Page<CategoryView> categories(Locale locale, int start, int count);
+  Page<ProductView> products(String categoryId, Locale locale, int start, int count);
+  Page<ItemView> items(String productId, Locale locale, int start, int count);
+  ItemView item(String itemId, Locale locale);          // NotFoundException if no row in locale
+  Page<ItemView> search(String keywords, Locale locale, int start, int count);
+}
+
+// com.example.petstore.signon
+public interface UserRegistration { void register(String username, String passwordHash); }
+
+// com.example.petstore.order
+public record OrderPlaced(String orderId, String userId, String email, LocalDate orderDate, Locale locale,
+    OrderContact billTo, OrderContact shipTo, OrderCard card, List<OrderLine> lines, Money total) {}
+public record OrderContact(String familyName, String givenName, String street1, String street2, String city,
+    String state, String zip, String country, String email, String phone) {}   // toString redacted
+public record OrderCard(String maskedNumber, String type, String expiry) {}
+public record OrderLine(String categoryId, String productId, String itemId, String lineNumber, int quantity,
+    Money unitPrice) {}
+public record PlacedOrderDocument(String orderId, String xml) {}               // toString omits xml
+public interface PurchaseOrderOutbox {
+  void record(String orderId, String xml);
+  List<PlacedOrderDocument> all();
+  void clear();
+}
+public interface OrderIdAllocator { String next(); }                          // "1001" + nextval
+public interface OrderEvents { void publish(OrderPlaced event); }
+```
+`NotFoundException` is `com.example.petstore.shared.NotFoundException extends RuntimeException`.
+
+### Failure seams (the only beans a contract test may replace, with `@MockitoSpyBean`)
+| Seam | Used by | Injected failure |
+|---|---|---|
+| `signon.UserRegistration` | FR-41 | `register` throws `DataAccessResourceFailureException` during `createcustomer.do` |
+| `order.OrderIdAllocator` | FR-66 | `next` throws `DataAccessResourceFailureException` |
+| `order.OrderEvents` | FR-64, FR-66 | `publish` calls the real method, then throws `IllegalStateException` (rollback after publication) |
+| `catalog.CatalogService` | FR-72, FR-74 | `categories` throws `IllegalStateException` while rendering `main.screen` (FR-72); `item` throws during `cart.screen` (FR-74) |
 
 ## 14. MongoDB mapping (spike only, ADR-0024)
-On the spike branch, `catalog` repositories get a MongoDB implementation behind the same `catalog.internal`
-repository interfaces; nothing changes in the main build.
+On the spike branch (ADR-0024), a `mongo` Spring profile gives the `catalog` repositories a MongoDB implementation
+behind the same `catalog.internal` repository interfaces. Nothing changes on the main branch.
 
 | Collection | Document | Indexes |
 |---|---|---|
@@ -427,9 +552,11 @@ repository interfaces; nothing changes in the main build.
 - "No row in locale" = the `details.<locale>` key is absent (FR-11).
 - Ordering by name uses `details.<locale>.name`.
 - Paging uses `skip`/`limit` with `count+1`.
-- Search is case-insensitive `$regex` on lower-cased fields with the keyword regex-quoted, except that `%` maps to
-  `.*` and `_` to `.` (FR-06, FR-07).
+- Search uses `$regex` with the `i` (case-insensitive) option on `details.<locale>.name`, `categoryId` and
+  `details.<locale>.descn`. The keyword is regex-quoted, except that `%` maps to `.*` and `_` to `.` (FR-06, FR-07).
 - `Decimal128` ↔ `BigDecimal` converters keep the scale.
+- Seed: a loader on the spike branch reads the same seed source as `V10_1` and inserts the documents. The test reset
+  drops and reloads the collections before each class, as the Flyway reset does for H2.
 - Testcontainers MongoDB on the spike branch only.
 - Deferred: an `orderHistory` collection fed by an `OrderPlaced` listener (decided at the spike start). Customer,
   signon, `order_id_seq` and the event registry stay relational.
@@ -438,13 +565,13 @@ repository interfaces; nothing changes in the main build.
 
 | DC | Choice | ADR |
 |---|---|---|
-| DC-1 | Java 21, newest Boot GA pinned at scaffold, rewrite not port | [0001](adr/0001-platform-and-dependency-baseline.md) |
+| DC-1 | Java 21, Spring Boot 3.5.x pinned at scaffold, rewrite not port | [0001](adr/0001-platform-and-dependency-baseline.md) |
 | DC-2 | Five slices + `shared`; controllers inside modules | [0002](adr/0002-module-boundaries.md) |
 | DC-3 | Thymeleaf on legacy URLs; one template set + bundles | [0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md) |
 | DC-4 | `/api/v1` JSON mirroring the slices, same session and CSRF | [0004](adr/0004-rest-api.md) |
 | DC-5 | H2 + Spring Data JPA + Flyway; seed in a dev/test location | [0005](adr/0005-persistence-h2-jpa-flyway.md) |
 | DC-6 | `order_id_seq`, ID `"1001"+n`, empty-cart check first | [0006](adr/0006-order-id-sequence.md) |
-| DC-7 | `OrderPlaced` + JPA publication registry; PO 1.1 XML at the edge; in-memory outbox stub | [0007](adr/0007-order-handoff-modulith-event.md) |
+| DC-7 | `OrderPlaced` + JPA publication registry, async listener in every profile; PO 1.1 XML at the edge; in-memory outbox stub | [0007](adr/0007-order-handoff-modulith-event.md) |
 | DC-8 | Dummy card kept, fields fixed, number masked | [0008](adr/0008-dummy-card-on-orders.md) |
 | DC-9 | Customer tree flattened into one `customer` table with embeddables (no behavior change; the 1:1 CMP chain has no independent identity) | [0005](adr/0005-persistence-h2-jpa-flyway.md) |
 | DC-10 | Spring Security form login on legacy URLs; atomic sign-up; `SignedOn` event | [0009](adr/0009-authentication-and-sign-up.md) |
@@ -460,7 +587,7 @@ repository interfaces; nothing changes in the main build.
 | DC-20 | LIMIT/OFFSET paging, count ≤50, lower-cased keywords, ≤10 keywords, no cache | [0019](adr/0019-catalog-browse-search-paging.md) |
 | DC-21 | Session cart as `LinkedHashMap`, ≤999, missing-locale line not purchasable, clear after commit | [0020](adr/0020-cart-behavior.md) |
 | DC-22 | Spotless google-java-format, `-Xlint:all -Werror` | [0021](adr/0021-coding-standard.md) |
-| DC-23 | Contract tags parity/deviation + slice; pending list; FR vs NFR rows; Playwright `e2e` | [0022](adr/0022-test-strategy.md) |
+| DC-23 | Contract tags parity/deviation + latest slice; shrink-only pending list; failure seams; FR vs NFR rows; Playwright `e2e` | [0022](adr/0022-test-strategy.md) |
 | DC-24 | Minimal GitHub Actions + Gitleaks | [0023](adr/0023-ci-scope.md) |
 | DC-25 | MongoDB only as a catalog spike on a branch | [0024](adr/0024-mongodb-branch-spike.md) |
 | DC-26 | New same-subject GIFs at legacy paths; SVG home map | [0025](adr/0025-placeholder-images.md) |

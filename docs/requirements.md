@@ -32,7 +32,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 | FR-01 | `main.screen` shows the home page with one link per category (FISH, DOGS, REPTILES, CATS, BIRDS) to `category.screen?category_id=<id>`. | `P/docroot/main.jsp`; `P/docroot/WEB-INF/screendefinitions_en_US.xml:45-53` | Contract |
 | FR-02 | Every screen that has the sidebar lists the 5 categories of the current locale, ordered by name, linking to `category.screen`. | `P/docroot/sidebar.jsp`; `P/docroot/CatalogDAOSQL.xml:71-77` | Contract |
 | FR-03 | `category.screen?category_id=X` lists the category's products ordered by name, paged by `start` and `count` (defaults 0 and 2), with previous/next links when there are more. Each product links to `product.screen?product_id=`. | `P/docroot/category.jsp:66-72`; `P/docroot/CatalogDAOSQL.xml:85-91`; `Page.java:45-94` | Contract |
-| FR-04 | `product.screen?product_id=Y` lists the product's items with attribute, product name and list price, a link to `item.screen` and an Add to Cart action. | `P/docroot/product.jsp:80-115`; `P/docroot/CatalogDAOSQL.xml:102-111` | Contract |
+| FR-04 | `product.screen?product_id=Y` lists the product's items with attribute, product name and list price, a link to `item.screen` and an Add to Cart action, paged by `start` and `count` (defaults 0 and 2) with previous/next links. | `P/docroot/product.jsp:66-72,80-115,130-146`; `P/docroot/CatalogDAOSQL.xml:102-111` | Contract |
 | FR-05 | `item.screen?item_id=Z` shows the image, description, attributes, List Price (list price) and Your Price (unit cost), and an Add to Cart action. | `P/docroot/item.jsp:62-77`; `P/docroot/CatalogDAOSQL.xml:92-101` | Contract |
 | FR-06 | `search.screen?keywords=` splits the query on whitespace and returns the items of the current locale that match ANY keyword in name, category ID or description. User-typed `%` and `_` act as wildcards. Results show unit cost and are paged; an empty query or no match shows the no-results message (AUD-20, AUD-46). | `GenericCatalogDAO.java:343-366,410-438`; `P/docroot/CatalogDAOSQL.xml:112-127`; `P/docroot/search.jsp:63-124` | Contract |
 | FR-07 | Search is case-insensitive: an upper- or mixed-case keyword matches (keywords lower-cased with `Locale.ROOT`) (AUD-44). | `GenericCatalogDAO.java:343-366`; `P/docroot/CatalogDAOSQL.xml:112-127` | Contract (deviation: ADR-0019) |
@@ -62,7 +62,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 | FR-21 | The `signon.screen` form posts `j_username` and `j_password` to `j_signon_check`. Valid credentials sign the user on and redirect to the protected page that was originally requested. | `SignOnFilter.java:106-152,154-207`; `P/docroot/signon.jsp:53-128` | Contract |
 | FR-22 | The four demo users (`j2ee`, `j2ee-ja`, `shopper`, `j2ee-zh`) sign on with their demo passwords. | `P/docroot/populate/Populate-UTF8.xml:72-84` | Contract |
 | FR-23 | An unknown user and a wrong password both redirect to `signon_error.screen`, with identical content (AUD-15). | `SignOnEJB.java:71-78`; `SignOnFilter.java:203-205` | Contract |
-| FR-24 | An anonymous request to `customer.screen`, `customer.do`, `enter_order_information.screen` or `signon_welcome.screen` shows `signon.screen`; after sign-on the user is returned to that page (AUD-3). | `P/docroot/WEB-INF/signon-config.xml:50-79`; `SignOnFilter.java:135-148` | Contract |
+| FR-24 | An anonymous request to `customer.screen`, `customer.do`, `enter_order_information.screen` or `signon_welcome.screen` shows the sign-on form at the same URL (server-side forward, no redirect); after sign-on the user is returned to that page (AUD-3). | `P/docroot/WEB-INF/signon-config.xml:50-79`; `SignOnFilter.java:135-148` | Contract |
 | FR-25 | `order.do` and `update_customer.screen` also require sign-on (AUD-5, AUD-6). | `P/docroot/WEB-INF/signon-config.xml:50-79`; `P/docroot/WEB-INF/mappings.xml:78-80`; `screendefinitions_en_US.xml:92-99` | Contract (deviation: ADR-0010) |
 | FR-26 | A screen or action reached through an extra path segment (for example `/x/customer.screen`, `/x/customer.do`) returns the localized 404 page (AUD-4). | `SignOnFilter.java:109-114`; `RequestProcessor.java:119-126`; `TemplateServlet.java:169-173` | Contract (deviation: ADR-0010) |
 | FR-27 | The session ID changes when the user signs on (AUD-1). | `SignOnFilter.java:186-202` | Contract (deviation: ADR-0009) |
@@ -119,7 +119,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 | FR-63 | A successful checkout hands off exactly one PurchaseOrder 1.1 document that is valid against the legacy DTD and has the legacy DOCTYPE public ID and `locale` attribute. OrderId, UserId (the signed-on user), EmailId (billing email), ShippingInfo (`_b`), BillingInfo (`_a`), and one LineItem per purchasable line (CategoryId, ProductId, ItemId, LineNum, Quantity, UnitPrice = list price) all have the expected values (AUD-68). | `PurchaseOrder.java:60-61,256-276`; `LS/components/purchaseorder/src/com/sun/j2ee/blueprints/purchaseorder/rsrc/schemas/PurchaseOrder.dtd:38-68`; `OrderEJBAction.java:110-146` | Contract |
 | FR-64 | The order is handed off only if checkout commits: a checkout that rolls back hands off nothing (AUD-30). | `AsyncSenderEJB.java:68-90`; `LS/components/asyncsender/src/ejb-jar.xml:122-132` | Contract |
 | FR-65 | `TotalPrice` and `UnitPrice` are written as plain decimals at the currency scale (`16.50`, `1951`), not `Float.toString` (OQ22). | `XMLDocumentUtils.java:305-311`; `OrderEJBAction.java:123,137-146` | Contract (deviation: ADR-0007) |
-| FR-66 | If any checkout step fails (ID allocation, hand-off, persistence), the user sees `general_error.screen`, nothing is handed off and the cart is kept (AUD-29, AUD-31, AUD-35). | `OrderEJBAction.java:99-110,147-168`; `ShoppingCartLocalEJB.java:146-148` | Contract (deviation: ADR-0007) |
+| FR-66 | If a step inside the checkout transaction fails (order ID allocation, cart read, event publication), the user sees `general_error.screen`, nothing is handed off and the cart is kept. A failure of the hand-off listener after commit does not reach the user (see NFR-18) (AUD-29, AUD-31, AUD-35). | `OrderEJBAction.java:99-110,147-168`; `ShoppingCartLocalEJB.java:146-148` | Contract (deviation: ADR-0007) |
 | FR-67 | `OrderDate` is today's date from the injected clock in zone `petstore.time-zone` (default UTC), formatted `yyyy-MM-dd` (AUD-47). | `OrderEJBAction.java:118`; `PurchaseOrder.java:73` | Contract (deviation: ADR-0007) |
 | FR-68 | Every order carries the dummy card with `CardType` Duke Express and `ExpiryDate` 10/2001, and `CardNumber` masked as `****2334` in the event and the XML. The customer's own card is never used (AUD-19). | `OrderHTMLAction.java:82`; `CreditCard.java:68-73,108-112` | Contract (deviation: ADR-0008) |
 
@@ -139,7 +139,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 
 | ID | Requirement | Traces to | Proof |
 |---|---|---|---|
-| NFR-01 | Java 21, Spring Boot (newest GA, pinned at scaffold), Maven Wrapper, executable JAR. No app server, EJB or JNDI (AUD-67, AUD-75). | ADR-0001 | Build; scaffold entry in plan-of-record |
+| NFR-01 | Java 21, Spring Boot 3.5.x (last 3.x patch, pinned at scaffold) with the matching Spring Modulith 1.4.x, Maven Wrapper, executable JAR. No app server, EJB or JNDI (AUD-67, AUD-75). | ADR-0001 | Build; scaffold entry in plan-of-record |
 | NFR-02 | Runs locally with `./mvnw spring-boot:run`; no Docker or external service needed to build, test or run. | ADR-0005, ADR-0024 | `verify` on a clean machine; CI |
 | NFR-03 | Modules `catalog`, `customer`, `signon`, `cart`, `order`, `shared`; no access to another module's internals (AUD-73). | ADR-0002 | `ModularityTests` |
 | NFR-04 | Wiring is compile-time (controllers, constructor injection); no XML routing or reflection lookups; startup fails fast on wiring errors; no exception is swallowed (AUD-53, AUD-56, AUD-77). | ADR-0003, ADR-0005, ADR-0015 | Context-load test; reviewer checklist |
@@ -156,7 +156,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 | NFR-15 | SLF4J with levels from `application.yml`; a correlation ID per request in the MDC (AUD-50). | ADR-0015 | Unit test on the filter |
 | NFR-16 | Exceptions map to screens most-specific-type first (AUD-52). | ADR-0015 | Unit test on the handler |
 | NFR-17 | Order IDs come from the Flyway-managed sequence `order_id_seq` (bigint, never dropped, never reused); unique under concurrency, not gap-free (AUD-34). | ADR-0006 | Integration test with concurrent allocation |
-| NFR-18 | The hand-off uses the Spring Modulith JPA event publication registry, with no XA. Orders are not stored as business records (AUD-30, AUD-32). | ADR-0007 | `@ApplicationModuleTest` with `Scenario` |
+| NFR-18 | The hand-off uses the Spring Modulith JPA event publication registry, with no XA. The OPC listener runs asynchronously after commit; if it fails, the publication stays incomplete and is resubmitted on restart. Orders are not stored as business records (AUD-30, AUD-32). | ADR-0007 | `@ApplicationModuleTest` with `Scenario` |
 | NFR-19 | XML processing has external entities and network DTD loading disabled; the DTD is resolved from the classpath (AUD-74). | ADR-0007 | Unit test with an XXE payload |
 | NFR-20 | No global lock: stateless services and a serializable, session-scoped cart (AUD-37). | ADR-0020 | Design review; unit test that the cart serializes |
 | NFR-21 | No catalog caching; one catalog query API for screens and cart; item fields mapped correctly (AUD-49, AUD-58, AUD-59). | ADR-0019 | Unit test on the item mapping |
@@ -189,6 +189,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 | OOS-13 | NFRs the legacy app does not have: metrics and tracing, scalability and high availability, accessibility audit, performance targets. | Brief; `audit.md` |
 | OOS-14 | A side-by-side runtime comparison with a running legacy app (the legacy app was never run). | `plan-of-record.md` Phase 1 |
 | OOS-15 | MongoDB: optional, time-boxed spike on its own branch (catalog; order history decided at spike start). | ADR-0024 |
+| OOS-16 | Upgrade from Spring Boot 3.5.x (past open-source support) to Boot 4.x. | ADR-0001 addendum |
 
 ## 10. Audit coverage
 

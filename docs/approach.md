@@ -24,16 +24,19 @@ approved deviation with an ADR and a test.
 | 4. Scaffold | Buildable empty app, modules, profiles, quality gates, contract-surface types (`T-SCAFFOLD`) | `verify` green |
 | 4b. Tooling and inputs | Equivalence script with tags (`T-TOOLING`), message bundles (`T-BUNDLES`), image prompts (`T-IMG-*`) | `verify` green; owner checks the images |
 | 5. Contract suite | Locked contract tests for every FR (`T-CT-*`), expected to fail | Reviewer, then owner commits "test: approved contract suite" |
-| 6. Slices | `T-SHARED` → `T-CATALOG` → `T-SIGNON` → `T-CUSTOMER` → `T-CART` → `T-ORDER` | Per task: its slice leaves `contract.pending`, its tests pass, `verify` green, reviewer |
+| 6. Slices | `T-SHARED` → `T-CATALOG` → `T-CART` → `T-SIGNON` → `T-CUSTOMER` → `T-ORDER` | Per task: its slice leaves `contract.pending`, its tests pass, `verify` green, reviewer |
 | 7. Harden and present | CI, README, evidence, executive summary (`T-CI`, `T-README`, `T-EVIDENCE`) | `contract.pending` empty; generated reports |
 | Optional | MongoDB catalog spike on a branch (`T-MONGO-SPIKE`) | Addendum to ADR-0024 |
 
 **Slice order.**
 1. `shared` first: locale, errors and layout are used by every screen.
 2. `catalog`: everything else reads it.
-3. `signon` before `customer`: sign-up step 2 builds on step 1.
-4. `cart` needs `catalog`.
+3. `cart` right after `catalog`, so anonymous browse-and-shop is demoable early.
+4. `signon` before `customer`: sign-up step 2 builds on step 1.
 5. `order` needs `cart` and `customer`.
+
+A contract test is tagged with the latest slice it needs (`design-spec.md` §13), so a slice never inherits tests for
+behavior a later slice builds. Each slice task lists its known dead links.
 
 **Keeping the build green with a locked, failing suite** (ADR-0022 addendum). Every contract test class carries a
 slice tag. The pom property `contract.pending` excludes the tags of slices not yet built. A slice task removes its

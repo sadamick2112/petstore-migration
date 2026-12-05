@@ -94,3 +94,18 @@ end with `./mvnw verify` green and no test may be disabled. Options offered: (1)
 **Tags are not in the JUnit XML.** A unit meta-test (outside `contract`) scans the contract classes and fails if a test
 has neither or both of `parity`/`deviation`, has no slice tag, or if `deviation` and an `[ADR-nnnn]` display-name
 prefix do not go together.
+
+## Addendum (2026-12-05): tagging rules after the Phase 3 design review
+- **Latest slice.** A contract test's slice tag is the **latest** slice, in build order, that the test needs. Build
+  order is `shared` → `catalog` → `cart` → `signon` → `customer` → `order` (owner decision: cart moved before
+  sign-on). The FR → slice map lives in `design-spec.md` §13 and is the only source for it.
+- **Shrink only.** `contract.pending` only ever loses tags. Adding one back is a "never assume" stop. The reviewer
+  checks the pom diff on every slice task.
+- **REST names.** A REST test for a parity FR is `[FR-nn][ADR-0004] …`. For a deviation FR it carries the row's ADR
+  first, then ADR-0004: `[FR-07][ADR-0019][ADR-0004] …`. Both are tagged `deviation`.
+- **E2E.** Browser journeys live in package `contract.e2e` and run only in the `e2e` Maven profile (Failsafe
+  include). They also carry slice and parity/deviation tags like any contract test.
+- **Coverage gate timing.** The scaffold configures JaCoCo with enforcement off (there is no production logic yet).
+  T-SHARED turns it on, and from then it stays on.
+- **Failure seams.** Contract tests may replace the beans listed in `design-spec.md` §13 with Mockito spies to
+  inject infrastructure failures. No other production bean is mocked in a contract test.

@@ -21,7 +21,7 @@ how each one is used in this project, and which modern technology replaces which
 | Language / runtime | J2SE 1.4.1 (documented platform; `build.xml` sets no source/target) | Java 21 (LTS) | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | Build | Apache Ant (`build.xml`) | Apache Maven + Maven Wrapper | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | Packaging / runtime host | EAR deployed to J2EE 1.3 application server, context root `/petstore` | Executable Spring Boot JAR, embedded Tomcat, context path `/petstore`; `/` → `main.screen` | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md), [ADR-0027](adr/0027-context-root-and-landing.md)) |
-| Application framework | J2EE platform services (EJB container, JNDI, descriptors) | Spring Boot, newest GA pinned at scaffold time (dependency injection, auto-configuration) | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
+| Application framework | J2EE platform services (EJB container, JNDI, descriptors) | Spring Boot 3.5.x, last 3.x patch pinned at scaffold time (dependency injection, auto-configuration); past open-source support, upgrade to 4.x is a follow-up | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | Modular structure | Separate components (catalog, customer, cart, …) packaged as EJB/web modules | Spring Modulith modules `catalog`, `customer`, `signon`, `cart`, `order` + `shared` | Replaces | Decided ([ADR-0002](adr/0002-module-boundaries.md)) |
 | Web request handling | Servlets + WAF front controller (`mappings.xml`) | Spring MVC controllers on the legacy `*.screen`/`*.do` URLs | Replaces | Decided ([ADR-0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md)) |
 | Views | JSP + custom tags + WAF screen templates (`screendefinitions*.xml`) | Thymeleaf templates + layout fragments, one template set | Replaces | Decided ([ADR-0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md)) |
@@ -224,14 +224,16 @@ how each one is used in this project, and which modern technology replaces which
 - **Used for:** dependency injection, auto-configuration, embedded Tomcat, `application.yml` configuration with
   profiles (`dev`, `test`, `prod`), and an executable JAR started with `./mvnw spring-boot:run`. `dev` and `test` use
   H2; `prod` takes its datasource from environment variables.
-  Version: the newest GA release, pinned when the `app/` skeleton is created (ADR-0001).
+  Version: the newest **3.5.x** patch, pinned when the `app/` skeleton is created (ADR-0001 addendum). The 3.5 line
+  is past open-source support; upgrading to Boot 4.x is follow-up OOS-16.
 
 ### Spring Modulith
 - **Role:** structures one application as independent modules that mirror the legacy vertical slices.
 - **Used for:** modules `catalog`, `customer`, `signon`, `cart`, `order`, plus a small `shared` module (ADR-0002). `ModularityTests` fails the build if a module
   reaches into another's internals. `@ApplicationModuleTest` tests a module on its own. The event publication
   registry (`spring-modulith-starter-jpa`) stores `OrderPlaced` until its listener completes, replacing JMS
-  ([ADR-0007](adr/0007-order-handoff-modulith-event.md)). It can also generate module documentation diagrams.
+  ([ADR-0007](adr/0007-order-handoff-modulith-event.md)); the listener runs asynchronously after commit. Version
+  line 1.4.x, matching Boot 3.5. Module documentation (`spring-modulith-docs`) is not used.
 
 ### Spring MVC and Thymeleaf
 - **Role:** web layer and server-rendered UI.
@@ -261,7 +263,8 @@ how each one is used in this project, and which modern technology replaces which
 - **JUnit 5:** test framework; random test order is used to prove tests are independent.
 - **AssertJ, Mockito:** readable assertions; mocks for unit tests.
 - **Spring Boot Test + MockMvc:** contract and acceptance tests against controllers and full flows.
-- **Spring Modulith test support:** module-level tests and verification that events are published.
+- **Spring Modulith test support:** module-level tests, `Scenario` for published events, and Awaitility (brought in
+  by the Modulith test starter) to wait for the asynchronous hand-off.
 - **Playwright for Java:** a few browser journeys in the `e2e` Maven profile (`./mvnw verify -Pe2e`). _Decided, ADR-0022._
 - **Testcontainers:** a real MongoDB in Docker, on the MongoDB spike branch only _(optional, ADR-0024)_.
 - **PIT mutation testing:** shows the tests catch deliberate bugs. _Optional, not scheduled (ADR-0023)._
