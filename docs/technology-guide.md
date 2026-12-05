@@ -263,6 +263,9 @@ how each one is used in this project, and which modern technology replaces which
 
 ### Testing stack
 - **JUnit 5:** test framework; random test order is used to prove tests are independent.
+- **Maven Surefire / Failsafe:** run unit and integration tests. Both write `@DisplayName` values into the JUnit XML
+  (`JUnit5Xml30StatelessReporter`, `usePhrasedTestCaseMethodName=true`) for the equivalence report. _Decided,
+  ADR-0022 addendum._
 - **AssertJ, Mockito:** readable assertions; mocks for unit tests.
 - **Spring Boot Test + MockMvc:** contract and acceptance tests against controllers and full flows.
 - **Spring Modulith test support:** module-level tests, `Scenario` for published events, and Awaitility (brought in
@@ -299,7 +302,7 @@ how each one is used in this project, and which modern technology replaces which
 | `.claude/settings.json` | Enforced deny rules (legacy read-only, no pushes, no secret files) and the test-lock hook |
 | `.claude/hooks/guard-tests.sh` | Blocks edits to approved contract tests unless the human unlocks them |
 | `.claude/agents/reviewer.md` | Read-only Opus reviewer with a fixed migration checklist |
-| `scripts/equivalence_matrix.py` | Builds the functional-equivalence table from real JUnit results |
+| `scripts/equivalence_matrix.py` | Builds the functional-equivalence table from real JUnit results: parity vs deviation counts, ADR-prefix check, pending slices. Tested with Python's standard `unittest` (`python3 -m unittest discover -s scripts -v`; fixtures in `scripts/testdata/`) |
 | `scripts/repeat-verify.sh` | Proves determinism: repeated runs in random order must match |
 | `docs/legacy-manifest.sha256` + `scripts/check-legacy.sh` | Proves `legacy/` is unchanged (legacy code is local only, not in Git, because of its license) |
 | Git history | Approved contract-suite commit, one commit per phase/task |

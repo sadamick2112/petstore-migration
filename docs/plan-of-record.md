@@ -390,3 +390,61 @@ Now fixed (below).
   With the real config they pass.
 - `./mvnw verify` (JDK 21.0.13): BUILD SUCCESS, 14 tests, 0 failures. `./mvnw verify -Pe2e`: BUILD SUCCESS, Failsafe
   "No tests to run".
+
+---
+
+## 2026-12-05 — T-TOOLING: equivalence report and tag rules
+
+**Branch:** `task/T-TOOLING-BUNDLES` (the owner's branch, on top of e3ca1d0).
+
+**Owner decisions** (this session; recorded in an ADR-0022 addendum)
+1. **Display names in the JUnit XML.** Surefire wrote method names, not display names. For example, the
+   `SecurityConfigTests` XML had `name="csrfTokenIsNotIssuedAsACookie"`. Surefire and Failsafe now use the built-in
+   `JUnit5Xml30StatelessReporter` with `usePhrasedTestCaseMethodName=true`. No new dependency.
+2. **Partly pending FRs** are judged on the tests that ran, with a "pending: …" note. If no test ran, the FR is a
+   gap. An FR is "Pending" only when all its slices are pending.
+
+**Changes**
+1. `app/pom.xml`: the reporter configuration in Surefire and Failsafe. `contract.pending` is unchanged.
+2. `scripts/equivalence_matrix.py`, rewritten:
+   - The row kind (parity or deviation plus its ADR) comes from the verification level.
+   - The FR and ADRs come from the leading display-name prefix only.
+   - The ADR prefix rule (AC2), with "Fail (ADR prefix)" when it is broken.
+   - Pending comes from `contract.pending` in `app/pom.xml` and the design-spec §13 map: en-dash ranges are
+     expanded, bracketed parts dropped, and "E2E journeys" is ignored.
+   - Summary: parity and deviation rows passing, and the Pending count.
+   - NFR rows are never read.
+3. `scripts/test_equivalence_matrix.py` (stdlib `unittest`, 21 tests) with fixture roots:
+   `scripts/testdata/{pass,fail,missing_adr,pending,pending_gap}/`. `.gitignore` re-includes
+   `scripts/testdata/*/app/target/`.
+4. Test sources, `com.example.petstore.testsupport`:
+   - `ContractTagRules`: the rules.
+   - `ContractTagRulesTests`: 11 tests over `fixtures/ContractTagFixtures`. The fixtures use `@FixtureCase`, which
+     is `@Testable` only, so Jupiter never runs them.
+   - `ContractTagMetaTests`: scans `com.example.petstore.contract`.
+5. Docs:
+   - an ADR-0022 addendum;
+   - design-spec §13 (meta-test classes, XML display names, report outcomes);
+   - the technology guide (a Surefire/Failsafe entry, and the `equivalence_matrix.py` row);
+   - `tasks.md` (T-TOOLING ticked).
+
+**Test evidence**
+- Probe (throwaway, deleted): `@DisplayName("[FR-99][ADR-0004] probe")`.
+  - Surefire XML before the change: `name="probe"`.
+  - After the change: `name="[FR-99][ADR-0004] probe"` in Surefire, and the same in Failsafe (as `ReporterProbeIT`).
+- TDD red:
+  - The Python suite had 8 failures and 9 errors against the old script.
+  - The Java tests did not compile without `ContractTagRules`.
+- Green:
+  - `python3 -m unittest discover -s scripts`: 21 tests OK.
+  - `./mvnw -q verify`: exit 0.
+  - `./mvnw verify -Pe2e`: BUILD SUCCESS, Surefire 26 tests, 0 failures (14 before plus 12 new).
+- On the real reports, `python3 scripts/equivalence_matrix.py` gives: parity 0 / 37, deviation 0 / 38, Pending 75,
+  no gaps, exit 0.
+
+**Notes for later tasks**
+- The meta-test checks only the tag and name rules (AC5). It does not check that a test's slice tag matches the
+  §13 map, or that its ADR matches the requirement row (the script checks the ADR).
+- `contract.e2e` classes import Playwright, which is only on the `e2e` profile's classpath. Test compilation in
+  the default build would then fail. T-CT-BASE or T-CT-ORDER must settle this before the first journey is written.
+  That is a "never assume" stop for that task.

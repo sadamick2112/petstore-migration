@@ -49,7 +49,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     and `PETSTORE_DB_URL`); `./mvnw verify` and `./mvnw verify -Pe2e` both green.
   - **Depends on:** —
 
-- [ ] **T-TOOLING — Equivalence report and tag rules**
+- [x] **T-TOOLING — Equivalence report and tag rules**
   - **Goal:** the report can show parity vs deviation and pending slices from real results (ADR-0022 + addenda).
   - **Inputs:** `scripts/equivalence_matrix.py`; the requirements header; design-spec §13 (names, FR → slice map).
   - **Acceptance:**

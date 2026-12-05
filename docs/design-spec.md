@@ -474,9 +474,16 @@ requested path.
   `shared,catalog,cart,signon,customer,order`. It only shrinks: each slice task removes its own tag.
 - **E2E:** journeys live in package `contract.e2e` (tag `order`). The default build excludes the package, and
   Failsafe includes it only in the `e2e` profile.
-- **Tag meta-test:** a unit test in `com.example.petstore.testsupport` enforces the tag and name rules.
+- **Tag meta-test:** a unit test in `com.example.petstore.testsupport` (`ContractTagMetaTests` with
+  `ContractTagRules`) enforces the tag and name rules.
   `equivalence_matrix.py` reads parity vs deviation from the `[ADR-…]` prefix, and the FR → slice map below to
   report slices that are still pending.
+- **Display names in the JUnit XML:** Surefire and Failsafe use `JUnit5Xml30StatelessReporter` with
+  `usePhrasedTestCaseMethodName=true`, so the XML test name is the display name (ADR-0022 addendum).
+- **Report outcomes:** an FR whose slices are all pending is "Pending". An FR with some slices pending is judged
+  on the tests that ran, with a "pending: …" note. A test whose ADR prefix does not fit its row makes the row
+  "Fail (ADR prefix)". The script's own tests: `python3 -m unittest discover -s scripts -v` (fixtures in
+  `scripts/testdata/`).
 
 ### FR → slice map (latest slice needed; T-CT tasks follow it)
 | Slice | FRs (test parts in brackets when an FR is split across slices) |
