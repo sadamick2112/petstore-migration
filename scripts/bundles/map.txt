@@ -1,0 +1,154 @@
+# Legacy text node -> message key map for scripts/extract_bundles.py (T-BUNDLES).
+#
+# [<jsp>] sections: for each locale, one key per visible text node of that locale's copy of the JSP, in document
+# order (en: P/docroot/<jsp>, ja: P/docroot/ja/<jsp>, zh: P/docroot/zh/<jsp>). "_" skips a node (markup residue,
+# punctuation, select options whose values come from design-spec §8), "_N" skips N nodes. "=en" means the locale's
+# screen definition uses the shared English JSP.
+# Keys are <screen>.<element>: the screen name of screendefinitions_*.xml (edit_customer.jsp -> update_customer,
+# order_completed.jsp -> order_complete, signon_failed.jsp -> signon_error, main.jsp -> main), or the fragment name
+# (banner, sidebar, footer, mylist). Form labels are aligned by the field they label, not by position: ja and zh
+# reorder the address fields, and one template set uses the English order (ADR-0003 addendum).
+# Screen titles (<screen>.title) are read from the screen definitions directly.
+#
+# [fallback]: keys a locale shows in the base (English) text although its legacy copy differs, because the option
+# values come from the design-spec §8 lists (ADR-0016 addendum): the ja/zh state lists are not used.
+#
+# [new]: strings new in this migration (design-spec §8 validation, §10 error pages); base bundle only (OOS-12).
+
+[banner.jsp]
+en: banner.logo_alt banner.search_button banner.account_link banner.cart_link banner.sign_out banner.sign_in banner.locale_en_alt banner.locale_ja_alt banner.locale_zh_alt
+ja: banner.logo_alt banner.search_button banner.account_link banner.cart_link banner.sign_out banner.sign_in banner.locale_en_alt banner.locale_ja_alt banner.locale_zh_alt
+zh: banner.logo_alt banner.search_button banner.account_link banner.cart_link banner.sign_out banner.sign_in banner.locale_en_alt banner.locale_ja_alt banner.locale_zh_alt
+
+[sidebar.jsp]
+en: sidebar.heading _
+ja: sidebar.heading _
+zh: sidebar.heading _
+
+[mylist.jsp]
+en: mylist.heading _
+ja: mylist.heading mylist.subtitle _
+zh: mylist.heading mylist.subtitle _
+
+[footer.jsp]
+en: footer.about footer.url_text footer.about_end footer.blueprints_link footer.java_software_link footer.sun_link footer.copyright
+ja: footer.about footer.url_text footer.about_end footer.blueprints_link footer.java_software_link footer.sun_link footer.copyright
+zh: footer.about footer.url_text footer.blueprints_link footer.java_software_link footer.sun_link footer.copyright
+
+[main.jsp]
+en: main.map.birds main.map.fish main.map.dogs main.map.reptiles main.map.cats main.map.birds main.map.alt
+ja: =en
+zh: =en
+
+[category.jsp]
+en: category.heading category.previous category.next
+ja: category.heading _ category.previous category.next
+zh: category.heading _ category.previous category.next
+
+[product.jsp]
+en: product.heading product.add_to_cart product.previous product.next
+ja: product.heading product.add_to_cart product.previous product.next
+zh: product.heading product.add_to_cart product.previous product.next
+
+[item.jsp]
+en: item.list_price item.your_price item.add_to_cart
+ja: item.list_price item.your_price item.add_to_cart
+zh: item.list_price item.your_price item.add_to_cart
+
+[search.jsp]
+en: search.no_results search.results_heading search.matching_before search.add_to_cart search.previous search.next
+ja: search.no_results search.results_heading search.matching_after search.add_to_cart search.previous search.next
+zh: search.no_results search.results_heading search.matching_after search.add_to_cart search.previous search.next
+
+[cart.jsp]
+en: cart.empty cart.heading cart.remove _ _ cart.update_button cart.total cart.checkout
+ja: cart.empty cart.heading cart.remove _ _ cart.update_button cart.total cart.checkout
+zh: cart.empty cart.heading cart.remove _ _ cart.update_button cart.total cart.checkout
+
+[cart_empty_order_error.jsp]
+en: cart_empty_order_error.heading cart_empty_order_error.message cart_empty_order_error.resubmit_note
+ja: cart_empty_order_error.heading cart_empty_order_error.message cart_empty_order_error.resubmit_note
+zh: cart_empty_order_error.heading cart_empty_order_error.message cart_empty_order_error.resubmit_note
+
+[signon.jsp]
+en: signon.heading signon.returning_question signon.returning_yes signon.username signon.password signon.password signon.signin_button signon.remember_username signon.signup_intro signon.signup_username signon.signup_password signon.signup_password_repeat signon.signup_button
+ja: signon.heading signon.returning_question signon.returning_yes signon.username signon.password signon.password signon.signin_button signon.remember_username signon.signup_intro signon.signup_username signon.signup_password signon.signup_password_repeat signon.signup_button
+zh: signon.heading signon.returning_question signon.returning_yes signon.username signon.password signon.password signon.signin_button signon.remember_username signon.signup_intro signon.signup_username signon.signup_password signon.signup_password_repeat signon.signup_button
+
+[signon_failed.jsp]
+en: signon_error.heading signon_error.message
+ja: signon_error.heading signon_error.message signon_error.message_2 signon_error.back_link
+zh: signon_error.heading signon_error.message signon_error.message_2 signon_error.back_link
+
+[signoff.jsp]
+en: signoff.heading signoff.thanks signoff.again_before signoff.again_link signoff.again_after
+ja: signoff.thanks signoff.come_again
+zh: signoff.thanks signoff.come_again
+
+[duplicate_account.jsp]
+en: duplicate_account.heading duplicate_account.message
+ja: duplicate_account.heading duplicate_account.message
+zh: duplicate_account.heading duplicate_account.message
+
+[general_error.jsp]
+en: general_error.heading general_error.message general_error.notify
+ja: general_error.heading general_error.message general_error.notify
+zh: general_error.heading general_error.message general_error.notify
+
+[order_completed.jsp]
+en: order_complete.heading order_complete.order_id_before order_complete.email_before order_complete.thanks
+ja: order_complete.heading order_complete.order_id_before order_complete.order_id_after order_complete.email_before order_complete.email_after order_complete.thanks
+zh: order_complete.heading order_complete.order_id_before order_complete.email_before order_complete.thanks
+
+[customer.jsp]
+en: customer.heading customer.contact_heading customer.given_name customer.family_name customer.street customer.city customer.state customer.zip customer.country customer.phone customer.email customer.card_heading customer.card_type customer.card_number customer.card_expiry _ customer.profile_heading customer.language_question customer.language.english customer.language.japanese customer.language.chinese customer.category_question customer.category.birds customer.category.cats customer.category.dogs customer.category.fish customer.category.reptiles customer.yes customer.no customer.mylist_question customer.mylist_description customer.yes customer.no customer.banner_question customer.banner_description customer.edit_link
+ja: customer.heading customer.contact_heading customer.family_name customer.given_name customer.zip customer.state customer.city customer.street customer.country customer.phone customer.email customer.card_heading customer.card_type customer.card_number customer.card_expiry customer.expiry_month_label customer.expiry_year_label customer.profile_heading customer.language_question customer.language.english customer.language.japanese customer.language.chinese customer.category_question customer.category.birds customer.category.cats customer.category.dogs customer.category.fish customer.category.reptiles customer.yes customer.no customer.mylist_question customer.mylist_description customer.yes customer.no customer.banner_question customer.banner_description customer.edit_link
+zh: customer.heading customer.contact_heading customer.family_name customer.given_name customer.state customer.zip customer.city customer.street customer.country customer.phone customer.email customer.card_heading customer.card_type customer.card_number customer.card_expiry customer.expiry_year_label customer.expiry_month_label customer.profile_heading customer.language_question customer.language.english customer.language.japanese customer.language.chinese customer.category_question customer.category.birds customer.category.cats customer.category.dogs customer.category.fish customer.category.reptiles customer.yes customer.no customer.mylist_question customer.mylist_description customer.yes customer.no customer.banner_question customer.banner_description customer.edit_link
+
+[create_customer.jsp]
+en: create_customer.heading create_customer.contact_heading create_customer.given_name create_customer.family_name create_customer.street create_customer.city create_customer.state create_customer.state.california create_customer.state.new_york create_customer.state.texas create_customer.zip create_customer.country create_customer.country.usa create_customer.country.canada create_customer.country.japan create_customer.country.china create_customer.phone create_customer.email create_customer.card_heading create_customer.card_number create_customer.card_type _3 create_customer.card_expiry _12 _ _4 create_customer.profile_heading create_customer.language_question create_customer.language.english create_customer.language.japanese create_customer.language.chinese create_customer.category_question create_customer.category.birds create_customer.category.cats create_customer.category.dogs create_customer.category.fish create_customer.category.reptiles create_customer.mylist_question create_customer.mylist_description create_customer.banner_question create_customer.banner_description create_customer.submit_button
+ja: create_customer.heading create_customer.contact_heading create_customer.family_name create_customer.given_name create_customer.zip create_customer.state _3 create_customer.city create_customer.street create_customer.country create_customer.country.usa create_customer.country.canada create_customer.country.japan create_customer.country.china create_customer.phone create_customer.email create_customer.card_heading create_customer.card_type _3 create_customer.card_number create_customer.card_expiry create_customer.expiry_month_label _12 create_customer.expiry_year_label _4 create_customer.profile_heading create_customer.language_question create_customer.language.english create_customer.language.japanese create_customer.language.chinese create_customer.category_question create_customer.category.birds create_customer.category.cats create_customer.category.dogs create_customer.category.fish create_customer.category.reptiles create_customer.mylist_question create_customer.mylist_description create_customer.banner_question create_customer.banner_description create_customer.submit_button
+zh: create_customer.heading create_customer.contact_heading create_customer.family_name create_customer.given_name create_customer.state _3 create_customer.zip create_customer.city create_customer.street create_customer.country create_customer.country.usa create_customer.country.canada create_customer.country.japan create_customer.country.china create_customer.phone create_customer.email create_customer.card_heading create_customer.card_type _3 create_customer.card_number create_customer.card_expiry _4 create_customer.expiry_year_label _12 create_customer.expiry_month_label create_customer.profile_heading create_customer.language_question create_customer.language.english create_customer.language.japanese create_customer.language.chinese create_customer.category_question create_customer.category.birds create_customer.category.cats create_customer.category.dogs create_customer.category.fish create_customer.category.reptiles create_customer.mylist_question create_customer.mylist_description create_customer.banner_question create_customer.banner_description create_customer.submit_button
+
+[edit_customer.jsp]
+en: update_customer.heading update_customer.contact_heading update_customer.given_name update_customer.family_name update_customer.street update_customer.city update_customer.state update_customer.state.california update_customer.state.new_york update_customer.state.texas update_customer.zip update_customer.country update_customer.country.usa update_customer.country.canada update_customer.country.japan update_customer.country.china update_customer.phone update_customer.email update_customer.card_heading update_customer.card_number update_customer.card_type _3 update_customer.card_expiry _12 _ _4 update_customer.profile_heading update_customer.language_question update_customer.language.english update_customer.language.japanese update_customer.language.chinese update_customer.category_question update_customer.category.birds update_customer.category.cats update_customer.category.dogs update_customer.category.fish update_customer.category.reptiles update_customer.mylist_question update_customer.mylist_description update_customer.banner_question update_customer.banner_description update_customer.update_button
+ja: update_customer.heading update_customer.contact_heading update_customer.family_name update_customer.given_name update_customer.zip update_customer.state _3 update_customer.city update_customer.street update_customer.country update_customer.country.usa update_customer.country.canada update_customer.country.japan update_customer.country.china update_customer.phone update_customer.email update_customer.card_heading update_customer.card_type _3 update_customer.card_number update_customer.card_expiry update_customer.expiry_month_label _12 update_customer.expiry_year_label _4 update_customer.profile_heading update_customer.language_question update_customer.language.english update_customer.language.japanese update_customer.language.chinese update_customer.category_question update_customer.category.birds update_customer.category.cats update_customer.category.dogs update_customer.category.fish update_customer.category.reptiles update_customer.mylist_question update_customer.mylist_description update_customer.banner_question update_customer.banner_description update_customer.update_button
+zh: update_customer.heading update_customer.contact_heading update_customer.family_name update_customer.given_name update_customer.state _3 update_customer.zip update_customer.city update_customer.street update_customer.country update_customer.country.usa update_customer.country.canada update_customer.country.japan update_customer.country.china update_customer.phone update_customer.email update_customer.card_heading update_customer.card_type _3 update_customer.card_number update_customer.card_expiry _4 update_customer.expiry_year_label _12 update_customer.expiry_month_label update_customer.profile_heading update_customer.language_question update_customer.language.english update_customer.language.japanese update_customer.language.chinese update_customer.category_question update_customer.category.birds update_customer.category.cats update_customer.category.dogs update_customer.category.fish update_customer.category.reptiles update_customer.mylist_question update_customer.mylist_description update_customer.banner_question update_customer.banner_description update_customer.update_button
+
+[enter_order_information.jsp]
+en: enter_order_information.billing_heading enter_order_information.billing.given_name enter_order_information.billing.family_name enter_order_information.billing.street enter_order_information.billing.city enter_order_information.billing.state enter_order_information.state.california enter_order_information.state.new_york enter_order_information.state.texas enter_order_information.billing.zip enter_order_information.billing.country enter_order_information.country.usa enter_order_information.country.canada enter_order_information.country.japan enter_order_information.country.china enter_order_information.billing.phone enter_order_information.billing.email enter_order_information.shipping_heading enter_order_information.shipping.given_name enter_order_information.shipping.family_name enter_order_information.shipping.street enter_order_information.shipping.city enter_order_information.shipping.state enter_order_information.state.california enter_order_information.state.new_york enter_order_information.state.texas enter_order_information.shipping.zip enter_order_information.shipping.country enter_order_information.country.usa enter_order_information.country.canada enter_order_information.country.japan enter_order_information.shipping.phone enter_order_information.shipping.email enter_order_information.submit_button
+ja: enter_order_information.billing_heading enter_order_information.billing.family_name enter_order_information.billing.given_name enter_order_information.billing.zip enter_order_information.billing.state _3 enter_order_information.billing.city enter_order_information.billing.street enter_order_information.billing.country enter_order_information.country.usa enter_order_information.country.canada enter_order_information.country.japan enter_order_information.country.china enter_order_information.billing.phone enter_order_information.billing.email enter_order_information.shipping_heading enter_order_information.shipping.family_name enter_order_information.shipping.given_name enter_order_information.shipping.zip enter_order_information.shipping.state _3 enter_order_information.shipping.city enter_order_information.shipping.street enter_order_information.shipping.country enter_order_information.country.usa enter_order_information.country.canada enter_order_information.country.japan enter_order_information.shipping.phone enter_order_information.shipping.email enter_order_information.submit_button
+zh: enter_order_information.billing_heading enter_order_information.billing.family_name enter_order_information.billing.given_name enter_order_information.billing.state _3 enter_order_information.billing.zip enter_order_information.billing.city enter_order_information.billing.street enter_order_information.billing.country enter_order_information.country.usa enter_order_information.country.canada enter_order_information.country.japan enter_order_information.country.china enter_order_information.billing.phone enter_order_information.billing.email enter_order_information.shipping_heading enter_order_information.shipping.family_name enter_order_information.shipping.given_name enter_order_information.shipping.state _3 enter_order_information.shipping.zip enter_order_information.shipping.city enter_order_information.shipping.street enter_order_information.shipping.country enter_order_information.country.usa enter_order_information.country.canada enter_order_information.country.japan enter_order_information.country.china enter_order_information.shipping.phone enter_order_information.shipping.email enter_order_information.submit_button
+
+[fallback]
+ja: create_customer.state.california create_customer.state.new_york create_customer.state.texas update_customer.state.california update_customer.state.new_york update_customer.state.texas enter_order_information.state.california enter_order_information.state.new_york enter_order_information.state.texas
+zh: create_customer.state.california create_customer.state.new_york create_customer.state.texas update_customer.state.california update_customer.state.new_york update_customer.state.texas enter_order_information.state.california enter_order_information.state.new_york enter_order_information.state.texas
+
+[new]
+not_found.title=Page Not Found
+not_found.message=Sorry, the page you requested could not be found.
+general_error.correlation_id=Reference: {0}
+signup.username.required=Please enter a user name.
+signup.username.size=The user name can have at most 25 characters.
+signup.username.chars=The user name cannot contain % or *.
+signup.password.required=Please enter a password.
+signup.password.size=The password can have at most 25 characters.
+signup.password2.match=The two passwords do not match.
+contact.familyName.required=Please enter the last name.
+contact.givenName.required=Please enter the first name.
+contact.street1.required=Please enter the street address.
+contact.city.required=Please enter the city.
+contact.state.required=Please choose a state or province.
+contact.state.invalid=Please choose a state or province from the list.
+contact.zip.required=Please enter the postal code.
+contact.country.invalid=Please choose a country from the list.
+contact.phone.required=Please enter the telephone number.
+contact.email.format=Please enter a valid e-mail address.
+card.number.required=Please enter the card number.
+card.number.format=The card number must have 12 to 19 digits; spaces and dashes are allowed.
+card.type.invalid=Please choose a card type from the list.
+card.expiryMonth.invalid=Please choose an expiry month from the list.
+card.expiryYear.invalid=Please choose an expiry year from the list.
+profile.language.invalid=Please choose a language from the list.
+profile.favoriteCategory.invalid=Please choose a category from the list.
+cart.quantity.max=The quantity can be at most 999.
