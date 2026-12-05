@@ -50,6 +50,9 @@ deliberately fix, preserve, or defer.
 > audit finding (low findings: propose dispositions in one batch question). Record each answer as an ADR in
 > `docs/adr/` (context, options, decision, consequences), update the disposition column in `audit.md`, and log it in
 > `docs/plan-of-record.md`.
+> Group the remaining audit findings by theme; list only high-risk ones individually.
+> Use docs/discovery/ as the source; open legacy files only to check a specific citation.
+> Tag contract tests parity or deviation; record that in the test strategy ADR.
 
 **Note on fixes vs. equivalence:** a "Fix in migration" finding (e.g. hashing passwords, masking card numbers,
 parameterized queries) means the new app *intentionally* differs from the legacy app. Each one needs an ADR, and its
