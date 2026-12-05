@@ -757,3 +757,5 @@ ModFac Developer Candidate Challenge.pdf
 
 # Local dev H2 file database (design-spec §6: disposable)
 app/data/
+# Local Python venv for script tools (Pillow; ADR-0025 addendum)
+.venv/
