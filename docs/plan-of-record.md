@@ -440,3 +440,42 @@ Now fixed (below).
 
 **Status:** T-IMG-PROMPTS is not ticked yet. Once the owner fills the 14 subjects, Claude finalizes those prompts,
 re-runs the check and ticks the task.
+
+---
+
+## 2026-12-05 — T-IMG-PROMPTS: owner subjects applied, task done
+
+**Input:** the owner edited the prompt table in `docs/image-prompts.md` directly. Claude checked the edits and
+interviewed the owner on each issue.
+
+**Owner decisions**
+1. **`bird1.gif` stays "Finch".**
+   - The edit had changed it to a parakeet, with the source cell "seed: … "Parakeet"".
+   - But `Populate-UTF8.xml:533-536` names product AV-SB-02 "Finch", and there is no Parakeet in the seed.
+2. **`lizard3.gif` stays "Rattlesnake".**
+   - The edit had changed it to a gecko.
+   - But `Populate-UTF8.xml:448-451` uses it for product RP-SN-01 "Rattlesnake".
+3. **`dog5.gif` is a Labrador Retriever**, knowing that the Dalmation product (K9-DL-01) shares the image. The
+   source cell now names both products.
+4. **Colors dropped.** bird3 and bird5 are "parrot", cat4 is "cat", frog1 is "tree frog", lizard1 is "lizard".
+   This keeps ADR-0025's rule that the list records the subject name only, with nothing of the original's look.
+5. **The remaining subjects:**
+   - `logo-topbar.gif`: wordmark, confirmed;
+   - `separator.gif`: hand-drawn gray line, confirmed;
+   - `search.gif`: changed to a magnifying-glass icon with no text.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - the 16 affected rows rewritten in the common prompt form;
+   - subject source `owner` for owner-supplied names;
+   - the "Subjects to confirm" table renamed "Owner-supplied subjects" and filled;
+   - no prompt is provisional now.
+2. `tasks.md`: T-IMG-PROMPTS ticked.
+
+No ADR change is needed: these decisions follow ADR-0025 and its addenda.
+
+**Test evidence**
+- `python3 scripts/check_image_prompts.py`: "42 paths match the legacy file names and GIF header sizes", exit 0.
+
+**Next:** the owner generates the images (owner action), then T-IMG-CHECK. The `fish1.jpg` scope question is still
+open.

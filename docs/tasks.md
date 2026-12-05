@@ -78,7 +78,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     empty.
   - **Depends on:** T-SCAFFOLD
 
-- [ ] **T-IMG-PROMPTS — Image prompt list**
+- [x] **T-IMG-PROMPTS — Image prompt list**
   - **Goal:** prompts for new same-subject images (ADR-0025 addendum).
   - **Inputs:** image file names in `P/docroot/images` (names and GIF header sizes only); seed `image` columns.
   - **Acceptance:** `docs/image-prompts.md` lists path, pixel size, subject (from seed text or the file name) and the
