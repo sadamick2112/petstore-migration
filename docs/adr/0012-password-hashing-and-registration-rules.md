@@ -29,3 +29,11 @@ but never compared.
 - Contract tests: **parity** for the kept limits and for the demo users signing in with their demo passwords.
   **Deviation** (ADR-0012) for the empty and confirmation-mismatch checks.
 - The 25-character maximum is far under BCrypt's 72-byte input limit, so no truncation issue arises.
+
+## Addendum (2026-12-05): outcome of a kept-rule violation
+In legacy a username over 25 characters or containing `%`/`*`, or a password over 25 characters, throws
+`CreateException`. `CreateUserEJBAction` turns it into `DuplicateAccountException`, so the user sees
+`duplicate_account.screen` (`signon.md` §2). Options offered: (1) **all registration rule failures re-render the form
+with a field error (chosen)**; (2) keep `duplicate_account.screen` for the kept rules. `duplicate_account.screen` is now
+shown only for a username that already exists. Contract tests: **deviation** (ADR-0012) for the re-rendered form; the
+limits themselves stay **parity**.

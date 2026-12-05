@@ -168,3 +168,111 @@ Do not edit or delete past entries; correct them with a new entry.
 
 **Next**
 - The prompt list becomes its own task when `tasks.md` is written.
+
+---
+
+## 2026-12-05 — Phase 3: approach, requirements, design spec, tasks
+
+**What changed**
+- Wrote `approach.md`, `requirements.md` (FR-01–FR-75, NFR-01–NFR-30, OOS-1–OOS-15, and a generated AUD coverage
+  table), `design-spec.md` (module map, URL catalog, Mermaid flows, `/api/v1` contract, event catalog, data model,
+  MongoDB mapping, design choices DC-1–DC-28) and `tasks.md` (T-SCAFFOLD through T-EVIDENCE, optional
+  T-MONGO-SPIKE).
+- Updated `technology-guide.md`:
+  - fixed the status legend;
+  - seed data comes from `Populate-UTF8.xml`, not SQL scripts;
+  - cart state is a session-scoped bean;
+  - every status links its ADR;
+  - Playwright Decided, PIT Optional;
+  - added rows/notes for the context root, demo pre-fill, the Modulith registry, JAXP, Jackson and currency display.
+
+**Decisions taken in this phase** (owner answers in the planning session)
+- **FR vs NFR** (ADR-0022 addendum): fixes a test can observe are FR deviation rows. Invisible fixes are NFRs with a
+  named proof, kept out of the equivalence matrix.
+- **Pending slices** (ADR-0022 addendum): a slice tag per contract class and a `contract.pending` excludedGroups
+  list. This resolves the conflict between "write the whole locked suite first" (PLAYBOOK) and "every task ends
+  green" (CLAUDE.md).
+- **ADR-0026:** the demo-credential pre-fill happens only with `petstore.demo-prefill` (dev/test).
+- **ADR-0027:** context path `/petstore`; `/` and `/index.jsp` redirect to `main.screen`.
+- **ADR-0017 addendum:** currency is asserted by amount and currency code via `data-amount`/`data-currency`. The
+  JDK 1.4 symbols cannot be confirmed from source.
+- **ADR-0012 addendum:** every registration rule failure re-renders the form. Legacy showed `duplicate_account`.
+- **ADR-0018 addendum:** an unknown category, product or item ID returns the localized 404.
+- **ADR-0016 addendum:** card options are Java(TM) Card, Duke Express, Meow Card; months 01–12; years 2001–2005;
+  plus the stored-value rule (seed `VISA`, `04/04`).
+
+**Legacy files opened** (citation checks only, read-only)
+- `P/docroot/create_customer.jsp` and `edit_customer.jsp` option lists.
+- Seed `CardType`/`ExpiryDate` lines in `Populate-UTF8.xml`; no credential values were copied.
+- `fmt:setLocale`/`fmt:formatNumber` lines in the en/ja/zh JSPs.
+- `LICENSE` §1b: sample code may be redistributed; graphical images are excluded. The copied DTDs keep their header.
+
+**Files touched**
+- Added: `docs/approach.md`, `docs/requirements.md`, `docs/design-spec.md`, `docs/tasks.md`,
+  `docs/adr/0026-demo-credential-prefill.md`, `docs/adr/0027-context-root-and-landing.md`.
+- Modified: `docs/technology-guide.md`; addenda in `docs/adr/0012-*`, `0016-*`, `0017-*`, `0018-*`, `0022-*`;
+  `docs/adr/README.md`; this file.
+- Unchanged: `legacy/`, `docs/discovery/**`, `CLAUDE.md`, `scripts/`. No code.
+
+**Evidence**
+- `scripts/equivalence_matrix.py` parses all 75 FR rows (0/75 passing, as expected with no tests).
+- The AUD coverage table maps every AUD-1–AUD-77 to at least one FR, NFR or OOS row.
+- Every deviation row names an existing ADR file.
+
+**Flagged for owner review** (design values that no ADR fixes exactly)
+- Card-number format "12–19 digits, spaces or dashes allowed" (ADR-0016 said "sensible length").
+- REST status codes (409 for an empty cart or duplicate, 400 with a `fields` map) and the `/api/v1/csrf` endpoint.
+- The fixed test clock `2026-01-15T10:00Z`.
+- Flattening the six customer CMP tables into one `customer` table (DC-9).
+
+---
+
+## 2026-12-05 — Phase 3: design review findings applied
+
+**Input:** an external architecture review of the Phase 3 docs (`phase3-design-review.md`, outside this repo, 22
+findings). The cited legacy lines were checked before acting:
+- `SignOnFilter.java:145` forwards, it does not redirect;
+- `product.jsp:66-72,130-146` pages with `start`/`count`;
+- the seed has 15/48/83 detail rows.
+
+All 22 findings were accepted. None were rejected.
+
+**Owner decisions** (interview)
+- FR-24: keep the legacy **forward** (parity). Design §3/§9 corrected: `setUseForward(true)`.
+- The OPC listener stays **asynchronous in every profile**; tests wait for it (Scenario/Awaitility). FR-66 is
+  reworded to failures inside the checkout transaction (ADR-0007 addendum).
+- Slice order: **cart moves right after catalog**. New order: shared → catalog → cart → signon → customer → order.
+- **Spring Boot 3.5.x pinned** instead of Boot 4.x (ADR-0001 addendum). The owner confirmed this after being told
+  that Boot 3.5 is, to Claude's knowledge, past its open-source support end. The upgrade is follow-up OOS-16.
+
+**Applied without a question** (each follows from the docs, the ADRs or the review's evidence)
+- Tests are tagged with the latest slice they need. One FR → slice map in design-spec §13 drives the T-CT tasks
+  (1, 14). `contract.pending` only shrinks. E2E runs by package plus profile (10). REST names on a deviation FR carry
+  two ADRs, and the script reads pending slices from the map (9) (ADR-0022 addendum).
+- Failure seams named: `UserRegistration`, `OrderIdAllocator`, `OrderEvents`, `CatalogService` (4).
+- Full contract-surface signatures, with `OrderContact` instead of the clashing `ContactInfo` and `lineNumber` as a
+  String (5).
+- `NoResourceFoundException` handles unknown paths (6). The request cache no longer adds `?continue` (7).
+- Seed ownership per module, per-module Flyway version ranges, and the Java seed migrations behind
+  `@Profile({"dev","test"})` (8).
+- Layout data comes from module-owned `@ModelAttribute` advice, plus a `customer → catalog` edge (11).
+- Contract support is written only in T-CT-BASE. JaCoCo enforcement is off in the scaffold and switched on in
+  T-SHARED (12). Each slice lists its known dead links (13).
+- `create_customer.screen` with no pending registration goes to sign-on. CSRF 403 comes before 404, and GET
+  `cart.do?action` returns 405 (15).
+- CI runs the equivalence report and the pending gate (ADR-0023 addendum) (16). Notes on which ADR the tests cite
+  (ADR-0017 and ADR-0020 addenda) (17).
+- Seed counts corrected (18). The missing NFR proofs are added to their tasks (19). FR-04 paging (20). Mongo spike
+  clarifications (21). REST `Error.fields`, the `Account` body, the Gitleaks allowlist, prod test env vars, and the
+  dependencies not used (22).
+
+**Files touched**
+- `docs/requirements.md` (FR-04, FR-24, FR-66, NFR-01, NFR-18, OOS-16)
+- `docs/design-spec.md` (§1–6, §9–15)
+- `docs/tasks.md` (rewritten for the new order and map)
+- `docs/approach.md`
+- `docs/technology-guide.md`
+- ADR addenda: `0001`, `0007`, `0017`, `0020`, `0022`, `0023`; `docs/adr/README.md`
+- This file
+
+`legacy/` was read only.

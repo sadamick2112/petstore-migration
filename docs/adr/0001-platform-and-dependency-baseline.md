@@ -35,3 +35,15 @@ The brief requires Java 21 and Spring Boot (latest stable), built with Maven and
 - No app server, EAR, descriptors or JNDI. Runtime wiring is checked at compile time and at context start.
 - Version choice is deferred to scaffold day; it must be written down then, so the build stays reproducible.
 - Contract tests: none directly. These findings have no user-visible behavior.
+
+## Addendum (2026-12-05): Spring Boot 3.5.x pinned
+Raised by the Phase 3 design review (finding 6). The newest Boot GA is 4.x, which splits auto-configuration into
+per-technology starters and moves to Jackson 3 and Spring Modulith 2.x, so the dependency list in `design-spec.md`
+§12 would not match it. Options offered: (1) newest Boot 4.x GA with a capability-based dependency list; (2) **the
+last Spring Boot 3.5.x patch (chosen by the owner)**. The owner confirmed this choice after being told that Boot 3.5
+is, to Claude's knowledge, past its open-source support end (about June 2026).
+- Spring Boot: the newest **3.5.x** patch on scaffold day, with the Spring Modulith 1.4.x line that matches it.
+  The exact versions are recorded in the scaffold entry of `plan-of-record.md`.
+- This supersedes "the newest GA release on the day the skeleton is created" in the Decision above.
+- **Known risk:** no free security patches for the 3.5 line. **Follow-up:** upgrade to Boot 4.x (OOS-16 in
+  `requirements.md`).

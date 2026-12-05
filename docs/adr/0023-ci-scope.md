@@ -32,3 +32,10 @@ Add-ons (choose any): **Gitleaks (chosen)**; repeat-verify nightly; PIT; SonarCl
 - Gitleaks backs the "no secrets in the repo" rule.
 - The equivalence report is generated locally (or added to CI later); executive-summary numbers still come only from
   generated reports.
+
+## Addendum (2026-12-05): equivalence report and pending gate in CI
+Aligns with PLAYBOOK Phase 7 and the ADR-0022 addenda. The workflow also:
+- runs `scripts/equivalence_matrix.py` after the tests and uploads `docs/equivalence-matrix.md` as a build artifact;
+- fails if `contract.pending` in `app/pom.xml` is not empty.
+
+It still publishes nothing.

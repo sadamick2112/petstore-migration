@@ -54,3 +54,6 @@ Options offered: (1) en_US text and USD price, cart only; (2) en_US fallback eve
 replacing ADR-0018's not-found rule; (3) **en_US text, not purchasable (chosen)**. Option 3 avoids mixing currencies
 in one cart. The ja_JP item page, lists and search keep ADR-0018's not-found behavior; the en_US fallback applies only
 to an existing cart line.
+
+## Addendum (2026-12-05): which ADR the failed-checkout tests cite
+"Keeping the cart after a failed checkout" is shared with ADR-0007. The tests (FR-66) cite **ADR-0007**.

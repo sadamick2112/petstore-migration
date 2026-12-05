@@ -60,3 +60,14 @@ XML assertions (open question 22):
   (ADR-0007) for the amount format and for failures that now show an error instead of a false success.
 - Tests use Modulith `Scenario`/`PublishedEvents` and validate the XML against the legacy DTD.
 - A real OPC can later consume the event through Modulith event externalization without changing `order`.
+
+## Addendum (2026-12-05): asynchronous hand-off and what checkout failure covers
+Raised by the Phase 3 design review (finding 3). Options offered: (1) **asynchronous in every profile, tests wait
+(chosen)**; (2) synchronous in the `test` profile only.
+- The OPC listener is an `@ApplicationModuleListener` (asynchronous, after commit, own transaction) in every profile.
+  Tests wait for the outbox with Spring Modulith `Scenario` or Awaitility.
+- "Any checkout failure" in the Decision means a failure **inside the checkout transaction** (ID allocation, cart
+  read, event publication): rollback, no event, cart kept, `general_error`. A failure in the listener after commit
+  does not reach the user. The publication stays incomplete and is resubmitted on restart.
+- Tests for the XML amount format (FR-65) and for keeping the cart after a failed checkout (FR-66) cite this ADR,
+  not ADR-0017 or ADR-0020.

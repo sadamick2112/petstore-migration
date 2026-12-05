@@ -73,3 +73,39 @@ Coverage gate:
 - Playwright downloads a browser on first use. That cost stays out of the default `verify`; CI runs both (ADR-0023).
 - `equivalence_matrix.py` needs a change to read tags and ADR IDs. That is a tooling task, done before the contract
   suite is written.
+
+## Addendum (2026-12-05): FR vs NFR rows, and pending slices
+**FR vs NFR.** A "Fix in migration" finding whose result a test can observe through HTTP, JSON or the order hand-off
+becomes an FR row at `Contract (deviation: ADR-nnnn)`. A fix with no observable behavior (for example BCrypt storage,
+secrets from the environment, dead code not ported) becomes an NFR row that cites the AUD and ADR and names its proof
+(unit, module or architecture test, or design review). NFR rows are not in the equivalence matrix. Chosen by the owner
+over "every fix as an FR deviation" and "FR at Design review".
+
+**Pending slices.** The contract suite is written and locked before the slices (PLAYBOOK Phase 5), yet every task must
+end with `./mvnw verify` green and no test may be disabled. Options offered: (1) **slice tags plus a pending list
+(chosen)**; (2) write contract tests per slice; (3) accept a red build until the end.
+- Each contract test class carries one slice tag: `shared`, `catalog`, `signon`, `customer`, `cart`, `order` (in
+  addition to `parity`/`deviation`).
+- The pom property `contract.pending` lists the slice tags not yet implemented; Surefire/Failsafe exclude them.
+  Scaffold starts with all six.
+- Each slice task removes its own tag. From then on its contract tests run in every `verify`.
+- CI and the evidence task fail if `contract.pending` is not empty. The contract tests themselves are never edited.
+
+**Tags are not in the JUnit XML.** A unit meta-test (outside `contract`) scans the contract classes and fails if a test
+has neither or both of `parity`/`deviation`, has no slice tag, or if `deviation` and an `[ADR-nnnn]` display-name
+prefix do not go together.
+
+## Addendum (2026-12-05): tagging rules after the Phase 3 design review
+- **Latest slice.** A contract test's slice tag is the **latest** slice, in build order, that the test needs. Build
+  order is `shared` → `catalog` → `cart` → `signon` → `customer` → `order` (owner decision: cart moved before
+  sign-on). The FR → slice map lives in `design-spec.md` §13 and is the only source for it.
+- **Shrink only.** `contract.pending` only ever loses tags. Adding one back is a "never assume" stop. The reviewer
+  checks the pom diff on every slice task.
+- **REST names.** A REST test for a parity FR is `[FR-nn][ADR-0004] …`. For a deviation FR it carries the row's ADR
+  first, then ADR-0004: `[FR-07][ADR-0019][ADR-0004] …`. Both are tagged `deviation`.
+- **E2E.** Browser journeys live in package `contract.e2e` and run only in the `e2e` Maven profile (Failsafe
+  include). They also carry slice and parity/deviation tags like any contract test.
+- **Coverage gate timing.** The scaffold configures JaCoCo with enforcement off (there is no production logic yet).
+  T-SHARED turns it on, and from then it stays on.
+- **Failure seams.** Contract tests may replace the beans listed in `design-spec.md` §13 with Mockito spies to
+  inject infrastructure failures. No other production bean is mocked in a contract test.

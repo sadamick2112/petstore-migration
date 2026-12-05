@@ -37,3 +37,18 @@ Per-locale pricing:
   for the XML amount format.
 - The CNY scale of 2 matches the seed (`decimal(10,2)`). Whole-number legacy zh prices display as the legacy JSP
   formatter displayed them. The exact format per locale is pinned in `design-spec.md` from the legacy `fmt` usage.
+
+## Addendum (2026-12-05): currency display is asserted by amount and currency code
+Legacy formats prices with `<fmt:formatNumber type="currency">` under `fmt:setLocale` `en_US`, `ja_JP` or `zh_CN`
+(`P/docroot/cart.jsp:47`, `ja/cart.jsp:49`, `zh/cart.jsp:49`). The symbols came from the JDK 1.4 locale data, which
+the source cannot show. Options offered: pin Java 21 CLDR patterns, pin fullwidth `￥` for ja and zh, or **assert
+amounts only (chosen)**.
+- Display uses the JDK's currency formatting for the request locale (`NumberFormat.getCurrencyInstance`), with the
+  currency fixed by the locale→currency map above.
+- Every rendered price carries `data-amount` (plain string at the currency scale) and `data-currency` (ISO code).
+  Contract tests assert those two attributes, never the symbol or grouping.
+- This replaces the sentence "The exact format per locale is pinned in `design-spec.md`".
+
+## Addendum (2026-12-05): which ADR the XML amount tests cite
+The XML amount-format deviation is shared with ADR-0007. The tests (FR-65) cite **ADR-0007**. Tests for the single
+total calculation (FR-57) cite this ADR.

@@ -6,13 +6,11 @@ how each one is used in this project, and which modern technology replaces which
 **Status legend** (keep these current as ADRs are accepted):
 - **Decided** — accepted in an ADR (link it).
 - **Proposed** — planned, but not yet confirmed in an ADR.
-
-> Phase 2 interview (2026-12-05): statuses below were updated to match ADRs 0001–0025 in `docs/adr/`.
 - **Optional** — attempt only if time allows.
 - **Out of scope** — listed for completeness; a follow-up item.
 
-> Legacy details were verified against `legacy/` in Phase 1 discovery (2026-12-04). See `docs/discovery/`
-> (`inventory.md`, the per-component docs, and `audit.md`). Discovery findings override this guide.
+> Legacy details were verified in Phase 1 discovery (2026-12-04); see `docs/discovery/`. Statuses match ADRs
+> 0001–0027 (Phase 2 interview and Phase 3 design review, 2026-12-05). Modern-side details are in `design-spec.md`.
 
 ---
 
@@ -22,14 +20,14 @@ how each one is used in this project, and which modern technology replaces which
 |---|---|---|---|---|
 | Language / runtime | J2SE 1.4.1 (documented platform; `build.xml` sets no source/target) | Java 21 (LTS) | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | Build | Apache Ant (`build.xml`) | Apache Maven + Maven Wrapper | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
-| Packaging / runtime host | EAR deployed to J2EE 1.3 application server | Executable Spring Boot JAR, embedded Tomcat | Replaces | Decided (brief) |
-| Application framework | J2EE platform services (EJB container, JNDI, descriptors) | Spring Boot, newest GA pinned at scaffold time (dependency injection, auto-configuration) | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
+| Packaging / runtime host | EAR deployed to J2EE 1.3 application server, context root `/petstore` | Executable Spring Boot JAR, embedded Tomcat, context path `/petstore`; `/` → `main.screen` | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md), [ADR-0027](adr/0027-context-root-and-landing.md)) |
+| Application framework | J2EE platform services (EJB container, JNDI, descriptors) | Spring Boot 3.5.x, last 3.x patch pinned at scaffold time (dependency injection, auto-configuration); past open-source support, upgrade to 4.x is a follow-up | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | Modular structure | Separate components (catalog, customer, cart, …) packaged as EJB/web modules | Spring Modulith modules `catalog`, `customer`, `signon`, `cart`, `order` + `shared` | Replaces | Decided ([ADR-0002](adr/0002-module-boundaries.md)) |
 | Web request handling | Servlets + WAF front controller (`mappings.xml`) | Spring MVC controllers on the legacy `*.screen`/`*.do` URLs | Replaces | Decided ([ADR-0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md)) |
 | Views | JSP + custom tags + WAF screen templates (`screendefinitions*.xml`) | Thymeleaf templates + layout fragments, one template set | Replaces | Decided ([ADR-0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md)) |
 | HTTP API | None (HTML only) | REST endpoints under `/api/v1` (Spring MVC + Jackson JSON), same session auth and CSRF | New (deviation) | Decided ([ADR-0004](adr/0004-rest-api.md)) |
 | Business logic | Session beans (stateless and stateful) | Spring `@Service` beans | Replaces | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
-| Shopping cart state | Stateful session bean | Session-scoped Spring bean / HTTP session | Replaces | Decided ([ADR-0020](adr/0020-cart-behavior.md)) |
+| Shopping cart state | Stateful session bean | Serializable session-scoped Spring bean (insertion-ordered) | Replaces | Decided ([ADR-0020](adr/0020-cart-behavior.md)) |
 | Persistence (entities) | EJB 2.0 CMP entity beans with container-managed relationships | JPA entities (Hibernate) + Spring Data repositories | Replaces (JPA is CMP's successor) | Decided ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)) |
 | Persistence (catalog reads) | DAO classes using raw JDBC and per-database SQL | Spring Data JPA queries (no `JdbcClient`) | Replaces | Decided ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)) |
 | Database | Cloudscape (embedded Java DB bundled with the J2EE SDK), RMI XA datasource `jdbc/petstore/PetStoreDB` | H2 in-memory (tests) / file (local) database | Replaces | Decided ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)) |
@@ -38,17 +36,18 @@ how each one is used in this project, and which modern technology replaces which
 | Service lookup | JNDI + ServiceLocator pattern | Constructor dependency injection | Removed (no longer needed) | Decided ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | ID generation | UniqueIdGenerator / Counter entity bean | Database sequence via JPA; ID string `"1001"+n` | Replaces | Decided ([ADR-0006](adr/0006-order-id-sequence.md)) |
 | Async order hand-off | JMS queue send (AsyncSender) to the Order Processing Center | Spring Modulith application events + JPA event publication registry; stub OPC adapter | Replaces | Decided ([ADR-0007](adr/0007-order-handoff-modulith-event.md)) |
-| Message format | XML documents validated by DTDs (`xmldocuments`) | Java record event internally; PurchaseOrder 1.1 XML (DTD-valid, XXE-hardened) at the OPC edge | Replaces | Decided ([ADR-0007](adr/0007-order-handoff-modulith-event.md)) |
+| Message format | XML documents validated by DTDs (`xmldocuments`) | Java record event internally; PurchaseOrder 1.1 XML (DTD-valid, XXE-hardened, JDK JAXP) at the OPC edge | Replaces | Decided ([ADR-0007](adr/0007-order-handoff-modulith-event.md)) |
 | Authentication | Custom SignOn component: `SignOnFilter` + `SignOnEJB`/`UserEJB` + `signon-config.xml` (4 protected URLs) | Spring Security form login on the legacy sign-on URLs | Replaces | Decided ([ADR-0009](adr/0009-authentication-and-sign-up.md), [ADR-0010](adr/0010-protected-pages-and-path-matching.md), [ADR-0011](adr/0011-csrf-and-post-for-state-changes.md)) |
 | Password storage | Plaintext, compared with `String.equals` (AUD-13) | BCrypt hashes | Replaces (improvement) | Decided ([ADR-0012](adr/0012-password-hashing-and-registration-rules.md)) |
 | Card data at rest | Plaintext card number, shown in full (AUD-17, AUD-18) | AES-GCM (JDK `javax.crypto`, no dependency), key from env var; masked display | Replaces (improvement) | Decided ([ADR-0013](adr/0013-card-data-encrypted-and-masked.md)) |
 | Images | 42 legacy GIFs (not redistributable) | New AI-generated GIFs of the same subjects at the same paths and sizes (owner-generated, originals not used as reference); SVG home image map | Replaces | Decided ([ADR-0025](adr/0025-placeholder-images.md)) |
 | Catalog caching | `<waf:cache>` 300 s HTML fragment cache (AUD-58) | None | Removed | Decided ([ADR-0019](adr/0019-catalog-browse-search-paging.md)) |
-| Validation | Hand-written checks in web actions and EJBs | Jakarta Bean Validation (`@NotBlank`, `@Email`, …) | Replaces | Decided ([ADR-0016](adr/0016-server-side-form-validation.md)) |
+| Validation | Hand-written checks in web actions and EJBs; client-side JavaScript only for required fields | Jakarta Bean Validation (`@NotBlank`, `@Email`, …); one option list for create and edit | Replaces | Decided ([ADR-0016](adr/0016-server-side-form-validation.md)) |
+| Demo credential pre-fill | `signon.jsp` and `create_customer.jsp` pre-fill demo values in every deployment | Only when `petstore.demo-prefill=true` (dev/test) | Replaces (restricted) | Decided ([ADR-0026](adr/0026-demo-credential-prefill.md)) |
 | Internationalization | No resource bundles: per-locale screen definitions and JSP copies for en_US, ja_JP, zh_CN, plus locale-keyed catalog rows with per-locale prices | Spring `MessageSource` bundles for en_US, ja_JP, zh_CN + locale-specific data | Replaces | Decided ([ADR-0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md), [ADR-0018](adr/0018-locale-selection-and-catalog-gaps.md)) |
 | Configuration | Deployment descriptors (`web.xml`, `ejb-jar.xml`, `application.xml`, vendor XML) | Annotations + `application.yml` with profiles (`dev`, `test`, `prod`) | Replaces | Decided ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md), [ADR-0014](adr/0014-transport-cookies-secrets-logging.md)) |
-| Date/time, money, collections | `java.util.Date`; money as `double` (catalog, cart) and `float` (order total, line prices), no rounding; raw `Vector`/`Hashtable` | `java.time` with injected `Clock`, `BigDecimal` with per-currency scale, generic collections, records | Replaces | Decided ([ADR-0017](adr/0017-money-bigdecimal-per-currency-scale.md), [ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
-| Testing | None | JUnit 5, AssertJ, Mockito, Spring Boot Test, Modulith tests; Playwright (`e2e` profile) | New | Decided ([ADR-0022](adr/0022-test-strategy.md)) |
+| Date/time, money, collections | `java.util.Date`; money as `double` (catalog, cart) and `float` (order total, line prices), no rounding; raw `Vector`/`Hashtable` | `java.time` with injected `Clock`, `BigDecimal` with per-currency scale, generic collections, records; currency shown with JDK locale formatting, tests assert amount + currency code | Replaces | Decided ([ADR-0017](adr/0017-money-bigdecimal-per-currency-scale.md), [ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
+| Testing | None | JUnit 5, AssertJ, Mockito, Spring Boot Test, Modulith tests; Playwright (`e2e` profile); contract tests tagged parity/deviation + slice, `contract.pending` gate | New | Decided ([ADR-0022](adr/0022-test-strategy.md)) |
 | Quality / CI | None | GitHub Actions (minimal), JaCoCo, Spotless, Gitleaks | New | Decided ([ADR-0021](adr/0021-coding-standard.md), [ADR-0023](adr/0023-ci-scope.md)); CodeQL, Dependabot, SonarCloud Out of scope (follow-up) |
 | Stretch: document database | — | MongoDB + Spring Data MongoDB, Testcontainers, on a spike branch only | Spike (catalog; order history deferred) | Optional ([ADR-0024](adr/0024-mongodb-branch-spike.md)) |
 
@@ -62,8 +61,8 @@ how each one is used in this project, and which modern technology replaces which
 - **How Pet Store uses it:** all code. The documented platform is J2SE 1.4.1 (`legacy/petstore1.3.1_02/docs/installing.html`).
   Raw collections (`Vector`, `Hashtable`, `Enumeration`), hand-written value objects, and `java.util.Date`. Some code
   uses `enum` as a variable name, so it does not compile on Java 5+ (AUD-72).
-- **Replaced by:** Java 21. The code is *translated* to modern idioms, not upgraded in place (see the ADR on
-  re-platforming directly to Java 21).
+- **Replaced by:** Java 21. The code is rewritten in modern idioms, not upgraded in place
+  ([ADR-0001](adr/0001-platform-and-dependency-baseline.md)).
 
 ### J2EE 1.3 platform and application server
 - **What it is:** Java 2 Enterprise Edition 1.3 (2001): a specification for application servers that host EJBs,
@@ -97,8 +96,9 @@ how each one is used in this project, and which modern technology replaces which
   action classes (`mappings.xml`), then forwards to a screen.
 - **How Pet Store uses it:** every page request flows through WAF: URL → action (e.g. add to cart) → event to the
   EJB tier → next screen. Servlet filters handle sign-on and character encoding.
-- **Replaced by:** Spring MVC controllers (one per slice) with `@GetMapping`/`@PostMapping`. Filters become Spring
-  Security's filter chain and Spring Boot's default encoding.
+- **Replaced by:** Spring MVC controllers inside each module, mapped to the exact legacy paths with
+  `@GetMapping`/`@PostMapping` ([ADR-0003](adr/0003-ui-thymeleaf-legacy-urls-bundles.md)). Filters become Spring
+  Security's filter chain and Spring Boot's forced UTF-8 encoding ([ADR-0018](adr/0018-locale-selection-and-catalog-gaps.md)).
 
 ### JSP, custom tags, and screen templates
 - **What it is:** JavaServer Pages render HTML on the server. WAF's templating composes each screen from shared
@@ -113,7 +113,7 @@ how each one is used in this project, and which modern technology replaces which
 - **How Pet Store uses it:** a stateful **ShoppingCartEJB** holds the cart. The stateful **ShoppingControllerEJB**
   (WAF state machine) and **ShoppingClientFacadeEJB** coordinate customer, cart, and order operations. Stateless beans:
   `CatalogEJB`, `SignOnEJB`, `UniqueIdGeneratorEJB`, `AsyncSenderEJB`. See `docs/discovery/petstore-webapp.md`.
-- **Replaced by:** Spring `@Service` beans. Cart state moves to a session-scoped bean (or HTTP session attribute).
+- **Replaced by:** Spring `@Service` beans. Cart state moves to a serializable session-scoped bean ([ADR-0020](adr/0020-cart-behavior.md)).
 
 ### Enterprise JavaBeans 2.0 — CMP entity beans and container-managed relationships
 - **What it is:** server-managed persistent objects. The container generates the SQL; relationships between entities
@@ -121,16 +121,17 @@ how each one is used in this project, and which modern technology replaces which
 - **How Pet Store uses it:** customer data (account, profile, contact info, address, credit card), sign-on users,
   and the ID counter. The purchase-order and line-item entity beans exist in the `purchaseorder` component but are
   deployed by OPC, not by petstore; petstore uses only their value classes.
-- **Replaced by:** JPA entities (implemented by Hibernate) with `@OneToMany`/`@OneToOne` relationships and Spring Data
-  repositories. JPA was designed as CMP's successor, so the mapping is direct.
+- **Replaced by:** JPA entities (implemented by Hibernate) and Spring Data repositories. The six one-to-one customer
+  CMP beans become one `customer` table with embeddables (`design-spec.md` DC-9,
+  [ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)).
 
 ### DAO pattern with JDBC
 - **What it is:** plain classes that run hand-written SQL through JDBC, often with a factory to pick
   database-specific SQL.
 - **How Pet Store uses it:** catalog reads (categories, products, items, keyword search), chosen over entity beans
   for performance.
-- **Replaced by:** Spring Data repository queries. The legacy SQL is the specification for search and ordering
-  behavior, which the contract tests assert.
+- **Replaced by:** Spring Data repository queries ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)). The legacy
+  SQL in `CatalogDAOSQL.xml` is the specification for search and ordering behavior, which the contract tests assert.
 
 ### Cloudscape database
 - **What it is:** a small embedded relational database written in Java, bundled with the J2EE SDK (later became
@@ -153,7 +154,8 @@ how each one is used in this project, and which modern technology replaces which
 ### Container-managed transactions
 - **What it is:** the EJB container starts and commits transactions according to attributes in `ejb-jar.xml`.
 - **How Pet Store uses it:** order creation and customer updates run inside container transactions.
-- **Replaced by:** Spring `@Transactional` on service methods, with the same boundaries as the legacy attributes.
+- **Replaced by:** Spring `@Transactional` on service methods, one transaction per user action, none around rendering
+  ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)).
 
 ### Unique ID generator
 - **What it is:** a Pet Store component (`UniqueIdGeneratorEJB` + `CounterEJB` CMP) that issues IDs from a
@@ -189,8 +191,10 @@ how each one is used in this project, and which modern technology replaces which
   `signon-config.xml`) and checks credentials stored in `UserEJB` through `SignOnEJB`. A second sign-on path
   exists through customer creation (AUD-2).
 - **How Pet Store uses it:** sign-in, sign-out, new-user creation, and protecting account and checkout pages.
-- **Replaced by:** Spring Security form login with users from the database and BCrypt password hashing. Protected
-  URLs mirror the legacy configuration. This is **in scope** because the legacy app has it.
+- **Replaced by:** Spring Security form login on the legacy URLs, with users from the database and BCrypt password
+  hashing. Protected URLs are the legacy four plus `order.do` and `update_customer.screen`
+  ([ADR-0009](adr/0009-authentication-and-sign-up.md) to [ADR-0012](adr/0012-password-hashing-and-registration-rules.md)).
+  This is **in scope** because the legacy app has it.
 
 ### Internationalization
 - **What it is:** per-locale screens and locale-specific catalog content. There are **no resource bundles**.
@@ -218,20 +222,24 @@ how each one is used in this project, and which modern technology replaces which
 ### Spring Boot (latest stable)
 - **Role:** the application framework (the brief requires Spring Boot or Quarkus).
 - **Used for:** dependency injection, auto-configuration, embedded Tomcat, `application.yml` configuration with
-  profiles (`dev`, `test`, `prod`; all on H2), and an executable JAR started with `./mvnw spring-boot:run`.
-  Version: the newest GA release, pinned when the `app/` skeleton is created (ADR-0001).
+  profiles (`dev`, `test`, `prod`), and an executable JAR started with `./mvnw spring-boot:run`. `dev` and `test` use
+  H2; `prod` takes its datasource from environment variables.
+  Version: the newest **3.5.x** patch, pinned when the `app/` skeleton is created (ADR-0001 addendum). The 3.5 line
+  is past open-source support; upgrading to Boot 4.x is follow-up OOS-16.
 
 ### Spring Modulith
 - **Role:** structures one application as independent modules that mirror the legacy vertical slices.
 - **Used for:** modules `catalog`, `customer`, `signon`, `cart`, `order`, plus a small `shared` module (ADR-0002). `ModularityTests` fails the build if a module
   reaches into another's internals. `@ApplicationModuleTest` tests a module on its own. The event publication
-  registry provides reliable events (replaces JMS). It can also generate module documentation diagrams.
+  registry (`spring-modulith-starter-jpa`) stores `OrderPlaced` until its listener completes, replacing JMS
+  ([ADR-0007](adr/0007-order-handoff-modulith-event.md)); the listener runs asynchronously after commit. Version
+  line 1.4.x, matching Boot 3.5. Module documentation (`spring-modulith-docs`) is not used.
 
 ### Spring MVC and Thymeleaf
 - **Role:** web layer and server-rendered UI.
 - **Used for:** controllers per slice that keep the legacy screens and flows; Thymeleaf templates replace JSPs.
-  Thin REST endpoints under `/api/v1` (JSON via Jackson) expose the same operations, with the same session
-  authentication and CSRF rules (ADR-0004).
+  Thin REST endpoints under `/api/v1` (JSON via Jackson, included in the web starter) expose the same operations, with
+  the same session authentication and CSRF rules ([ADR-0004](adr/0004-rest-api.md)).
 
 ### Spring Security
 - **Role:** authentication and access control.
@@ -242,21 +250,24 @@ how each one is used in this project, and which modern technology replaces which
 ### Spring Data JPA, Hibernate, H2, and Flyway
 - **Role:** relational persistence.
 - **Used for:** JPA entities and repositories per module; H2 as the local embedded database (nothing to install);
-  Flyway migrations for the schema and the seed data ported from the legacy SQL scripts, so every run starts from
-  the same known data.
+  Flyway migrations for the schema, and seed data ported from `Populate-UTF8.xml` (the legacy app loaded it over HTTP
+  through `PopulateServlet`, AUD-60) into a dev/test-only location, so every run starts from the same known data
+  ([ADR-0005](adr/0005-persistence-h2-jpa-flyway.md)).
 
 ### Jakarta Bean Validation
 - **Role:** declarative input validation.
-- **Used for:** account, address, and checkout forms, with rules taken from the legacy validation code.
+- **Used for:** sign-up, account and checkout forms. The required-field sets come from the legacy code; the per-field
+  card checks and the unified option lists are deviations ([ADR-0016](adr/0016-server-side-form-validation.md)).
 
 ### Testing stack
 - **JUnit 5:** test framework; random test order is used to prove tests are independent.
 - **AssertJ, Mockito:** readable assertions; mocks for unit tests.
 - **Spring Boot Test + MockMvc:** contract and acceptance tests against controllers and full flows.
-- **Spring Modulith test support:** module-level tests and verification that events are published.
-- **Playwright for Java:** a few browser journeys in the `e2e` Maven profile (`./mvnw verify -Pe2e`) (ADR-0022).
+- **Spring Modulith test support:** module-level tests, `Scenario` for published events, and Awaitility (brought in
+  by the Modulith test starter) to wait for the asynchronous hand-off.
+- **Playwright for Java:** a few browser journeys in the `e2e` Maven profile (`./mvnw verify -Pe2e`). _Decided, ADR-0022._
 - **Testcontainers:** a real MongoDB in Docker, on the MongoDB spike branch only _(optional, ADR-0024)_.
-- **PIT mutation testing:** shows the tests catch deliberate bugs _(optional)_.
+- **PIT mutation testing:** shows the tests catch deliberate bugs. _Optional, not scheduled (ADR-0023)._
 
 ### Quality and CI
 - **GitHub Actions:** minimal CI: `./mvnw verify` and `./mvnw verify -Pe2e` on JDK 21 for every push and pull request
