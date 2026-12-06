@@ -1,4 +1,4 @@
-"""Tests for check_image_prompts.py (T-IMG-PROMPTS). Run: python3 -m unittest discover -s scripts -v
+"""Tests for check_image_prompts.py (T-IMG-PROMPTS). Run: .venv/bin/python3 -m unittest discover -s scripts -v (the image tests need Pillow; README)
 
 Fixtures are built in a temporary directory: fake GIF files that hold only a 10-byte header (signature and size).
 """

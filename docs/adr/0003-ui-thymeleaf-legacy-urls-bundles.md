@@ -65,3 +65,17 @@ Owner decisions:
   records what each locale's legacy screen shows, with `P/docroot/<file>:<line>` evidence. The FR-19 contract tests
   read them. Both the tables and the bundles are generated from the legacy files by `scripts/extract_bundles.py`
   through `scripts/bundles/map.txt`, so the tables do not depend on the bundles.
+
+## Addendum (2026-12-05): legacy text kept on purpose; locked tables protected
+Raised by the Phase 4 review. Owner decisions:
+- **`general_error.message` keeps the legacy wording** ("…The server got the following error.", `P/docroot/general_error.jsp:66-68`
+  and the ja/zh copies), for FR-19 parity. FR-72 forbids showing the error itself. The correlation-ID line
+  (`general_error.correlation_id`) is what follows the sentence on the page.
+- **The footer keeps the legacy Sun copyright line and the Java BluePrints, Java Software and Sun links**
+  (`footer.*`, `P/docroot/footer.jsp:49-63`), for FR-19 parity.
+  - The license allows the program's text to be redistributed as part of the Program. It excludes the graphics.
+  - ADR-0025's "no Sun or Java marks" applies to images only.
+- **The locked text tables are protected.** `scripts/extract_bundles.py` refuses to change anything under
+  `app/src/test/resources/contract/` unless `.claude/TESTS_UNLOCKED` exists, and then it writes nothing at all.
+  `--check` compares without writing. A Bash-run script is not caught by the edit hook, so the guard sits in the
+  script (review finding S1).

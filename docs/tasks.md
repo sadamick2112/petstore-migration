@@ -151,6 +151,10 @@ All T-CT tasks follow these rules:
     4. The Flyway reset runs for **every** `@SpringBootTest` class on the `test` profile, not only contract classes:
        all cached test contexts share the in-memory database `jdbc:h2:mem:petstore` (T-SCAFFOLD review).
     5. Constructor injection in the support classes and tests (CLAUDE.md).
+    6. First step (Phase 4 review, finding S5): a throwaway probe of how `@ParameterizedTest` and `@TestFactory`
+       invocations appear in the JUnit XML with the phrased-name reporter. Then either require the `[FR-nn]…` prefix
+       in their `name=` (enforced by the tag meta-test) or record the limitation in an ADR-0022 addendum, so no
+       contract result drops out of the equivalence report unnoticed.
   - **Tests:** the tag meta-test passes.
   - **Depends on:** T-TOOLING, T-BUNDLES
 - [ ] **T-CT-SHARED** — slice `shared` in the map. **Depends on:** T-CT-BASE

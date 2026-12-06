@@ -881,3 +881,53 @@ placeholders, or on the original images when run locally.
   `[] != ['dog1.gif']`. After the original was restored, `git status` showed no change.
 - Full script suite (`.venv/bin/python3 -m unittest discover -s scripts`): Ran 44 tests, OK.
 - `./mvnw -q verify`: exit 0.
+
+---
+
+## 2026-12-05 — Phase 4 review findings applied
+
+**Branch:** `task/phase-4-review-fixes` (from `main` at `phase-4-setup`, 2353651).
+
+**Input:** the reviewer subagent's report on the Phase 4 merge (`cf10ae4..2353651`).
+- Verdict: APPROVE WITH CHANGES.
+- Findings: no blockers, 5 should-fix (S1–S5), 4 nits (N1–N4), 3 questions for the owner.
+- The review ran after the merge (the owner forgot it before), so the fixes go in a follow-up PR.
+
+**Owner decisions**
+- **Scope:** fix S1–S4 and N1–N4 now. S5 becomes the first step of T-CT-BASE (tasks.md item 6).
+- **Q1:** keep the legacy `general_error.message` wording (ADR-0003 addendum).
+- **Q2:** `legacy-images` works only together with `dev`; `!prod` is kept (ADR-0025 addendum).
+- **Q3:** keep the legacy Sun footer text and links, and record why (ADR-0003 addendum).
+
+**Changes**
+
+| Finding | Change |
+|---|---|
+| S1 | `extract_bundles.py` gains `--check` (writes nothing; exit 1 if out of date). A write that would change a file under `contract/` is refused unless `.claude/TESTS_UNLOCKED` exists, and then nothing is written. Code: `apply_outputs`, `render_outputs`. New `scripts/test_extract_bundles.py` (5 tests). |
+| S2 | `equivalence_matrix.py`: only test cases whose classname starts with `com.example.petstore.contract.` count. A contract test naming an FR that is not in `requirements.md` fails the report ("Unknown FR IDs", exit 1). New fixtures `scripts/testdata/{non_contract,unknown_fr}/` and 2 tests. |
+| S3 | Technology guide, `make_placeholder_images.py` row: final placeholders, 42 GIFs plus `fish1.jpg`. |
+| S4 | design-spec §13 and every script docstring: run the scripts' tests with `.venv/bin/python3 -m unittest discover -s scripts -v` (the image tests need Pillow; README). No test is skipped. |
+| N1 | `equivalence_matrix.py` takes `--generated-at` or `SOURCE_DATE_EPOCH` for the timestamp (2 tests). |
+| N2 | `LegacyImagesConfigTests` and `LegacyImagesOverrideTests` find the fixture folder on the classpath, not by a path relative to `app/`. |
+| N3 | Technology guide: the reviewer row now says Sonnet. This entry records owner commit e3ca1d0 ("docs: align playbook with tasks.md (Phases 4-7)"), which updated `PLAYBOOK.md` and changed `.claude/agents/reviewer.md` from `model: opus` to `model: sonnet`. That commit came in with the Phase 4 merge, without an entry. |
+| N4 | The `empty-keys.tsv` evidence for a base-empty key now names the locales that fall back to it (the two `order_complete.*_after` rows). This is the only generated file that changed. |
+| Q2 | `LegacyImagesConfig` is `@Profile("legacy-images & dev & !prod")`. `LegacyImagesConfigTests` is rewritten (5 tests: active with dev; inactive without the profile, without dev, and with prod). `LegacyImagesOverrideTests` now runs `dev,legacy-images` with an in-memory database. README, design-spec §11 and `application-legacy-images.yml` are updated. |
+
+Changing the T-IMG-LOCAL tests was part of the owner's Q2 and N2 decisions.
+
+**Test evidence**
+- TDD red, then green:
+  - S2/N1: 3 failures and 1 error, then 25 tests OK.
+  - S1: 5 errors, then 5 tests OK.
+  - Q2: `isNotActiveWithoutDev` failed, then 8 image tests OK.
+- Mutation check (throwaway, reverted): with `!prod` removed from the guard, `isNeverActiveInProd` failed.
+- `extract_bundles.py --check` before regenerating:
+  - Only `empty-keys.tsv` differed, so the committed bundles and contract tables are byte-identical to the script
+    output. This answers the review's "unverified".
+  - The regeneration ran with the tests locked; the tables were unchanged, so the guard allowed it.
+- Final:
+  - `.venv/bin/python3 -m unittest discover -s scripts`: 53 tests OK.
+  - `./mvnw -q verify` and `./mvnw verify -Pe2e`: green, Surefire 39 tests, 0 failures (37 before; the
+    `LegacyImagesConfigTests` cases went from 3 to 5).
+  - `check_image_prompts.py --with-additions`: 42 + 1 match.
+  - `scripts/check-legacy.sh`: unchanged.

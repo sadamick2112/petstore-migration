@@ -158,3 +158,12 @@ text.
   one labeled; `scripts/test_committed_images.py`), so no original artwork can be committed.
 - The SVG home map moves to T-CATALOG's acceptance criteria, where `main.screen` is built.
 - Contract consequences are unchanged: image paths are parity (FR-12). Rendered pictures are not asserted.
+
+## Addendum (2026-12-05): `legacy-images` only together with `dev`
+Raised by the Phase 4 review (question 2). The override was blocked only for `prod`, so any future profile, such as a
+staging profile, would have served the original images.
+
+**Owner decision.** `LegacyImagesConfig` is `@Profile("legacy-images & dev & !prod")`: it works only together with
+`dev`, and never with `prod`, even when `dev` is also active. Tests cover the following:
+- `dev,legacy-images` is active;
+- `legacy-images` alone, `test,legacy-images`, `prod,legacy-images` and `dev,prod,legacy-images` are not active.

@@ -11,7 +11,7 @@ Default mode (the legacy images folder): the folder holds exactly the prompt-lis
 
 Usage: python3 scripts/check_image_prompts.py [--doc docs/image-prompts.md] [--images <images dir>] [--with-additions]
 Exit code 1 if a path is missing, extra, listed twice, or has the wrong size.
-Tests: python3 -m unittest discover -s scripts -v
+Tests: .venv/bin/python3 -m unittest discover -s scripts -v (the image tests need Pillow; README)
 """
 import argparse
 import os

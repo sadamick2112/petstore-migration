@@ -1,4 +1,4 @@
-"""Tests for make_placeholder_images.py. Run: python3 -m unittest discover -s scripts -v (needs Pillow)."""
+"""Tests for make_placeholder_images.py. Run: .venv/bin/python3 -m unittest discover -s scripts -v (needs Pillow; README)."""
 
 import os
 import tempfile
