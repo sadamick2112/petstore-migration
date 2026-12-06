@@ -1,6 +1,6 @@
 package com.example.petstore.order;
 
-/** Bill-to or ship-to contact of an order. {@code toString} is redacted in T-ORDER (NFR-13). */
+/** Bill-to or ship-to contact of an order. {@code toString} prints no field (NFR-13). */
 public record OrderContact(
     String familyName,
     String givenName,
@@ -11,4 +11,10 @@ public record OrderContact(
     String zip,
     String country,
     String email,
-    String phone) {}
+    String phone) {
+
+  @Override
+  public String toString() {
+    return "OrderContact[redacted]";
+  }
+}

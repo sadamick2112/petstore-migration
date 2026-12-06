@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!--/*
+  Order form (enter_order_information.jsp, FR-58, FR-62). Billing fields end in _a, shipping fields in _b (the legacy
+  names, design-spec §8); there are no card fields (ADR-0008). Model: form (OrderForm), errorKeys (message keys, in
+  display order), billStates/shipStates and billCountries/shipCountries (OrderOptions). Every value is written with
+  th:text or th:value (NFR-23).
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{enter_order_information.title}">Enter Order Information</title>
+ </head>
+ <body>
+  <section>
+   <form method="post" th:action="@{/order.do}">
+    <table cellpadding="5" cellspacing="0" width="100%" border="0">
+     <tr th:each="key : ${errorKeys}">
+      <td colspan="3" class="petstore_form"><font color="red" th:text="#{${key}}">error</font></td>
+     </tr>
+     <tr>
+      <td colspan="3"><p class="petstore_title" th:text="#{enter_order_information.billing_heading}">Billing Information</p></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.given_name}">First Name</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="given_name_a" size="30" maxlength="30" th:value="${form.billTo.givenName}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.family_name}">Last Name</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="family_name_a" size="30" maxlength="30" th:value="${form.billTo.familyName}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.street}">Street Address</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="address_1_a" size="55" maxlength="70" th:value="${form.billTo.street1}"></td>
+     </tr>
+     <tr>
+      <td>&nbsp;</td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="address_2_a" size="55" maxlength="70" th:value="${form.billTo.street2}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.city}">City</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="city_a" size="55" maxlength="70" th:value="${form.billTo.city}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.state}">State/Province</b></td>
+      <td class="petstore_form" align="left">
+       <select size="1" name="state_or_province_a">
+        <option th:each="o : ${billStates}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">state</option>
+       </select>
+      </td>
+      <td class="petstore_form">
+       <b th:text="#{enter_order_information.billing.zip}">Zip Code</b>
+       <input class="petstore_form" type="text" name="postal_code_a" size="12" maxlength="12" th:value="${form.billTo.zip}">
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.country}">Country</b></td>
+      <td class="petstore_form" align="left" colspan="2">
+       <select size="1" name="country_a">
+        <option th:each="o : ${billCountries}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">country</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.phone}">Telephone</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="telephone_number_a" size="12" maxlength="70" th:value="${form.billTo.phone}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.email}">E-Mail</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="email_a" size="12" maxlength="70" th:value="${form.billTo.email}"></td>
+     </tr>
+     <tr>
+      <td colspan="3"><p class="petstore_title" th:text="#{enter_order_information.shipping_heading}">Shipping Information</p></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.given_name}">First Name</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="given_name_b" size="30" maxlength="30" th:value="${form.shipTo.givenName}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.family_name}">Last Name</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="family_name_b" size="30" maxlength="30" th:value="${form.shipTo.familyName}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.street}">Street Address</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="address_1_b" size="55" maxlength="70" th:value="${form.shipTo.street1}"></td>
+     </tr>
+     <tr>
+      <td>&nbsp;</td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="address_2_b" size="55" maxlength="70" th:value="${form.shipTo.street2}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.city}">City</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="city_b" size="55" maxlength="70" th:value="${form.shipTo.city}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.state}">State/Province</b></td>
+      <td class="petstore_form" align="left">
+       <select size="1" name="state_or_province_b">
+        <option th:each="o : ${shipStates}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">state</option>
+       </select>
+      </td>
+      <td class="petstore_form">
+       <b th:text="#{enter_order_information.shipping.zip}">Zip Code</b>
+       <input class="petstore_form" type="text" name="postal_code_b" size="12" maxlength="12" th:value="${form.shipTo.zip}">
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.country}">Country</b></td>
+      <td class="petstore_form" align="left" colspan="2">
+       <select size="1" name="country_b">
+        <option th:each="o : ${shipCountries}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">country</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.phone}">Telephone</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="telephone_number_b" size="12" maxlength="70" th:value="${form.shipTo.phone}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.email}">E-Mail</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="email_b" size="12" maxlength="70" th:value="${form.shipTo.email}"></td>
+     </tr>
+     <tr>
+      <td colspan="3" align="center"><input type="submit" th:value="#{enter_order_information.submit_button}" value="Submit"></td>
+     </tr>
+    </table>
+   </form>
+  </section>
+ </body>
+</html>

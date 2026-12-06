@@ -28,3 +28,7 @@ spring:
     clean-disabled: true
   jpa:
     open-in-view: false
+  modulith:
+    events:
+      # Incomplete OrderPlaced hand-offs are resubmitted when the application starts (design-spec §5, NFR-18).
+      republish-outstanding-events-on-restart: true

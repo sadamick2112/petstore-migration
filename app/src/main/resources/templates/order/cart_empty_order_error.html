@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Empty-cart checkout (cart_empty_order_error.jsp, FR-61): shown for order.do and by its own URL. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{cart_empty_order_error.title}">Cart Empty Error</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:text="#{cart_empty_order_error.heading}">Order Error</p>
+   <p class="petstore" th:text="#{cart_empty_order_error.message}">The Shopping Cart is Empty and the order could not be placed.</p>
+   <p class="petstore" th:text="#{cart_empty_order_error.resubmit_note}">You may have arrived here by re-submitting the same order.</p>
+  </section>
+ </body>
+</html>
