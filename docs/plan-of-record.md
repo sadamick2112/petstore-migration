@@ -1703,3 +1703,15 @@ addenda and in design-spec "As built (T-ORDER)". Findings 5 and 6 (nits): `-Pe2e
 option when nothing matches (states and countries); template label for that option. Tests (red first for both): `PurchaseOrderXmlTests`
 (illegal characters dropped, tab and emoji kept), `OrderOptionsTests`, `OrderFormFieldsTests`. No contract file touched.
 **Evidence:** `./mvnw spotless:apply && ./mvnw -q verify` green; `./mvnw -q verify -Pe2e` green (953 tests in both reports, 0 failures).
+
+## 2026-12-06 — T-CI (workflow written; owner steps open)
+**Changes:** `.github/workflows/ci.yml`: on push and pull request, JDK 21 (Temurin, Maven cache), `contract.pending` empty check,
+`./mvnw verify`, `./mvnw verify -Pe2e`, `scripts/equivalence_matrix.py` and upload of `docs/equivalence-matrix.md`
+(`if: !cancelled()`), and a separate Gitleaks job (`gitleaks/gitleaks-action@v2`, full history, uses `.gitleaks.toml`). Read-only token
+permissions; no deployment. No contract file touched.
+**Evidence (local):** `cd app && ./mvnw -q verify` green; workflow YAML parses; the pending check's `sed` yields empty on the current pom;
+`equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none. The workflow itself has not run on GitHub.
+**Open (owner):** (1) push and confirm a green run; (2) Gitleaks proof (acceptance 5): on a throwaway branch, add a fake secret in a file
+outside the allowlist, confirm the scan fails, delete the branch. `tasks.md` left unticked until then.
+**Note:** the action choice (`gitleaks-action@v2`) is not named in the docs. It needs no license for a personal repo; an organization repo
+would need `GITLEAKS_LICENSE`. Tell me if you prefer the plain binary.

@@ -291,6 +291,8 @@ All T-CT tasks follow these rules:
     5. Gitleaks is proved once: a planted fake secret in a file outside the `.gitleaks.toml` allowlist fails the scan
        (on a throwaway branch, never merged; T-SCAFFOLD review).
   - **Tests:** a green run on the owner's push (the owner pushes).
+  - **Status (2026-12-06):** workflow written and checked locally (items 1–4). Open until the owner pushes: the green run,
+    and the Gitleaks proof (item 5), which needs a throwaway branch that only the owner can push. Not ticked.
   - **Depends on:** T-ORDER
 
 - [ ] **T-README — README**
