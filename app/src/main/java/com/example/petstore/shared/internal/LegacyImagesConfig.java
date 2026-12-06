@@ -11,13 +11,14 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Local demo override (ADR-0025 addendum): with the {@code legacy-images} profile, {@code
- * /images/**} is served from a local folder first (by default the untracked legacy images folder)
- * and then from the committed placeholders. Nothing is copied into the application. Never active in
- * {@code prod}; the legacy graphics may not be redistributed.
+ * Local demo override (ADR-0025 addenda): with the {@code legacy-images} profile, and only together
+ * with {@code dev}, {@code /images/**} is served from a local folder first (by default the
+ * untracked legacy images folder) and then from the committed placeholders. Nothing is copied into
+ * the application. Never active with {@code prod} or any other profile; the legacy graphics may not
+ * be redistributed.
  */
 @Configuration(proxyBeanMethods = false)
-@Profile("legacy-images & !prod")
+@Profile("legacy-images & dev & !prod")
 class LegacyImagesConfig implements WebMvcConfigurer {
 
   private static final Logger log = LoggerFactory.getLogger(LegacyImagesConfig.class);

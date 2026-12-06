@@ -5,27 +5,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The local-only {@code legacy-images} profile serves {@code /images/**} from a local folder and
- * falls back to the committed placeholders (ADR-0025 addendum, local demo override). The folder is
- * a test fixture with a generated 2x2 GIF, not legacy artwork.
+ * The local-only {@code legacy-images} profile (with {@code dev}; the database is overridden to an
+ * in-memory one here) serves {@code /images/**} from a local folder and falls back to the committed
+ * placeholders (ADR-0025 addendum, local demo override). The folder is a test fixture with a
+ * generated 2x2 GIF, not legacy artwork.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles({"test", "legacy-images"})
-@TestPropertySource(
-    properties = "petstore.legacy-images-dir=src/test/resources/legacy-images-fixture")
+@ActiveProfiles({"dev", "legacy-images"})
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:legacy-images-tests")
 class LegacyImagesOverrideTests {
+
+  @DynamicPropertySource
+  static void legacyImagesFolder(DynamicPropertyRegistry registry) {
+    registry.add("petstore.legacy-images-dir", LegacyImagesConfigTests::fixtureFolder);
+  }
 
   private final MockMvc mvc;
 
@@ -36,7 +41,7 @@ class LegacyImagesOverrideTests {
   @Test
   void anImageInTheLocalFolderIsServedInsteadOfThePlaceholder() throws Exception {
     byte[] fixture =
-        Files.readAllBytes(Path.of("src/test/resources/legacy-images-fixture/bird1.gif"));
+        new ClassPathResource("legacy-images-fixture/bird1.gif").getContentAsByteArray();
 
     mvc.perform(get("/images/bird1.gif"))
         .andExpect(status().isOk())
