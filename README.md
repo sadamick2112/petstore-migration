@@ -3,10 +3,14 @@
 The Sun/Oracle Java Pet Store 1.3.1_02 **petstore** application (J2EE 1.3, EJB, JSP) migrated to **Java 21, Spring
 Boot 3.5 and Spring Modulith**. It is built with Maven and runs locally with no application server.
 
-> **Status:** this README covers running the app locally. It is the starting point for task T-README (`docs/tasks.md`),
-> which completes it with the demo walkthrough once all slices are built. Until the slices land, the app starts and
-> serves its images, but it has no screens yet: `http://localhost:8080/petstore/` returns 404. Browse and search
-> arrive with T-SHARED and T-CATALOG.
+All five legacy slices are built: browse and search the catalog, switch locale, sign on and off, sign up, edit the account,
+shop with a cart, and check out. Checkout hands the order off as an event and a PurchaseOrder 1.1 XML document. A thin
+REST API sits under `/api/v1`. The legacy URLs (`*.screen`, `*.do`) are kept.
+
+> **Spring Boot support note.** The app is on Spring Boot **3.5.16** with Spring Modulith 1.4.x. The owner chose this line
+> knowingly, although Boot 3.5 is, to the best of our knowledge, past its open-source support end (about June 2026), so it
+> gets no free security patches. Upgrading to Boot 4.x is follow-up OOS-16 (`docs/requirements.md`,
+> `docs/adr/0001-platform-and-dependency-baseline.md`). Do not expose this app to the internet as it stands.
 
 ## Prerequisites
 
@@ -43,6 +47,47 @@ Profiles (`docs/design-spec.md` §11):
 - `dev`: local runs;
 - `test`: automated tests;
 - `prod`: needs `PETSTORE_DB_URL` and `PETSTORE_CARD_KEY` from the environment, never from the repository.
+
+## Demo walkthrough
+
+Start the app with the `dev` profile (above), then open http://localhost:8080/petstore/. The `dev` profile carries labeled
+demo data and a demo card key, so no environment variable is needed.
+
+1. **Browse.** The landing page shows the category map (Birds, Fish, Dogs, Reptiles, Cats) and the sidebar. Open Fish: the
+   list pages with Next and Previous. Open a product, then an item (image, list price, unit cost). Search for `koi`
+   (case-insensitive; `%` lists all 28 items).
+2. **Switch locale.** Use the flags: `ja_JP` and `zh_CN` change the text, the item names and the prices (currency code and
+   amount; the symbol may differ from legacy).
+3. **Cart.** Click Add to Cart. In the cart, change quantities and press Update Cart (0 or a negative number removes the
+   line; more than 999 shows a message), or press Remove.
+4. **Sign on.** Click Check Out, or Sign in. The form is pre-filled with the demo user. After sign-on you return to the page you
+   asked for, and the cart is kept. The demo users are:
+
+   | User | Password | Notes |
+   |---|---|---|
+   | `j2ee` | `j2ee` | English; favorite category Reptiles, so My List shows |
+   | `j2ee-ja` | `j2ee` | the page switches to Japanese |
+   | `j2ee-zh` | `j2ee` | the page switches to Chinese |
+   | `shopper` | `j2ee` | |
+
+   These are demo values only (`app/src/main/resources/db/seed/demo-accounts.yml`). A wrong password lands on the
+   sign-on error page. "Remember My User Name" sets a cookie that pre-fills the user name.
+5. **Account.** Open Account: contact data, card shown as `****6789`, Edit. Leave the card field empty to keep the stored
+   card, or type a new one to replace it.
+6. **Sign up.** On the sign-on page use the second form (new name and password). An empty, too long or mismatched entry, or a
+   name with `%` or `*`, shows a message; an existing name such as `j2ee` shows the duplicate-account page. A good name opens
+   the create-customer form, pre-filled with demo values (including a demo card number). Pick a language, tick My List and
+   banners, Submit: you are signed on as the new user.
+7. **Check out.** With items in the cart, click Check Out, review the pre-filled billing and shipping blocks, and submit.
+   "Your Order is Complete" shows the order ID (the first order on a new database is `10011`) and the billing e-mail. The cart
+   is empty afterwards. The server log shows `Order <id> handed off`. The PurchaseOrder 1.1 XML goes to an in-memory outbox,
+   which the tests inspect; there is no supplier to send it to (that part of legacy is out of scope).
+8. **Sign out.** Press Sign out. The locale is kept and the cart is emptied.
+9. **REST API (optional).** `GET /petstore/api/v1/items/EST-1?locale=ja_JP` returns the item as JSON. Writes need a CSRF
+   token: `GET /petstore/api/v1/csrf` returns `{headerName, token}`; send it back as that header, with the session cookie, on
+   `POST /petstore/api/v1/orders` and the cart endpoints. Errors are JSON with a correlation ID.
+
+The database is an H2 file in `app/data/`. To reset the demo data, stop the app and delete `app/data/`.
 
 ## Using the original images (local only)
 
@@ -110,8 +155,22 @@ cd app
 ./mvnw spotless:apply    # format the code (Google Java Style)
 ```
 
-Contract tests for slices that are not built yet are listed in the `contract.pending` property of `app/pom.xml` and
-are skipped until their slice lands (ADR-0022).
+The contract tests (`app/src/test/java/com/example/petstore/contract/`) are derived from the legacy app and are locked.
+Slices that were not built yet were listed in the `contract.pending` property of `app/pom.xml` and skipped (ADR-0022).
+All slices are built, so the list is empty.
+
+To build the functional-equivalence report from the test results, run it after `./mvnw verify` (and, for the browser
+journeys, `-Pe2e`), from the repository root:
+
+```bash
+python3 scripts/equivalence_matrix.py        # writes docs/equivalence-matrix.md
+```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request with JDK 21: it checks that `contract.pending` is empty, runs
+`./mvnw verify` and `./mvnw verify -Pe2e`, builds the equivalence matrix and uploads it as an artifact, and runs a Gitleaks
+secret scan (`.gitleaks.toml`). It deploys nothing (ADR-0023).
 
 ## Scripts
 
