@@ -1083,3 +1083,34 @@ contract-surface `CatalogService` (the FR-74 seam).
   1 error. The causes: 404 instead of 302/200 (no endpoints), and the seam context fails to load (no
   `CatalogService` bean).
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures.
+
+## 2026-12-05 — T-CT-SIGNON: contract tests for slice `signon`
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/signon/`, all tagged `signon`. They import no
+production class.
+- `SignonContract` (abstract): locale switch, CSRF from the sign-on form, `j_signon_check` POST, and reading the
+  redirect path and `Set-Cookie`. The legacy demo password `j2ee` (`Populate-UTF8.xml:72-84`) is a labeled demo
+  constant.
+- parity: `SignonContractTest` (FR-21, 22, 23, 24 [signon_welcome.screen], 29, 31 [sign-on form], 32, 33, 38,
+  52), `SignonTextContractTest` (FR-19: signon, signon_error, signon_welcome, signoff, duplicate_account × 3
+  locales).
+- deviation: `SignonFixesContractTest` (FR-26 ADR-0010; FR-27 and FR-28 ADR-0009; FR-30 ADR-0014; FR-34
+  [signoff.do] ADR-0011; FR-37 ADR-0012), `CsrfApiContractTest` (FR-75 [csrf]; ADR-0004).
+- FR-24's server-side forward is asserted with MockMvc `forwardedUrl("/signon.screen")` and no `Location`.
+  MockMvc does not run the forward itself.
+
+**Not testable in this slice or left open**
+- FR-30 URL-encoding of the `bp_signon` value: the demo usernames have no characters that need encoding, and a
+  new user can only be created through `createcustomer.do` (`customer` slice). Only HttpOnly and SameSite=Lax are
+  tested.
+- FR-37 "creates nothing": step 1 never creates a user (ADR-0009), and "no pending registration" is only
+  observable through `create_customer.screen` (`customer` slice). The test checks that the sign-up form is
+  re-rendered and that the create-customer form is not shown. Field-error wording uses new keys (§8) with no
+  legacy evidence, so it is not asserted.
+- FR-24 for `customer.screen`, `customer.do` and `enter_order_information.screen` belongs to the `customer` and
+  `order` slices (§13 map).
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,cart,customer,order` (pom unchanged): 55 tests, 55 failures, all
+  404 instead of 302/200 (no endpoints).
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures.
