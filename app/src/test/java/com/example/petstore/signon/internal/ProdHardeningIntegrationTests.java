@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MvcResult;
  */
 @SpringBootTest(
     properties = {
-      "PETSTORE_CARD_KEY=test-only-not-a-real-key",
+      "PETSTORE_CARD_KEY=QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=",
       "PETSTORE_DB_URL=jdbc:h2:mem:petstore-signon-prod-check"
     })
 @AutoConfigureMockMvc

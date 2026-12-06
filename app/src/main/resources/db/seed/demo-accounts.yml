@@ -1,6 +1,6 @@
 # DEMO VALUES ONLY: the four demo users of the legacy Pet Store (P/docroot/populate/Populate-UTF8.xml:73-84),
 # all with the legacy demo password. They are loaded in the dev and test profiles only, as BCrypt hashes
-# (DemoUsers, V30_1). This file is on the Gitleaks allowlist (.gitleaks.toml); it must never hold a real credential.
+# (V30_1__DemoUsers) and the four customers as V40_1__DemoCustomers, with the card number encrypted. This file is on the Gitleaks allowlist (.gitleaks.toml); it must never hold a real credential.
 users:
   - username: j2ee
     password: j2ee
@@ -10,3 +10,80 @@ users:
     password: j2ee
   - username: j2ee-zh
     password: j2ee
+
+# The four demo customers (Populate-UTF8.xml:86-203). Values outside the form option lists (state CA, card type
+# VISA, expiry 04/04, card number of 9 digits) are kept as in legacy: the account screens accept a stored value
+# unchanged (ADR-0016 addendum). DEMO VALUES ONLY.
+customers:
+  - username: shopper
+    family-name: "ABC"
+    given-name: "XYZ"
+    street1: "1234 Anywhere Street"
+    street2: "Unit 555"
+    city: "Palo Alto"
+    state: "CA"
+    zip: "94303"
+    country: "USA"
+    email: "aaa@bbb.ccc"
+    phone: "555-555-5555"
+    card-number: "123456789"
+    card-type: "Meow Card"
+    card-expiry: "04/04"
+    preferred-language: "en_US"
+    favorite-category: "REPTILES"
+    my-list: true
+    banner: false
+  - username: j2ee
+    family-name: "ABC"
+    given-name: "XYZ"
+    street1: "1234 Anywhere Street"
+    street2: "Unit 555"
+    city: "Palo Alto"
+    state: "CA"
+    zip: "94303"
+    country: "USA"
+    email: "aaa@bbb.ccc"
+    phone: "555-555-5555"
+    card-number: "123456789"
+    card-type: "Meow Card"
+    card-expiry: "04/04"
+    preferred-language: "en_US"
+    favorite-category: "REPTILES"
+    my-list: true
+    banner: false
+  - username: j2ee-ja
+    family-name: "富士"
+    given-name: "政憲"
+    street1: "歌舞伎町1-3-5"
+    street2: "ジャバビル２３"
+    city: "東京都"
+    state: "東京"
+    zip: "511"
+    country: "日本"
+    email: "yourname@yourdomain.com"
+    phone: "555-555-5555"
+    card-number: "123456789"
+    card-type: "VISA"
+    card-expiry: "04/04"
+    preferred-language: "ja_JP"
+    favorite-category: "REPTILES"
+    my-list: true
+    banner: false
+  - username: j2ee-zh
+    family-name: "万"
+    given-name: "长城"
+    street1: "长安街1-3-5"
+    street2: "老胡同２３"
+    city: "北京市"
+    state: "北京"
+    zip: "100001"
+    country: "中国"
+    email: "yourname@yourdomain.com"
+    phone: "086-555-5555"
+    card-number: "123456789"
+    card-type: "VISA"
+    card-expiry: "04/04"
+    preferred-language: "zh_CN"
+    favorite-category: "REPTILES"
+    my-list: true
+    banner: false

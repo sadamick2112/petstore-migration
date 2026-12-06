@@ -13,7 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(
     properties = {
-      "PETSTORE_CARD_KEY=test-only-not-a-real-key",
+      "PETSTORE_CARD_KEY=QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=",
       "PETSTORE_DB_URL=jdbc:h2:mem:petstore-prod-seed-check"
     })
 @ActiveProfiles("prod")

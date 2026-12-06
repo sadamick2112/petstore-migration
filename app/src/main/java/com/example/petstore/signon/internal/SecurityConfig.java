@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
@@ -43,6 +44,17 @@ class SecurityConfig {
     return new BCryptPasswordEncoder();
   }
 
+  /**
+   * The saved-request store. The return redirect is the exact original URL, with no "?continue"
+   * (FR-21, FR-24). It is a bean so that sign-up step 2 returns the same way (FR-39).
+   */
+  @Bean
+  RequestCache requestCache() {
+    HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+    requestCache.setMatchingRequestParameterName(null);
+    return requestCache;
+  }
+
   @Bean
   BpSignonCookie bpSignonCookie(
       @Value("${server.servlet.session.cookie.secure:false}") boolean secure) {
@@ -51,12 +63,11 @@ class SecurityConfig {
 
   @Bean
   SecurityFilterChain securityFilterChain(
-      HttpSecurity http, ApplicationEventPublisher events, BpSignonCookie bpSignonCookie)
+      HttpSecurity http,
+      ApplicationEventPublisher events,
+      BpSignonCookie bpSignonCookie,
+      RequestCache requestCache)
       throws Exception {
-    // The return redirect is the exact original URL, with no "?continue" (FR-21, FR-24).
-    HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
-    requestCache.setMatchingRequestParameterName(null);
-
     LoginUrlAuthenticationEntryPoint forwardToSignOn =
         new LoginUrlAuthenticationEntryPoint(SignOnUrls.SIGNON_SCREEN);
     forwardToSignOn.setUseForward(true);

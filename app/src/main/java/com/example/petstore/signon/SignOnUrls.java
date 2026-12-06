@@ -14,5 +14,11 @@ public final class SignOnUrls {
   /** The step-2 form that follows {@code createuser.do}. */
   public static final String CREATE_CUSTOMER_SCREEN = "/create_customer.screen";
 
+  /**
+   * The view of step 2, rendered by {@code createuser.do} itself. It lives in the customer module's
+   * templates; only its name is known here.
+   */
+  public static final String CREATE_CUSTOMER_VIEW = "customer/create_customer";
+
   private SignOnUrls() {}
 }

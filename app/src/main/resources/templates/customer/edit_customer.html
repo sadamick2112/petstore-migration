@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!--/* Account edit (edit_customer.jsp, FR-43 to FR-48). The stored card number is only shown masked. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{update_customer.title}">Update Account</title>
+ </head>
+ <body>
+  <section>
+   <th:block th:replace="~{customer/account_form :: form('/customer.do', 'update', 'update_customer.update_button', true)}"></th:block>
+  </section>
+ </body>
+</html>

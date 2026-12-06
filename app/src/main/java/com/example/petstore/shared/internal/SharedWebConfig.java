@@ -2,6 +2,7 @@ package com.example.petstore.shared.internal;
 
 import com.example.petstore.shared.CorrelationIdSupplier;
 import com.example.petstore.shared.CurrentLocale;
+import com.example.petstore.shared.NonceSource;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,11 @@ class SharedWebConfig {
   @Bean
   CorrelationIdSupplier uuidCorrelationIdSupplier() {
     return new UuidCorrelationIdSupplier();
+  }
+
+  @Bean
+  NonceSource secureRandomNonceSource() {
+    return new SecureRandomNonceSource();
   }
 
   /** Runs before the Spring Security chain, so even a rejected request has an ID in the MDC. */

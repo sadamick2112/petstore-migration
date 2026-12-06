@@ -3,7 +3,9 @@
   Standard page layout (design-spec §1, ADR-0003): banner, sidebar, body, footer. Replaces
   template.jsp. Every piece of data is written with th:text (NFR-23). An empty message means the
   element does not exist in that locale (design-spec §7).
-  Model attributes: signedOn and localeLinks (shared); sidebarCategories (catalog; optional).
+  Model attributes: signedOn and localeLinks (shared); sidebarCategories (catalog; optional); myList (a list of
+  products) and adviceBanner (an image file name), both from the customer module and absent unless the
+  signed-on user's profile asks for them (mylist.jsp, advice_banner.jsp).
 -->
 <html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)" th:lang="${#locale.toLanguageTag()}">
  <head>
@@ -26,10 +28,10 @@
    <tr valign="top">
     <td width="20%" valign="top" th:insert="~{shared/layout :: sidebar}">sidebar</td>
     <td width="60%" valign="top" th:insert="${content}">content</td>
-    <td valign="top"><!-- MyList: added by the customer module (T-CUSTOMER). --></td>
+    <td valign="top" th:insert="~{shared/layout :: myList}">my list</td>
    </tr>
    <tr valign="bottom">
-    <td colspan="3"><!-- Advice banner: added by the customer module (T-CUSTOMER). --></td>
+    <td colspan="3" th:insert="~{shared/layout :: adviceBanner}">advice banner</td>
    </tr>
    <tr>
     <td colspan="3" th:insert="~{shared/layout :: footer}">footer</td>
@@ -103,6 +105,40 @@
      </tr>
     </table>
    </td>
+  </tr>
+ </table>
+</th:block>
+
+<th:block th:fragment="myList">
+ <table th:if="${myList != null}" border="0" width="100%" cellpadding="1" cellspacing="0">
+  <tr>
+   <td bgcolor="#336666" class="petstore_title" align="center">
+    <font color="#FFFFFF" th:text="#{mylist.heading}">My List</font>
+    <th:block th:if="${!#strings.isEmpty(#messages.msg('mylist.subtitle'))}">
+     <br><font color="white" size="+0" th:text="#{mylist.subtitle}">subtitle</font>
+    </th:block>
+   </td>
+  </tr>
+  <tr>
+   <td bgcolor="#336666">
+    <table border="0" width="100%" cellpadding="5" cellspacing="1">
+     <tr>
+      <td bgcolor="#FFFFFF" class="petstore">
+       <th:block th:each="product : ${myList}">
+        <a th:href="@{/product.screen(product_id=${product.id})}" th:text="${product.name}">product</a><br>
+       </th:block>
+      </td>
+     </tr>
+    </table>
+   </td>
+  </tr>
+ </table>
+</th:block>
+
+<th:block th:fragment="adviceBanner">
+ <table th:if="${adviceBanner != null}" border="0" width="100%" bgcolor="#336666" cellpadding="1" cellspacing="0">
+  <tr>
+   <td align="center"><img th:src="@{/images/{banner}(banner=${adviceBanner})}" alt="" border="0"></td>
   </tr>
  </table>
 </th:block>

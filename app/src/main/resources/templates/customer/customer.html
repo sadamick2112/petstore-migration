@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--/*
+  Account view (customer.jsp, FR-42, FR-44). Read only; the card number is masked. Like legacy, the language and
+  category are disabled lists with every option shown, so all of their labels are on the page.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{customer.title}">Customer</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:text="#{customer.heading}">Your Account Information</p>
+   <table cellpadding="5" cellspacing="0" width="100%" border="0">
+    <tr><td colspan="3"><p class="petstore_title" th:text="#{customer.contact_heading}">Contact Information</p></td></tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.given_name}">First Name</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.givenName}">given</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.family_name}">Last Name</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.familyName}">family</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.street}">Street Address</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.street1}">street</td>
+    </tr>
+    <tr>
+     <td>&nbsp;</td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.street2}">street 2</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.city}">City</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.city}">city</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.state}">State/Province</b></td>
+     <td class="petstore_form" align="left" th:text="${form.contact.state}">state</td>
+     <td class="petstore_form"><b th:text="#{customer.zip}">Postal Code</b> <span th:text="${form.contact.zip}">zip</span></td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.country}">Country</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.country}">country</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.phone}">Telephone Number</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.phone}">phone</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.email}">E-Mail</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.contact.email}">email</td>
+    </tr>
+    <tr><td colspan="3"><p class="petstore_title" th:text="#{customer.card_heading}">Credit Card Information</p></td></tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.card_type}">Card Type</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${form.cardType}">type</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.card_number}">Card Number</b></td>
+     <td class="petstore_form" align="left" colspan="2" th:text="${maskedCard}">****1234</td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right"><b th:text="#{customer.card_expiry}">Card Expiry Date</b></td>
+     <td class="petstore_form" align="left" colspan="2">
+      <th:block th:if="${!#strings.isEmpty(#messages.msg('customer.expiry_month_label'))}" th:text="#{customer.expiry_month_label}">month</th:block>
+      <th:block th:text="${form.expiryMonth}">04</th:block> /
+      <th:block th:if="${!#strings.isEmpty(#messages.msg('customer.expiry_year_label'))}" th:text="#{customer.expiry_year_label}">year</th:block>
+      <th:block th:text="${form.expiryYear}">2004</th:block>
+     </td>
+    </tr>
+    <tr><td colspan="3"><p class="petstore_title" th:text="#{customer.profile_heading}">Profile Information</p></td></tr>
+    <tr>
+     <td>&nbsp;</td>
+     <td class="petstore_form" colspan="2">
+      <span th:text="#{customer.language_question}">I want MyPetStore to be in</span>
+      <select size="1" name="language" disabled>
+       <option th:each="o : ${languages}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : o.value}">language</option>
+      </select>
+     </td>
+    </tr>
+    <tr>
+     <td>&nbsp;</td>
+     <td class="petstore_form" colspan="2">
+      <span th:text="#{customer.category_question}">My favorite category is</span>
+      <b>
+       <select size="1" name="favorite_category" disabled>
+        <option th:each="o : ${categories}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : o.value}">category</option>
+       </select>
+      </b>
+     </td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right">
+      <font size="+1" color="green" th:if="${form.myList}" th:text="#{customer.yes}">Yes</font>
+      <font size="+1" color="red" th:unless="${form.myList}" th:text="#{customer.no}">No</font>
+     </td>
+     <td class="petstore_form" colspan="2"><span th:text="#{customer.mylist_question}">MyList</span> <i th:text="#{customer.mylist_description}">description</i></td>
+    </tr>
+    <tr>
+     <td class="petstore_form" align="right">
+      <font size="+1" color="green" th:if="${form.banner}" th:text="#{customer.yes}">Yes</font>
+      <font size="+1" color="red" th:unless="${form.banner}" th:text="#{customer.no}">No</font>
+     </td>
+     <td class="petstore_form" colspan="2"><span th:text="#{customer.banner_question}">Banners</span> <i th:text="#{customer.banner_description}">description</i></td>
+    </tr>
+   </table>
+   <p class="petstore"><a th:href="@{/update_customer.screen}" th:text="#{customer.edit_link}">Edit Your Account Information</a></p>
+  </section>
+ </body>
+</html>

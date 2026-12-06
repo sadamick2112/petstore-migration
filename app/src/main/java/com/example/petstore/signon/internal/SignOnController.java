@@ -3,13 +3,9 @@ package com.example.petstore.signon.internal;
 import com.example.petstore.shared.CurrentLocale;
 import com.example.petstore.signon.PendingRegistration;
 import com.example.petstore.signon.SignOnUrls;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequestWrapper;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
@@ -110,9 +106,7 @@ class SignOnController {
       @RequestParam(name = "j_password_2", required = false) String repeat,
       @CookieValue(name = BpSignonCookie.NAME, required = false) String cookie,
       Model model,
-      HttpServletRequest request,
-      HttpServletResponse response)
-      throws ServletException, IOException {
+      HttpServletRequest request) {
     SignUpForm form = new SignUpForm(username, password, repeat);
     List<String> errors =
         validator.validate(form).stream()
@@ -127,12 +121,9 @@ class SignOnController {
       return "signon/duplicate_account";
     }
     new PendingRegistration(username, encoder.encode(password)).saveTo(request.getSession());
-    // Step 2 is the customer module's screen. The forward keeps the URL as in legacy; it is a GET
-    // because the target screen is.
-    request
-        .getRequestDispatcher(SignOnUrls.CREATE_CUSTOMER_SCREEN)
-        .forward(new GetRequest(request), response);
-    return null;
+    // Step 2's form is rendered here, in the same response, as the contract expects (FR-35). The
+    // view belongs to the customer module, which supplies its model (design-spec §2).
+    return SignOnUrls.CREATE_CUSTOMER_VIEW;
   }
 
   private String form(Model model, String cookie, List<String> errors, String signUpUsername) {
@@ -143,18 +134,5 @@ class SignOnController {
     model.addAttribute("signUpErrors", errors);
     model.addAttribute("signUpUsername", signUpUsername);
     return SIGNON_VIEW;
-  }
-
-  /** The same request seen as a GET, for the forward to a GET-only screen. */
-  private static final class GetRequest extends HttpServletRequestWrapper {
-
-    GetRequest(HttpServletRequest request) {
-      super(request);
-    }
-
-    @Override
-    public String getMethod() {
-      return "GET";
-    }
   }
 }
