@@ -1,0 +1,57 @@
+# Contract-diff check (T-EVIDENCE acceptance 3)
+# Command: git diff --stat eb16626 HEAD -- app/src/test/java/com/example/petstore/contract app/src/test/resources/contract
+# Approval commit: eb16626 test: approved contract suite (T-CT-*) (#6)
+# eb16626 is the commit of tag phase-5-contract-suite (PLAYBOOK calls it contract-suite-approved).
+# HEAD: 39922c6
+
+ .../example/petstore/contract/customer/AccountContractTest.java   | 2 +-
+ .../petstore/contract/e2e/SignUpAndLocaleJourneyContractTest.java | 3 ++-
+ .../com/example/petstore/contract/signon/SignonContractTest.java  | 8 +++++++-
+ 3 files changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/app/src/test/java/com/example/petstore/contract/customer/AccountContractTest.java b/app/src/test/java/com/example/petstore/contract/customer/AccountContractTest.java
+index e7ab25d..8af14f8 100644
+--- a/app/src/test/java/com/example/petstore/contract/customer/AccountContractTest.java
++++ b/app/src/test/java/com/example/petstore/contract/customer/AccountContractTest.java
+@@ -179,7 +179,7 @@ class AccountContractTest extends CustomerContract {
+         .containsEntry("postal_code_a", "10001")
+         .containsEntry("telephone_number_a", "408-555-5555")
+         .containsEntry("email_a", "aaa@bbb.ccc")
+-        .containsEntry("credit_card_number", "0100-001-0001");
++        .containsEntry("credit_card_number", "0100-0010-0001");
+   }
+ 
+   @Test
+diff --git a/app/src/test/java/com/example/petstore/contract/e2e/SignUpAndLocaleJourneyContractTest.java b/app/src/test/java/com/example/petstore/contract/e2e/SignUpAndLocaleJourneyContractTest.java
+index 4f692c7..4f958fa 100644
+--- a/app/src/test/java/com/example/petstore/contract/e2e/SignUpAndLocaleJourneyContractTest.java
++++ b/app/src/test/java/com/example/petstore/contract/e2e/SignUpAndLocaleJourneyContractTest.java
+@@ -58,7 +58,8 @@ class SignUpAndLocaleJourneyContractTest extends JourneyContract {
+     inBrowser(page -> {
+       page.navigate(base + "/main.screen");
+       page.locator("a[href*='changelocale.do?locale=ja_JP']").first().click();
+-      assertThat(text(page)).contains(LegacyText.get("ja_JP", "main.title"));
++      // main.title is the page <title> in legacy (screendefinitions_ja_JP.xml:46), not body text.
++      assertThat(page.title()).contains(LegacyText.get("ja_JP", "main.title"));
+ 
+       page.locator("a[href*='category.screen?category_id=FISH']").first().click();
+       page.locator("a[href*='changelocale.do?locale=zh_CN']").first().click();
+diff --git a/app/src/test/java/com/example/petstore/contract/signon/SignonContractTest.java b/app/src/test/java/com/example/petstore/contract/signon/SignonContractTest.java
+index e7e7ec9..6d52441 100644
+--- a/app/src/test/java/com/example/petstore/contract/signon/SignonContractTest.java
++++ b/app/src/test/java/com/example/petstore/contract/signon/SignonContractTest.java
+@@ -87,7 +87,13 @@ class SignonContractTest extends SignonContract {
+             .andExpect(forwardedUrl(null))
+             .andReturn();
+     // Signed on: the banner shows Sign out in the user's own locale (banner.jsp:66; ja/zh :67).
+-    assertThat(Pages.text(Pages.body(welcome))).contains(LegacyText.get(locale, "banner.sign_out"));
++    // The locale itself is FR-18, asserted in the customer slice (AccountContractTest); here only
++    // "signed on", so the banner may be in any of the three locales (owner decision, T-SIGNON).
++    assertThat(Pages.text(Pages.body(welcome)))
++        .containsAnyOf(
++            LegacyText.get("en_US", "banner.sign_out"),
++            LegacyText.get("ja_JP", "banner.sign_out"),
++            LegacyText.get("zh_CN", "banner.sign_out"));
+   }
+ 
+   @Test

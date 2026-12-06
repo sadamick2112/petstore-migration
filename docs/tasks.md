@@ -306,12 +306,13 @@ All T-CT tasks follow these rules:
     local run, the `legacy/` setup, the `legacy-images` profile, build and test, the scripts and the doc links.
     T-README extends it (demo walkthrough, Boot 3.5 support note) rather than starting over.
 
-- [ ] **T-EVIDENCE — Reports and executive summary**
+- [x] **T-EVIDENCE — Reports and executive summary**
   - **Goal:** real numbers for the review.
   - **Acceptance:**
-    1. `scripts/repeat-verify.sh 5` output captured.
+    1. `scripts/repeat-verify.sh 5` output captured in `docs/evidence/`.
     2. `docs/equivalence-matrix.md` generated.
-    3. The contract-diff check since the approval commit is empty.
+    3. The contract-diff check since the approval commit contains only the owner-approved edits recorded in the plan of
+       record (owner decision 2026-12-06; was "is empty"). Output captured in `docs/evidence/`.
     4. `docs/executive-summary.md` filled from the template with every number cited from a report.
   - **Tests:** the matrix shows no gaps and no pending slices.
   - **Depends on:** T-CI, T-README

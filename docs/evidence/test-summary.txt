@@ -1,0 +1,5 @@
+# Test counts from the JUnit XML of: cd app && ./mvnw -q verify -Pe2e (exit 0), 2026-12-06, at 39922c6
+# Produced by: python3 docs/evidence/summarize.py . tests
+# Counted by reading target/surefire-reports and target/failsafe-reports (testcase elements).
+surefire-reports: 950 tests: 950 passed, 0 failed, 0 skipped; contract package: 331 (331 passed, 0 failed, 0 skipped)
+failsafe-reports: 3 tests: 3 passed, 0 failed, 0 skipped; contract package: 3 (3 passed, 0 failed, 0 skipped)

@@ -1,0 +1,10 @@
+# scripts/repeat-verify.sh 5 (T-EVIDENCE acceptance 1), run 2026-12-06 at 39922c6
+# Each run: ./mvnw -q verify with random class and method order, -Duser.timezone=UTC -Duser.language=en -Duser.country=US.
+# The e2e profile is not part of this script.
+Run 1: exit 0, 953 passed, 0 failed
+Run 2: exit 0, 953 passed, 0 failed
+Run 3: exit 0, 953 passed, 0 failed
+Run 4: exit 0, 953 passed, 0 failed
+Run 5: exit 0, 953 passed, 0 failed
+All 5 runs green and identical.
+exit=0

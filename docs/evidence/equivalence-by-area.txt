@@ -1,0 +1,14 @@
+# Equivalence matrix by requirements.md section, computed from docs/equivalence-matrix.md (generated above)
+# Produced by: python3 docs/evidence/summarize.py . areas
+# and the section headings of docs/requirements.md.
+
+| Area (requirements.md section) | Requirements | Parity | Deviation | Contract-verified | Passing | Design review | Not verified |
+|---|---|---|---|---|---|---|---|
+| Catalog and search | 13 | 9 | 4 | 13 | 13 | 0 | 0 |
+| Locale and screen text | 7 | 5 | 2 | 7 | 7 | 0 | 0 |
+| Sign-on, sign-off and sign-up | 21 | 11 | 10 | 21 | 21 | 0 | 0 |
+| Account | 7 | 2 | 5 | 7 | 7 | 0 | 0 |
+| Cart | 9 | 4 | 5 | 9 | 9 | 0 | 0 |
+| Checkout and order hand-off | 11 | 5 | 6 | 11 | 11 | 0 | 0 |
+| Platform behavior visible to users | 7 | 1 | 6 | 7 | 7 | 0 | 0 |
+| **Total** | 75 | 37 | 38 | 75 | 75 | 0 | 0 |

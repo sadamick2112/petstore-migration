@@ -1,0 +1,11 @@
+# Counts from the docs at 39922c6, 2026-12-06. Each line: the number, then the command that produced it.
+ADRs: 27   (ls docs/adr | grep -c '^[0-9]{4}-')
+FR rows: 75   (grep -c '^| FR-[0-9]' docs/requirements.md)
+NFR rows: 30   (grep -c '^| NFR-[0-9]' docs/requirements.md)
+OOS rows: 16   (grep -c '^| OOS-[0-9]' docs/requirements.md)
+Audit findings: 77   (grep -c '^| AUD-[0-9]' docs/discovery/audit.md)
+plan-of-record.md dated entries: 46   (grep -c '^## 20' docs/plan-of-record.md)
+Contract test classes: 45   (find app/src/test/java/com/example/petstore/contract -name '*ContractTest.java' | wc -l)
+Tasks ticked / total in tasks.md: 24 / 26   (grep -c '^- \[x\] \*\*T-' / '^- \[.\] \*\*T-' docs/tasks.md; before T-EVIDENCE is ticked)
+Spring Boot version: 3.5.16   (app/pom.xml parent)
+GitHub Actions runs (from plan-of-record.md, T-CI entries): 47709417814 green; 47709994916 gitleaks failed on planted fake secret (proof); 47710695113 green after action bumps.

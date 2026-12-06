@@ -1745,3 +1745,30 @@ quantity edits, sign-off, and the walkthrough text for them comes from the earli
 validation, so the README says to use the form, not hand-built requests.
 **Evidence:** `cd app && ./mvnw -q verify` green; `equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none.
 No code, test or contract file touched; `legacy/` untouched.
+
+## 2026-12-06 — T-EVIDENCE: owner decisions before the reports
+**Gap:** acceptance 3 said the contract diff since the approval commit `eb16626` is empty. It is not: three owner-approved edits
+(`AccountContractTest` demo card, ADR-0026 addendum; `SignonContractTest` banner in any locale, T-SIGNON entry; `SignUpAndLocaleJourneyContractTest`
+`page.title()`, T-ORDER entry). The docs also did not say where captured evidence lives.
+**Decisions (owner):** (1) acceptance 3 now reads "contains only the owner-approved edits recorded in the plan of record"; the executive
+summary shows the real diff and links each edit to its approval. (2) Evidence captures are committed under `docs/evidence/` (text outputs),
+with `docs/equivalence-matrix.md`; every number in `docs/executive-summary.md` cites one of them. No ADR: process decisions, no design change.
+**Files touched:** `docs/tasks.md` (T-EVIDENCE acceptance 1 and 3).
+
+## 2026-12-06 — T-EVIDENCE: reports and executive summary
+**What changed:** `docs/executive-summary.md` (new, from `docs/templates/executive-summary.md`); `docs/equivalence-matrix.md` (generated);
+`docs/evidence/` (new): `repeat-verify.txt`, `contract-diff.txt`, `check-legacy.txt`, `test-summary.txt`, `coverage.txt`,
+`equivalence-by-area.txt`, `audit-summary.txt`, `doc-counts.txt`, and `summarize.py`, the read-only helper that produced the four
+summaries from the matrix, `requirements.md`, `audit.md` and the JUnit/JaCoCo reports. No code, test or contract file touched.
+**Evidence (all at 39922c6):**
+- `scripts/repeat-verify.sh 5`: 5 of 5 runs green, 953 passed and 0 failed each, identical.
+- `./mvnw -q verify -Pe2e`: exit 0; 950 Surefire + 3 Failsafe tests, 0 failed, 0 skipped; 334 in the contract package. JaCoCo lines
+  1542/1572 = 98.1%, branches 398/441 = 90.2% (no gate).
+- `equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none (the task's test).
+- Contract diff since `eb16626` (tag `phase-5-contract-suite`): 3 files, +10 −3, the three owner-approved edits (acceptance 3 as amended).
+- `scripts/check-legacy.sh`: 747 files match the baseline.
+**Environment:** the first local `verify -Pe2e` errored in all 3 journeys ("Failed to create driver": Playwright's bundled Node needs
+`libatomic.so.1`, missing on this WSL machine). Owner decision: the owner installed `libatomic1`; the rerun was green. No code change.
+**Findings recorded in the summary:** the random test order uses one fixed seed (`20260115`), so the repeat runs prove repeatability for
+one order, not independence across orders (follow-up proposed); 22 audit findings have mixed dispositions and count in each column they
+name. The template's example ADR rows did not match the real ADRs and were replaced by the real ones.
