@@ -292,6 +292,9 @@ All T-CT tasks follow these rules:
   - **Acceptance:** a fresh clone can follow it to a running app.
   - **Tests:** manual walkthrough recorded in the plan of record.
   - **Depends on:** T-ORDER
+  - **Note (owner request 2026-12-05):** an interim `README.md` already exists. It covers the prerequisites, the
+    local run, the `legacy/` setup, the `legacy-images` profile, build and test, the scripts and the doc links.
+    T-README extends it (demo walkthrough, Boot 3.5 support note) rather than starting over.
 
 - [ ] **T-EVIDENCE — Reports and executive summary**
   - **Goal:** real numbers for the review.

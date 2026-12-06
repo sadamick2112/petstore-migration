@@ -792,3 +792,37 @@ an ADR-0025 addendum.
 
 **How to demo:** `cd app && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`. Images then come
 from your local `legacy/` folder. The demo screens will exist once T-SHARED and T-CATALOG are done.
+
+---
+
+## 2026-12-05 — Interim README (ahead of T-README)
+
+**Branch:** `task/T-IMG-LOCAL`.
+
+**Input:** the owner asked for a `README.md` that covers:
+- how to start the app locally;
+- the role of `legacy/` (the unzipped `petstore1.3.1_02` download);
+- how to enable the original images.
+
+T-README is scheduled after T-ORDER, so this is an interim README that T-README extends (`tasks.md` note).
+
+**Facts checked for the README**
+- `legacy/` is not needed to build, test or run the app; no test reads it. It is needed for:
+  - the `legacy-images` profile;
+  - `scripts/check-legacy.sh`;
+  - `scripts/extract_bundles.py`;
+  - `scripts/check_image_prompts.py` in its default mode.
+- `legacy/` holds `petstore1.3.1_02/` as unzipped. `.gitignore` lists the 747 legacy files one by one; there is no
+  folder rule.
+
+**Changes:** `README.md` (new) and the `tasks.md` T-README note.
+
+**Walkthrough evidence**
+- `cd app && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images
+  -Dspring-boot.run.arguments=--server.port=18081` started with the WARN line naming the legacy folder, and
+  "Tomcat started on port 18081 … context path '/petstore'".
+- `/petstore/images/bird1.gif` returned 200 with 5295 B (the legacy file's size).
+- `/petstore/images/fish1.jpg` returned 200 with 3923 B (the placeholder).
+- `/petstore/` returned 404 (no screens before T-SHARED and T-CATALOG; the README says so).
+- The dev H2 files were created in `app/data/`, which is git-ignored.
+- The jar run with `--spring.profiles.active=dev,legacy-images` was checked earlier in T-IMG-LOCAL.
