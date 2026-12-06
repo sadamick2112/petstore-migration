@@ -3,6 +3,10 @@
 # it must never hold a real credential.
 petstore:
   demo-prefill: true
+  # The legacy sign-on form pre-fills the demo account (signon.jsp:91-109, ADR-0026). DEMO VALUES ONLY.
+  demo:
+    username: j2ee
+    password: j2ee
 
 spring:
   datasource:

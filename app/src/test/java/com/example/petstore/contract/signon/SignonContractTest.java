@@ -87,7 +87,13 @@ class SignonContractTest extends SignonContract {
             .andExpect(forwardedUrl(null))
             .andReturn();
     // Signed on: the banner shows Sign out in the user's own locale (banner.jsp:66; ja/zh :67).
-    assertThat(Pages.text(Pages.body(welcome))).contains(LegacyText.get(locale, "banner.sign_out"));
+    // The locale itself is FR-18, asserted in the customer slice (AccountContractTest); here only
+    // "signed on", so the banner may be in any of the three locales (owner decision, T-SIGNON).
+    assertThat(Pages.text(Pages.body(welcome)))
+        .containsAnyOf(
+            LegacyText.get("en_US", "banner.sign_out"),
+            LegacyText.get("ja_JP", "banner.sign_out"),
+            LegacyText.get("zh_CN", "banner.sign_out"));
   }
 
   @Test

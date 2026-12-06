@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!--/*
+  signon_welcome.screen: the home content under the title Welcome; protected (FR-24). It reuses the
+  home map of catalog/main.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{signon_welcome.title}">Welcome</title>
+ </head>
+ <body>
+  <section>
+   <th:block th:replace="~{catalog/main :: map}"></th:block>
+  </section>
+ </body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* A user name that is already taken (duplicate_account.jsp, FR-38). */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{duplicate_account.title}">Duplicate Account</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title"><font color="red" th:text="#{duplicate_account.heading}">User Creation Error!</font></p>
+   <hr>
+   <p class="petstore" th:text="#{duplicate_account.message}">The User name you have chosen is in use.</p>
+  </section>
+ </body>
+</html>

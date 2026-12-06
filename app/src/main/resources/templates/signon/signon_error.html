@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!--/* Sign-on failure (signon_failed.jsp, FR-23). Unknown user and wrong password look the same. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{signon_error.title}">Sign On Error</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:text="#{signon_error.heading}">Sign-in Error</p>
+   <p class="petstore">
+    <span th:text="#{signon_error.message}">There were errors signing you in.</span>
+    <th:block th:if="${!#strings.isEmpty(#messages.msg('signon_error.message_2'))}">
+     <br><span th:text="#{signon_error.message_2}"></span>
+    </th:block>
+   </p>
+   <p class="petstore" th:if="${!#strings.isEmpty(#messages.msg('signon_error.back_link'))}">
+    <a th:href="@{/signon.screen}" th:text="#{signon_error.back_link}">back</a>
+   </p>
+  </section>
+ </body>
+</html>

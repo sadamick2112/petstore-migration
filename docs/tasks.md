@@ -224,7 +224,7 @@ All T-CT tasks follow these rules:
   - **Demo:** browse, search and cart work. Check Out, sign-in and account are dead.
   - **Depends on:** T-CATALOG
 
-- [ ] **T-SIGNON — Sign-on, sign-off, sign-up step 1**
+- [x] **T-SIGNON — Sign-on, sign-off, sign-up step 1**
   - **Goal:** Spring Security on the legacy URLs.
   - **Inputs:** design-spec §2, §3, §6, §9; `signon.md`; ADR-0009–0012, 0014, 0026.
   - **Acceptance:**

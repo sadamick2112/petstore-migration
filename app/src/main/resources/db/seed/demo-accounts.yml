@@ -1,0 +1,12 @@
+# DEMO VALUES ONLY: the four demo users of the legacy Pet Store (P/docroot/populate/Populate-UTF8.xml:73-84),
+# all with the legacy demo password. They are loaded in the dev and test profiles only, as BCrypt hashes
+# (DemoUsers, V30_1). This file is on the Gitleaks allowlist (.gitleaks.toml); it must never hold a real credential.
+users:
+  - username: j2ee
+    password: j2ee
+  - username: j2ee-ja
+    password: j2ee
+  - username: shopper
+    password: j2ee
+  - username: j2ee-zh
+    password: j2ee

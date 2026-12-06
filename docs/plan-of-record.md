@@ -1469,3 +1469,71 @@ PATCH quantity 1000 gives 400 with `fields.quantity=cart.quantity.max`. The rest
   `X-CSRF-TOKEN` on writes).
 - Still dead until their slice: Check Out (`enter_order_information.screen`, T-ORDER); Sign in, `signoff.do` (T-SIGNON);
   Account and `customer.do` (T-CUSTOMER).
+
+---
+
+## 2026-12-06 — T-SIGNON: sign-on, sign-off, sign-up step 1
+
+**What changed**
+- `signon` module. Public API: `SignedOn` (event), `PendingRegistration` (session helpers, `toString` hides the hash),
+  `DuplicateUsernameException`, `SignOnUrls`; `UserRegistration` now implemented. Internal: `SecurityConfig` (form login on
+  `j_signon_check`, forward entry point to `signon.screen`, `HttpSessionRequestCache` without `continue`, protected paths of
+  ADR-0010, `changeSessionId`, CSRF with the session repository, 401 JSON entry point for `/api/**`), `SignOnSuccessHandler`
+  (publishes `SignedOn`, writes or deletes `bp_signon`), `BpSignonCookie`, `SignOnController` (`signon.screen`,
+  `signon_error.screen`, `signon_welcome.screen`, POST `signoff.do`, POST `createuser.do`), `SignUpForm` (Bean Validation, message
+  keys), `SignOnPrefill` (ADR-0026), `CsrfApiController` (`/api/v1/csrf`), `JdbcSignonUsers`/`SignonUsers`,
+  `DefaultUserRegistration`, `RepositoryUserDetailsService` (Boot no longer generates a password), `DemoAccounts`, `V30_1__DemoUsers`.
+- Flyway `V30_0__signon_schema.sql`; `db/seed/demo-accounts.yml` (labeled demo values); templates under `templates/signon/`.
+- Tag `signon` removed from `contract.pending` (now `customer,order`).
+
+**Decisions within the written rules (no new ADR)**
+- `createuser.do` on success saves the `PendingRegistration` and forwards, as a GET, to `/create_customer.screen` (404 until
+  T-CUSTOMER). **T-CUSTOMER must revisit this:** its contract tests expect `createuser.do` itself to return 200 with the
+  `create_customer` body (`CustomerContract.java:114`), and MockMvc does not follow forwards, so it should render the view directly.
+- `signon.screen` accepts GET and POST, because the forward for an anonymous POST (for example `order.do`) keeps its method.
+- Demo pre-fill keys: `petstore.demo.username` and `petstore.demo.password` in `application-dev.yml` and `application-test.yml`
+  (labeled demo values; design-spec §9 named the prefix only).
+- The Java seed class is `V30_1__DemoUsers` (Flyway's naming rule), not `DemoUsers`.
+- `bp_signon` sets no Path (legacy set none); Secure comes from `server.servlet.session.cookie.secure` (true in `prod`).
+- HSTS is Spring Security's default (sent on secure requests), checked in `prod` by `ProdHardeningIntegrationTests`.
+- `DuplicateUsernameException` has no exception advice yet: `createuser.do` returns the `duplicate_account` view directly. The
+  advice (HTML) and the 409 REST mapping belong to T-CUSTOMER, where `createcustomer.do` first throws it.
+- `catalog/main.html` got `th:fragment="map"` so `signon_welcome` reuses the home map (no behavior change).
+
+**Owner decision: contract-test change (unlocked by the owner)**
+- Finding: the two FR-22 cases for `j2ee-ja` and `j2ee-zh` asserted the banner in the user's own locale. That is FR-18, mapped to
+  the `customer` slice (design-spec §13), which `signon` cannot depend on. Option 1 chosen: in
+  `SignonContractTest.demoUsersSignOn` the banner assertion is now "Sign out in any of the three locales". The locale itself is
+  asserted by `AccountContractTest` "[FR-18] sign-on sets the locale from the profile's preferred language" (customer slice).
+  Only that one assertion changed; no test was disabled or removed.
+
+**Files touched**
+- Added: the files listed above under `app/src/main/java/com/example/petstore/signon/`, `db/migration/V30_0__signon_schema.sql`,
+  `db/seed/demo-accounts.yml`, `templates/signon/*`; unit and integration tests `signon/PendingRegistrationTests` and
+  `signon/internal/{ApiAuthenticationEntryPoint,BpSignonCookie,DemoAccounts,ProdHardeningIntegration,ProtectedPaths,SignOnPrefill,SignOnSuccessHandler,SignUpForm,SignonDataIntegration}Tests`.
+- Modified: `app/pom.xml`, `signon/internal/SecurityConfig.java`, `application-dev.yml`, `application-test.yml`,
+  `templates/catalog/main.html`, the one contract assertion above, `docs/tasks.md`, this file.
+- `SecurityConfigTests` (earlier task) unchanged and still passes. `legacy/` unchanged.
+
+**Test evidence**
+- Before implementing (`signon` tag removed): 56 of 61 signon contract tests failed, mostly 404 (routes missing) and missing forward.
+- After: all 61 signon contract tests pass. 63 new unit/integration tests (written before or with the code; the failing-first run
+  was the contract suite).
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS, 599 tests, 0 failures, 0 errors, 0 skipped. JaCoCo
+  (`target/site/jacoco/jacoco.csv`): line 737/771 = 95.6%, branch 193/222 = 86.9%.
+- `./mvnw verify -Pe2e` not run (no e2e journey in this slice).
+- Acceptance 7: `SignonDataIntegrationTests.ourUserStoreIsTheOnlyUserDetailsService...` checks the only `UserDetailsService` is
+  ours, so Boot's generated-password bean backs off. The startup log line itself was not read.
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from `app/`, then
+http://localhost:8080/petstore/). Not run in a browser in this session; the steps are covered by the contract tests.
+- Click Sign in (or open `signon_welcome.screen`): the sign-on form shows at the same URL, pre-filled with the demo account
+  (dev profile). Sign In goes back to the page first requested, or to `main.screen`. A wrong password goes to
+  `signon_error.screen`. Tick "Remember My User Name" to get the `bp_signon` cookie (next visit pre-fills the user name only).
+- The banner then shows Sign out. Pressing it ends the session, keeps the locale, empties the cart and shows "You are signed out."
+- Items in the cart before sign-on are still there after it. `/petstore/api/v1/csrf` returns `{headerName, token}`.
+- Sign-up: the second form on the sign-on page rejects empty, too-long, `%`/`*` and mismatched input with a message; an existing
+  name (for example `j2ee`) shows the duplicate-account page. A good new name stops at `create_customer.screen`, which is a 404
+  page until T-CUSTOMER.
+- Still dead until their slice: Account (`customer.do`, T-CUSTOMER), Check Out (`enter_order_information.screen`, T-ORDER).
+  The ja/zh demo users sign on but the locale does not switch to their profile until T-CUSTOMER (FR-18).
