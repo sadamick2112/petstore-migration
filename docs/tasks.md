@@ -112,17 +112,19 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** `LegacyImagesOverrideTests`, `DefaultImagesTests`, `LegacyImagesConfigTests`.
   - **Depends on:** T-IMG-PLACEHOLDERS
 
-- [ ] **T-IMG-CHECK — Verify owner-generated images**
-  - **Goal:** the images the owner generated sit at the legacy paths.
-  - **Inputs:** owner-added files under `app/src/main/resources/static/images/`.
+- [x] **T-IMG-CHECK — Verify the committed placeholder images** (repurposed 2026-12-05, ADR-0025 addendum: the owner
+  dropped the generated replacement images)
+  - **Goal:** the committed images are the labeled placeholders at every legacy path; no original artwork is
+    committed.
+  - **Inputs:** `docs/image-prompts.md` (paths, sizes, subjects); `app/src/main/resources/static/images/`.
   - **Acceptance:**
-    1. Every path in the list and in its Additions table exists, has the listed format (GIF; JPEG for
-       `fish1.jpg`) and size, and none is still an interim placeholder (no "Generated placeholder" comment):
+    1. Every path in the list and in its Additions table exists with its format (GIF; JPEG for `fish1.jpg`) and
+       size, and nothing else is in the folder:
        `check_image_prompts.py --images app/src/main/resources/static/images --with-additions`.
-    2. The labeling note "generated replacements" is in place.
-    3. The SVG home map is in place.
-  - **Tests:** a unit test that compares the files against the list.
-  - **Depends on:** T-IMG-PROMPTS, owner action
+    2. Every file carries the "Generated placeholder, not the legacy artwork" label.
+    3. (Moved to T-CATALOG: the SVG home map.)
+  - **Tests:** `scripts/test_committed_images.py`.
+  - **Depends on:** T-IMG-PLACEHOLDERS, T-IMG-FISH1
 
 ## Contract suite (Phase 5; the human unlocks with `touch .claude/TESTS_UNLOCKED`)
 
@@ -196,6 +198,8 @@ All T-CT tasks follow these rules:
     3. The catalog templates and the `sidebarCategories` advice.
     4. `/api/v1` catalog endpoints.
     5. Tag `catalog` removed.
+    6. `main.screen` shows the original SVG home map with five labeled regions linking to
+       `category.screen?category_id=X` (ADR-0025; moved here from T-IMG-CHECK, 2026-12-05).
   - **Tests:** contract slice `catalog`; unit tests for keyword parsing (lower-case, ≤10, wildcards), the page
     parameter fallback and the item mapping (NFR-21); integration tests for the seed counts in `dev`/`test` and no
     demo data in `prod` (NFR-08), and `open-in-view=false` (NFR-09).

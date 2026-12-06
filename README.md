@@ -75,8 +75,8 @@ How it behaves:
   `images/fish1.jpg`, which the legacy release never shipped.
 - **Missing folder:** if the folder does not exist, the app stops at startup with a message naming the path.
 - **Never in prod:** the profile is ignored when `prod` is active.
-- **Private use only:** it is for your own machine. For anything shown to others, use the placeholders, or the
-  generated replacement images (`docs/image-prompts.md`).
+- **Private use only:** it is for your own machine. For anything shown to others, use the placeholders (the
+  default).
 
 ## The legacy source (`legacy/`)
 
@@ -145,4 +145,4 @@ Python 3 tools under `scripts/`.
 | `docs/plan-of-record.md` | A dated log of every change and decision |
 | `docs/adr/` | Architectural Decision Records |
 | `docs/discovery/` | The inventory and audit of the legacy code |
-| `docs/image-prompts.md` | Prompts for the replacement images |
+| `docs/image-prompts.md` | Image paths, sizes and subjects (drives the placeholders); prompts kept, not scheduled |

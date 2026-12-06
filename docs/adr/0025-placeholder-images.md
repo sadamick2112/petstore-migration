@@ -140,3 +140,21 @@ request it and get a 404.
   judgment is the owner's.
 - Tests use a generated 2x2 fixture GIF, never the legacy images.
 - Claude never opened the legacy images. The end-to-end run compared only HTTP byte counts with file sizes.
+
+## Addendum (2026-12-05): generated replacement images dropped; placeholders are final
+**Owner decision.** Generating new images would take too long. The app relies on:
+- the committed, labeled placeholders (`scripts/make_placeholder_images.py`): flat tiles with the subject name and a
+  "Generated placeholder, not the legacy artwork" comment;
+- the original images, through the local-only `legacy-images` profile (addendum above, README).
+
+This supersedes the "AI-generated images of the same subjects" addendum and the "interim" wording of the
+placeholder addendum. The labeling requirement is met by the placeholders' comment and their visible "placeholder"
+text.
+
+**Consequences.**
+- `docs/image-prompts.md` is kept but marked **not scheduled**. Its paths, sizes and subjects still drive the
+  placeholder generator and the check script, and its prompts remain available if images are generated later.
+- T-IMG-CHECK is repurposed: it verifies the committed placeholders (every listed path at its format and size, each
+  one labeled; `scripts/test_committed_images.py`), so no original artwork can be committed.
+- The SVG home map moves to T-CATALOG's acceptance criteria, where `main.screen` is built.
+- Contract consequences are unchanged: image paths are parity (FR-12). Rendered pictures are not asserted.

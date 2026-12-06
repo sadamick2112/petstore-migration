@@ -1,5 +1,11 @@
 # Image prompts — new same-subject images for the 42 legacy image paths
 
+> **Status: not scheduled (owner decision 2026-12-05, ADR-0025 addendum).** The owner dropped generating new
+> images. The app uses the generated placeholders (`scripts/make_placeholder_images.py`), and the originals only
+> locally, through the `legacy-images` profile (README). This file is kept: its paths, sizes and subjects drive the
+> placeholder generator and `scripts/check_image_prompts.py`. The prompts remain available if images are generated
+> later.
+
 Task T-IMG-PROMPTS, per the ADR-0025 addendum. The owner generates each image with an AI tool of their choice from
 the prompt below, checks that the tool's terms allow committing the output, and adds the file under
 `app/src/main/resources/static/images/` with the same file name. T-IMG-CHECK then checks the names, format and sizes.

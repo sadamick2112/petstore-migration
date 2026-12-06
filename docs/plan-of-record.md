@@ -845,3 +845,39 @@ T-README is scheduled after T-ORDER, so this is an interim README that T-README 
 - `git check-ignore` on every file under `legacy/`: all are ignored.
 - `git status --ignored` outside `legacy/`: unchanged apart from `.gitignore` itself.
 - `scripts/check-legacy.sh` reads files from disk, not Git, so it is unaffected.
+
+---
+
+## 2026-12-05 — Generated replacement images dropped; T-IMG-CHECK repurposed and done
+
+**Input:** the owner no longer wants to generate new images ("that will take too long"). The app relies on the
+placeholders, or on the original images when run locally.
+
+**Owner decisions** (recorded in an ADR-0025 addendum)
+1. **T-IMG-CHECK is repurposed and closed.** It now verifies the committed placeholders. The SVG home map moves to
+   T-CATALOG acceptance item 6. This was chosen over retiring the task without a check.
+2. **`docs/image-prompts.md` is kept, marked "not scheduled".** It still drives the placeholder generator and the
+   check. This was chosen over removing the prompts.
+
+**Changes**
+1. `scripts/test_committed_images.py` (new, 2 tests): every listed path is in the app's images folder at its format
+   and size, nothing extra (42 + 1 addition), and every one of the 43 files carries the placeholder label.
+2. `docs/tasks.md`:
+   - T-IMG-CHECK rewritten and ticked;
+   - T-CATALOG gains AC6, the SVG home map.
+3. `docs/adr/0025-placeholder-images.md`: a new addendum (it supersedes the AI-image addendum and the "interim"
+   wording).
+4. `docs/technology-guide.md`: the Images row.
+5. `docs/image-prompts.md`: a status note.
+6. `scripts/make_placeholder_images.py`: the docstring wording only; no code change.
+7. `README.md`:
+   - the private-use line now points to the placeholders;
+   - the description of `image-prompts.md` in the documentation table.
+
+**Test evidence**
+- The new test passed on first run against the committed folder. TDD red is not meaningful here, because the
+  checked files already existed.
+- Mutation check (throwaway, reverted): with `dog1.gif` swapped for an unlabeled GIF, the test failed with
+  `[] != ['dog1.gif']`. After the original was restored, `git status` showed no change.
+- Full script suite (`.venv/bin/python3 -m unittest discover -s scripts`): Ran 44 tests, OK.
+- `./mvnw -q verify`: exit 0.
