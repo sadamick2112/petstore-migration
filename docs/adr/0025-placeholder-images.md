@@ -119,3 +119,24 @@ request it and get a 404.
   - they must be absent from the legacy folder;
   - with `--with-additions`, they must be present in the app's folder.
 - `scripts/make_placeholder_images.py` writes an interim JPEG placeholder for it.
+
+## Addendum (2026-12-05): local demo override with the legacy images
+**Context.** The owner wants to demo locally with the original images.
+- Copying them over the tracked placeholders and git-ignoring the folder would not work: `.gitignore` does not
+  affect tracked files, so the next commit could publish the artwork.
+- It would also let T-IMG-CHECK pass on the originals.
+
+**Decision** (owner choice: option B, over demoing with the placeholders only).
+- A local-only Spring profile `legacy-images` serves `/images/**` from a local folder first, and then from the
+  committed placeholders.
+- By default that folder is the untracked legacy images folder under `legacy/`; `PETSTORE_LEGACY_IMAGES_DIR`
+  overrides it.
+- Nothing is copied into `app/`, so the committed images, and what T-IMG-CHECK checks, are unchanged.
+- The profile is ignored with `prod`. Startup fails if the folder is missing, and it logs a WARN naming the folder.
+
+**Consequences.**
+- The legacy graphics may not be redistributed (`IMAGE_COPYRIGHT`), so this profile is for the owner's private
+  local use only. A demo shown to others should use the placeholders or the owner's generated images. That
+  judgment is the owner's.
+- Tests use a generated 2x2 fixture GIF, never the legacy images.
+- Claude never opened the legacy images. The end-to-end run compared only HTTP byte counts with file sizes.

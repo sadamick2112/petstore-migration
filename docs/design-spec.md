@@ -437,6 +437,14 @@ requested path.
 | `spring.flyway.clean-disabled` | `true` | | `false` | |
 | `spring.jpa.open-in-view` | `false` | | | |
 
+- **Local demo profile `legacy-images`** (ADR-0025 addendum; `application-legacy-images.yml`). It is not one of the
+  environment profiles above; add it to `dev`: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`.
+  - `petstore.legacy-images-dir`, default
+    `${PETSTORE_LEGACY_IMAGES_DIR:../legacy/petstore1.3.1_02/src/apps/petstore/src/docroot/images}`, relative to
+    the working directory (`app/`).
+  - `shared.internal.LegacyImagesConfig` (`@Profile("legacy-images & !prod")`) serves `/images/**` from that
+    folder first, then from `classpath:/static/images/`.
+  - Startup fails if the folder does not exist, and a WARN line names the folder.
 - The dev/test demo card key is added by T-CUSTOMER, together with the converter that reads it and the decision on
   its encoding (owner decision 2026-12-05). Until then the key is read only from `PETSTORE_CARD_KEY`.
 - The demo card key and the demo account values live only in `application-dev.yml`, `application-test.yml` and

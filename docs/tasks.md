@@ -102,6 +102,16 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** `scripts/test_check_image_prompts.py`, `scripts/test_make_placeholder_images.py`.
   - **Depends on:** T-IMG-PLACEHOLDERS
 
+- [x] **T-IMG-LOCAL — Local demo override with the legacy images** (owner request 2026-12-05, ADR-0025 addendum)
+  - **Goal:** the owner can demo locally with the legacy images, which are never copied into the app or committed.
+  - **Acceptance:**
+    1. Profile `legacy-images` (never with `prod`) serves `/images/**` from `petstore.legacy-images-dir` first,
+       then from the committed placeholders.
+    2. Startup fails fast on a missing folder.
+    3. `app/src/main/resources/static/images/` is unchanged.
+  - **Tests:** `LegacyImagesOverrideTests`, `DefaultImagesTests`, `LegacyImagesConfigTests`.
+  - **Depends on:** T-IMG-PLACEHOLDERS
+
 - [ ] **T-IMG-CHECK — Verify owner-generated images**
   - **Goal:** the images the owner generated sit at the legacy paths.
   - **Inputs:** owner-added files under `app/src/main/resources/static/images/`.

@@ -741,3 +741,54 @@ placeholder, made with no use of the original images.
 - `check_image_prompts.py --with-additions` on the app images: 42 paths plus 1 addition match.
 - `extract_bundles.py` regenerates identical bundles.
 - `scripts/check-legacy.sh`: `legacy/` unchanged.
+
+---
+
+## 2026-12-05 — T-IMG-LOCAL: local demo override with the legacy images
+
+**Branch:** `task/T-IMG-LOCAL` (from `task/T-TOOLING-BUNDLES`).
+
+**Input:** the owner asked to git-ignore `app/src/main/resources/static/images/` and copy the original images there
+for demos. Claude advised against it, for three reasons:
+- The placeholders are tracked, so `.gitignore` would not stop the originals from being committed and pushed.
+- `IMAGE_COPYRIGHT` restricts reproducing the graphics.
+- T-IMG-CHECK would wrongly pass on the originals.
+
+Claude offered a demo with the placeholders (A) or a local-only override (B). The owner chose B; it is recorded in
+an ADR-0025 addendum.
+
+**Changes**
+1. `shared.internal.LegacyImagesConfig`:
+   - It is active only under `@Profile("legacy-images & !prod")`.
+   - It serves `/images/**` from `petstore.legacy-images-dir`, then from `classpath:/static/images/`.
+   - It fails fast if the folder is missing, and logs a WARN.
+2. `application-legacy-images.yml`: the folder key, with the default `${PETSTORE_LEGACY_IMAGES_DIR:../legacy/…/images}`,
+   and a labeled "LOCAL DEMO ONLY" header.
+3. Tests (`shared.internal`):
+   - `LegacyImagesOverrideTests` (2): an image in the local folder is served; a missing one falls back to the
+     placeholder.
+   - `DefaultImagesTests` (1): without the profile, the placeholder is served.
+   - `LegacyImagesConfigTests` (3): active only with the profile, never with `prod`, and fails fast on a missing
+     folder.
+   - The fixture `src/test/resources/legacy-images-fixture/bird1.gif` is a generated 2x2 GIF.
+4. Docs:
+   - an ADR-0025 addendum;
+   - design-spec §11 (the profile and the key);
+   - `tasks.md`: T-IMG-LOCAL added and ticked.
+
+`app/src/main/resources/static/images/` is unchanged.
+
+**Test evidence**
+- TDD red: the new tests did not compile without `LegacyImagesConfig`.
+- Green: the 6 new tests pass.
+- Mutation check (throwaway, reverted): with the profile reduced to `@Profile("legacy-images")`, `isNeverActiveInProd`
+  failed. It passes with the real guard.
+- End-to-end run: the jar with `dev,legacy-images` on port 18080 and an in-memory H2.
+  - `bird1.gif` and `splash.gif` returned 200, with byte counts equal to the legacy file sizes (5295 B and
+    36097 B; the placeholders are 1515 B and 3972 B).
+  - `fish1.jpg` returned 200 with the placeholder (3923 B).
+  - Only sizes were compared. The legacy images were not opened.
+- `./mvnw -q verify` and `./mvnw verify -Pe2e`: green, Surefire 37 tests, 0 failures (31 before plus 6 new).
+
+**How to demo:** `cd app && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`. Images then come
+from your local `legacy/` folder. The demo screens will exist once T-SHARED and T-CATALOG are done.
