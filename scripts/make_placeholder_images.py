@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Create interim placeholder GIFs at every legacy image path (ADR-0025 addendum, owner request 2026-12-05).
+"""Create the placeholder images at every legacy image path (ADR-0025 addenda, owner requests 2026-12-05).
 
 For each row of the "## Prompt list" and "## Additions (not legacy files)" tables in docs/image-prompts.md, this
 writes a flat tile of exactly the listed pixel size, as a GIF (or a JPEG for a .jpg path): a per-category color, the row's Subject text and, where there is room, the word "placeholder".
 Each file carries a comment that marks it as a generated placeholder. The legacy images are never opened: the paths,
 sizes and subjects come from the list only.
 
-The placeholders are interim. The owner's AI-generated images (docs/image-prompts.md) replace them file by file. A
-file that does not carry this script's comment (an owner image) is never overwritten.
+The placeholders are the app's images: the owner dropped the generated replacements (2026-12-05). The originals are
+served only locally, by the legacy-images profile. A file that does not carry this script's comment is never
+overwritten.
 
 Requires Pillow (script-only tool; not an app dependency).
 Usage: python3 scripts/make_placeholder_images.py [--doc docs/image-prompts.md]
