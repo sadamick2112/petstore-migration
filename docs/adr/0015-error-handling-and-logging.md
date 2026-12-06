@@ -43,3 +43,13 @@ The other findings were accepted as proposed in the audit.
   sequence": a correlation ID is not a business identifier and is never stored as data. They come from an injectable
   supplier. Contract and integration tests replace it with a fixed-value test bean, so error pages and logs show a
   known correlation ID.
+
+## Addendum (2026-12-05): framework client errors keep their 4xx
+Raised in T-SHARED. design-spec §10 sent "any other Exception" to the 500 `general_error`, which would show Spring MVC's own
+client errors (a missing or non-numeric request parameter, an unsupported media type) as server errors. Options offered:
+(1) **map them to their own 4xx status (chosen, owner, conditional on no conflict with earlier decisions)**; (2) leave them
+as 500. Checked: no contract test expects a 500 for such an error (the 500 tests inject non-framework failures), FR-72 is about
+*unexpected* errors, and the 405, 404 and validation rows are unchanged. Rule: an exception that is an `ErrorResponse` with a
+4xx status, or a `TypeMismatchException`, returns that status: JSON `Error` for `/api/`, an empty body for HTML (no new page).
+Everything else stays 500. Mapped by the catch-all handlers, so a module's own advice still goes first.
+Owner follow-up (2026-12-05): no localized page body for the HTML 400 or 415; the empty body is final.

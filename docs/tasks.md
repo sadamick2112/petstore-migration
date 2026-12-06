@@ -175,7 +175,7 @@ All T-CT tasks follow these rules:
 
 ## Slices (Phase 6; one fresh session per task)
 
-- [ ] **T-SHARED — Cross-cutting web layer**
+- [x] **T-SHARED — Cross-cutting web layer**
   - **Goal:** locale, layout, errors and landing for all screens.
   - **Inputs:** design-spec §1, §2, §7, §10, §11; ADR-0003, 0015, 0017, 0018, 0027.
   - **Acceptance:**

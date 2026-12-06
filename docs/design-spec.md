@@ -433,6 +433,7 @@ erDiagram
 | `CartEmptyException` | `cart_empty_order_error` (200) | 409 `Error` |
 | `DuplicateUsernameException` | `duplicate_account` (200) | 409 `Error` |
 | `MethodArgumentNotValidException` / `BindException` | form re-render | 400 `Error` + `fields` |
+| a Spring MVC client error (missing parameter, unsupported media type, type mismatch: `ErrorResponse` with a 4xx status, `TypeMismatchException`) | its own 4xx (400, 415, …), empty body | its own 4xx `Error` |
 | any other `Exception` (including `OrderIdAllocationException`, `CatalogLookupException`) | 500 `general_error` with correlation ID | 500 `Error` |
 
 Unknown paths raise `NoResourceFoundException` (Spring 6.1+) and reach the handler. The 404 page never includes the
@@ -440,6 +441,23 @@ requested path.
 The `not_found` page uses the standard layout (banner, sidebar, footer) in the current locale, which is what makes it
 "localized": its own `not_found.*` texts are new and exist only in the base bundle (§7, OOS-12). Owner decision
 2026-12-05 (T-CT-SHARED).
+
+As built (T-SHARED, 2026-12-05):
+- Templates live in `templates/<module>/` and view names carry the folder, for example `shared/not_found`,
+  `shared/general_error`; the layout is `shared/layout :: page(title, content)`. Pages call it with
+  `th:replace="~{shared/layout :: page(~{::title}, ~{::section})}"`.
+- Handler precedence: the shared HTML and REST advices have the **lowest** precedence (`RestExceptionHandler` just
+  ahead of `HtmlExceptionHandler`). A module's own advice for its exceptions (`CartEmptyException`,
+  `DuplicateUsernameException`) must be `@Order(Ordered.HIGHEST_PRECEDENCE)`, or the shared catch-all for `Exception`
+  handles them first.
+- Error pages are built in the handler, so a module's `@ModelAttribute` advice does not run for them. The shared handler
+  adds `signedOn` and `localeLinks` itself; `sidebarCategories` (catalog) is absent on error pages until T-CATALOG
+  decides how to supply it (it must reach the 404 page, §10).
+- `CurrentLocale` is an interface bean: `Locale get()` and `void set(String code)`; an unknown code stores `en_US`.
+- `changelocale.do` also accepts a `referring_screen` parameter: a known screen name with an optional query, never a
+  host or scheme; otherwise the `Referer` path and query.
+- Direct `GET general_error.screen` shows the page with HTTP 200 and the current correlation ID; errors show it with 500.
+- REST `fields` values are the constraint's message key, read from the violation's message template.
 
 ## 11. Configuration (`application.yml`)
 

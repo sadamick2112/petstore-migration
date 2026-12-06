@@ -1295,3 +1295,62 @@ which locks the folders (the marker is git-ignored).
 
 **From here:** slice tasks (T-SHARED onward) start by removing their tag from `contract.pending`. The contract folders
 are locked; a contract test that looks wrong is raised with the owner, never edited.
+
+## 2026-12-05 — T-SHARED: cross-cutting web layer
+
+**What changed**
+- `contract.pending` is now `catalog,cart,signon,customer,order` (`shared` removed first). JaCoCo enforcement is on
+  (`jacoco.haltOnFailure=true`, 80% line / 70% branch).
+- `shared` API: `Money` (scale per currency, `HALF_EVEN`, `plus` rejects mixed currencies), `Currencies`, `ScreenPaths`
+  (the 16 `*.screen` names), `CurrentLocale`.
+- `shared.internal`: `PetstoreLocaleResolver` (session locale, one-request `?locale=` override, no `Accept-Language`),
+  `RequestCurrentLocale`, `LocaleSettings` (`petstore.locales` / `default-locale`), `ReturnTarget` (allow-listed return
+  path), `LandingController`, `ChangeLocaleController`, `GeneralErrorController`, `HtmlExceptionHandler`,
+  `RestExceptionHandler`, `ErrorBody`, `CorrelationIdFilter` + `UuidCorrelationIdSupplier`, `LayoutAdvice`,
+  `MoneyDialect` (`#money.format`), `SharedWebConfig` (also the production `Clock`, from `petstore.time-zone`).
+- Templates `shared/layout`, `shared/not_found`, `shared/general_error`. `application.yml` gains `spring.messages.*`
+  (UTF-8, `fallback-to-system-locale: false`).
+- Docs: design-spec §10 "As built (T-SHARED)" (template folders, handler precedence, `CurrentLocale`, `referring_screen`).
+- No new dependency; no ADR needed (every choice is inside ADR-0003, 0015, 0017, 0018, 0027).
+
+**Decisions inside the existing design (flag if you disagree)**
+- `ChangeLocaleController` takes `ObjectProvider<CurrentLocale>`. Reason: the earlier `SecurityConfigTests` is a
+  `@WebMvcTest` that scans every controller but not `@Configuration`, so a plain dependency would have broken it, and
+  earlier unit tests are not to be edited.
+- REST validation `fields` carry the message key, read from the violation's template, because Boot's validator has
+  already resolved the text from `messages.properties`.
+- Spring MVC's own client errors (missing parameter, type mismatch, unsupported media type) return their own 4xx, not the
+  500 catch-all. Owner decision, taken on the condition that it contradicts nothing decided earlier; checked (no contract
+  test expects a 500 for such errors). Recorded as an addendum to ADR-0015 and a new row in design-spec §10. JSON `Error`
+  under `/api/`, empty body for HTML. Four new cases in `SharedWebTests` (red at 500, then green). Owner confirmed: no localized body for the HTML 400 or 415.
+
+**Handover to later slices**
+- T-CATALOG: its `sidebarCategories` advice does not run for error pages (see design-spec §10 as built); decide there.
+- Every module advice for its own exception must be `@Order(HIGHEST_PRECEDENCE)`.
+- The right column (MyList) and advice-banner row of the layout are empty slots for T-CUSTOMER.
+
+**Test evidence**
+- Before implementing: the four `contract.shared` classes (21 tests) all failed, 404 where a 302/404 page was expected
+  (no routes yet). After: 21 of 21 pass (`LandingContractTest` 2, `LocaleReturnContractTest` 8,
+  `NotFoundContractTest` 8, `Utf8ResponseContractTest` 3).
+- New unit tests, written first (they did not compile until the classes existed): `MoneyTests`, `CurrenciesTests`,
+  `ScreenPathsTests`, `ReturnTargetTests`, `LocaleSettingsTests`, `PetstoreLocaleResolverTests`,
+  `RequestCurrentLocaleTests`, `CorrelationIdFilterTests`, `UuidCorrelationIdSupplierTests`, `MoneyFormatTests`,
+  `MoneyDialectTests`, `ConfigurationValuesTests` (NFR-22), `TemplateScanTests` (NFR-23), `ClockConfigTests`, and
+  `SharedWebTests` (21 cases: handler order NFR-16, JSON errors, layout, landing, locale change).
+- `cd app && ./mvnw spotless:apply && ./mvnw -q verify`: BUILD SUCCESS. 243 tests, 0 failures, 0 errors, 0 skipped.
+  JaCoCo (gate now on): line 219/237 = 92.4%, branch 73/86 = 84.9%.
+- No file under `contract/` was touched.
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=test`
+from `app/`; checked with curl on port 18080)
+- Works: `GET /petstore/` and `/petstore/index.jsp` give 302 to `main.screen`. `GET changelocale.do?locale=ja_JP` with a
+  `Referer` of `cart.screen` gives 302 to `/petstore/cart.screen`. An unknown path (`/petstore/zz.screen`) shows the
+  localized 404 in the layout, UTF-8, in the session locale (ja: カート, 検索), without the path. `/petstore/general_error.screen`
+  shows the page with a reference ID. `/petstore/api/v1/nothing` gives the JSON `Error` with a correlation ID. A POST with
+  no CSRF token gives 403.
+- Still dead until their slice: `main.screen`, `category/product/item/search.screen` and the sidebar category list
+  (T-CATALOG, so the landing redirect ends in a 404 for now); `cart.do` / `cart.screen` (T-CART); `signon_welcome.screen`,
+  `signoff.do`, `createuser.do` (T-SIGNON); `customer.do` and the account screens (T-CUSTOMER);
+  `enter_order_information.screen`, `order.do` (T-ORDER). Every banner link points at one of these.
+
