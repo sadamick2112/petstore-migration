@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!--
+  Localized general error page (design-spec §10, FR-72, ADR-0015). Shows the generic legacy text and
+  the correlation ID, never the exception message or a stack trace (AUD-11, AUD-51).
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{general_error.title}">General Error</title>
+ </head>
+ <body>
+  <section class="petstore">
+   <h3 class="petstore_title" th:text="#{general_error.heading}">Server Error</h3>
+   <p th:text="#{general_error.message}">Oops! Your request cannot be completed.</p>
+   <p th:text="#{general_error.notify}">Please notify the administrator.</p>
+   <p th:if="${correlationId != null}" th:text="#{general_error.correlation_id(${correlationId})}">Reference: id</p>
+  </section>
+ </body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!--
+  Localized 404 (design-spec §10, FR-73, ADR-0015). Never shows the requested path or any
+  exception text.
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{not_found.title}">Page Not Found</title>
+ </head>
+ <body>
+  <section class="petstore">
+   <h3 class="petstore_title" th:text="#{not_found.title}">Page Not Found</h3>
+   <p th:text="#{not_found.message}">Sorry, the page you requested could not be found.</p>
+  </section>
+ </body>
+</html>
