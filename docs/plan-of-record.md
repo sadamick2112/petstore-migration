@@ -1537,3 +1537,102 @@ http://localhost:8080/petstore/). Not run in a browser in this session; the step
   page until T-CUSTOMER.
 - Still dead until their slice: Account (`customer.do`, T-CUSTOMER), Check Out (`enter_order_information.screen`, T-ORDER).
   The ja/zh demo users sign on but the locale does not switch to their profile until T-CUSTOMER (FR-18).
+
+## 2026-12-06 — T-CUSTOMER: account, sign-up step 2, encrypted card, my list and banner
+
+**Owner decisions (prime directive stops)**
+- **Card key encoding and length (task AC2).** Options offered: Base64 256-bit, Base64 128-bit, hex 256-bit. **Owner chose
+  Base64, 256-bit.** Recorded as an addendum to ADR-0013 and in design-spec §11. Stored format: 12-byte nonce, then ciphertext
+  and 128-bit tag, one `varbinary` value.
+- **Earlier-task test literal.** The prod fail-fast makes `test-only-not-a-real-key` invalid. Owner approved changing only that
+  literal, in `ProdProfileContextTests`, `ProdHardeningIntegrationTests` and `CatalogNoSeedInProdTests`, to a labeled test-only
+  Base64 32-byte value (32 times the letter A). Nothing else in those tests changed.
+
+**What changed**
+- `contract.pending` is now `order`. The `customer` tag was removed first and the slice's tests were run red.
+- New module code (`customer`, `customer.internal`): `CardKey`, `CardCipher`, `CardNumberConverter`, `CardCipherConfig`,
+  `CustomerEntity`, `CustomerRepository`, `DefaultCustomerService`, `AccountValidator`, `LegacyFormFields`, `Options`,
+  `AccountPage`, `AccountErrors`, `CreateCustomerPrefill`, `NewUserSignOn`, `CustomerController`, `AccountApiController`,
+  `ProfileLocaleListener`, `ProfileLayoutAdvice`, `SignUpFormAdvice`, `BannerImages`, `DemoCustomers`, `V40_1__DemoCustomers`;
+  public `CustomerService`, `CustomerView`, `ProfileView`, `AccountForm`, `ContactInfo`. Design-spec §10 "As built (T-CUSTOMER)"
+  lists the choices.
+- Flyway `V40_0__customer_schema.sql`; the four demo customers added to `db/seed/demo-accounts.yml`; labeled demo card key in
+  `application-dev.yml` and `application-test.yml`; demo create-form values under `petstore.demo.account.*` (same files).
+- Templates `templates/customer/{account_form,create_customer,edit_customer,customer}.html`; `shared/layout.html` now renders
+  the `myList` and `adviceBanner` slots.
+- Touched earlier-task production code, because the task requires it: `shared.internal.SharedWebConfig` (production
+  `NonceSource`), `signon.internal.SignOnController` (`createuser.do` renders the view directly; the forward and its
+  GET wrapper are removed, as T-SIGNON asked T-CUSTOMER to revisit), `signon.SignOnUrls` (view name constant),
+  `signon.internal.SecurityConfig` (the saved-request cache is now a `RequestCache` bean, same configuration).
+
+**Decisions within the written rules (no new ADR)**
+- `createcustomer.do` and `create_customer.screen` without a pending registration: 302 to `signon.screen` (design-spec §2 rule
+  for the screen; FR-40 left the POST unspecified).
+- A name taken between step 1 and step 2: `duplicate_account` page, pending registration cleared. No REST mapping, because no
+  REST endpoint creates users.
+- Stored-value rule applied to state and country as well as to card type, month and year, so the seed account `j2ee`
+  (state `CA`) can be resubmitted unchanged, as `storedValuesAreKeptOnResubmit` requires.
+- My list uses the page's locale, as the `ja`/`zh` copies of `mylist.jsp` do (only the English copy sets `en_US`).
+- A failed create or edit never puts the typed card number back in the form (ADR-0013 spirit; no contract test depends on it).
+- The web classes use `ObjectProvider` (the `signon` precedent), and `ProfileLayoutAdvice` treats a missing `CustomerService`
+  as "no profile", so the earlier `@WebMvcTest` classes load unchanged. No earlier test needed stubs.
+- One flat `CustomerEntity` without `@Embeddable`s (DC-9's "one table" kept). No public `Address` type.
+
+**Findings and limits**
+- The legacy demo card on the create form, `0100-001-0001` (11 digits), fails the 12–19 digit rule. The locked FR-31 test
+  requires that value in the pre-filled form, so a demo user who presses Submit unchanged sees the card-number error and must
+  edit the number. Confirmed in a live run. Still open for the owner (raised in T-CT-CUSTOMER): change the rule, the contract
+  value, or accept the demo friction.
+- Text fields have no length rule beyond the 255-character columns; longer input is a 500 `general_error` with a correlation ID.
+- FR-13 "up to 10 products": no category has more than 6, so the limit is covered by a unit test on the call, not by a screen.
+- `./mvnw verify -Pe2e` not run: the E2E journeys are tagged `order`.
+
+**Test evidence**
+- Red, with `customer` removed from `contract.pending` (pom otherwise unchanged): `contract.customer.*Test`, 69 tests, 66
+  failures, all 404 or missing content because no account endpoint, template or table existed. The 3 that passed do not touch them.
+- Unit and integration tests, written before the code (they failed to compile first): `CardKeyTests`, `CardCipherTests`
+  (round trip, fixed nonce, tamper, wrong key), `CardNumbersTests`, `CardNumberConverterTests`, `CardCipherConfigTests`
+  (startup check, NFR-11), `DemoKeyConfigurationTests`, `SecureRandomNonceSourceTests`, `AccountFormTests` and
+  `CustomerEntityTests` (`toString` redaction, NFR-13), `AccountValidatorTests`, `LegacyFormFieldsTests`, `OptionsTests`,
+  `BannerImagesTests`, `AccountErrorsTests`, `AccountPageTests`, `CreateCustomerPrefillTests`, `NewUserSignOnTests`,
+  `ProfileLocaleListenerTests`, `ProfileLayoutAdviceTests`, `DemoCustomersTests`, `CustomerDataIntegrationTests` (encrypted
+  column NFR-11, atomic sign-up rollback, duplicate, keep-card), `CustomerWebIntegrationTests`.
+  Three test bugs of mine were fixed in the same task (an impossible zero-length key case, a lambda authority `toString`,
+  an en_US assumption about my list); no production assertion was weakened.
+- After: all 69 customer contract tests pass (17 + 5 + 12 + 28 + 6 + 1).
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS, 819 tests, 0 failures, 0 errors, 0 skipped. JaCoCo
+  (`target/site/jacoco/jacoco.csv`): line 1224/1251 = 97.8%, branch 327/363 = 90.1%.
+- Live check, `dev` profile, curl against `spring-boot:run`: startup without a generated password; j2ee sign-on, my list
+  (RP-SN-01, RP-LI-02, no banner), account page (`****6789`, `04 / 04`), `GET /api/v1/account` JSON; sign-up step 2 with the
+  demo card (error shown), then with a valid card (302 `main.screen`, ja_JP locale, FISH my list and banner).
+- `legacy/` unchanged.
+
+**Demo walkthrough** (`./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from `app/`, then http://localhost:8080/petstore/;
+the dev profile has the demo card key, so no environment variable is needed. If an older `./data/` fails Flyway validation,
+delete it.)
+- Sign in as `j2ee` / `j2ee` (the form is pre-filled). The home page shows My List with Rattlesnake and Iguana (favourite category
+  Reptiles) and no banner. Sign in as `j2ee-ja` or `j2ee-zh`: the page switches to Japanese or Chinese (FR-18).
+- Account: shows the contact data, card type, number as `****6789`, expiry `04 / 04`, the profile and an Edit link. Edit shows the
+  card number field empty with `****6789` beside it. Leave it empty and save to keep the card; type another to replace it. Clear
+  a required field or enter `1234` as the card to see the re-rendered form with the message. The stored `VISA` of `j2ee-ja` and
+  state `CA` of `j2ee` stay selected and can be saved unchanged. After a save the locale follows the chosen language.
+- Sign-up: on the sign-on page, fill the second form with a new name and password, Create New Account. The create-customer form
+  shows with the demo values, including the 11-digit demo card: Submit shows the card-number error (see Findings). Enter
+  `4111 1111 1111 1111`, pick a language, tick My List and banners, Submit: you are signed on as the new user and land on
+  `main.screen` (or the page you first asked for), with My List and the category banner. Opening `create_customer.screen` without
+  step 1 sends you to the sign-on page. Leaving after step 1 creates no user.
+- API: `GET /petstore/api/v1/account` (signed on) returns the account with the masked card; anonymous gets a JSON 401.
+  `PUT` needs the `X-CSRF-TOKEN` from `/petstore/api/v1/csrf`; an empty `cardNumber` keeps the card; invalid input is a 400 with `fields`.
+- Still dead until T-ORDER: Check Out (`enter_order_information.screen`) and `order.do`.
+
+## 2026-12-06 — T-CUSTOMER follow-up: 12-digit demo card on the create-customer form
+
+**Decision (owner):** change the pre-filled demo card from `0100-001-0001` (11 digits, fails the ADR-0016 rule) to
+`0100-0010-0001` (12 digits). Relaxing the rule and leaving it were the other options. The owner unlocked
+`AccountContractTest` for this one expected value. Recorded as an addendum to ADR-0026.
+- Files touched: `application-dev.yml`, `application-test.yml` (`petstore.demo.account.card-number`),
+  `contract/customer/AccountContractTest.java` (one expected string, line 182), `CreateCustomerPrefillTests` (unit test of this
+  task, same value), `docs/adr/0026-demo-credential-prefill.md`. The demo walkthrough step "Submit shows the card-number
+  error" no longer applies: Submit on the pre-filled form now signs up. This resolves the open finding of the entry above.
+- FR-31 stays Contract (parity); the single differing demo value is documented in the ADR instead of splitting the row.
+

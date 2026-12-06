@@ -242,7 +242,7 @@ All T-CT tasks follow these rules:
     and checkout are dead.
   - **Depends on:** T-CART
 
-- [ ] **T-CUSTOMER — Account and sign-up step 2**
+- [x] **T-CUSTOMER — Account and sign-up step 2**
   - **Goal:** account view and edit, atomic sign-up, encrypted card, my-list and banner.
   - **Inputs:** design-spec §1, §3, §6, §8; `customer.md`; ADR-0009, 0013, 0016.
   - **Acceptance:**

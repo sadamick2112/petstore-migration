@@ -484,6 +484,37 @@ As built (T-CATALOG, 2026-12-05):
 - Home map: `catalog/main.html`, one inline SVG with five labeled links; the legacy sixth area (a second BIRDS region)
   is not reproduced.
 
+As built (T-CUSTOMER, 2026-12-06):
+- Card key: Base64 of 32 bytes, stored value `nonce(12) + ciphertext + tag(128 bit)` in `customer.card_number_enc` (ADR-0013
+  addendum). `CardCipherConfig` fails startup in every profile on a missing or malformed key. `shared.internal` now has the
+  production `NonceSource` (`SecureRandom`); the contract tests replace it with the fixed one.
+- Public API of `customer`: `CustomerService` (`register`, `find`, `update`), `CustomerView`, `ProfileView`, `AccountForm`
+  and a flat `ContactInfo` (the `Account`/`ContactInfo` shape of §4). There is no separate public `Address`. `AccountForm`
+  is both the request and the response body of `/api/v1/account` (the card number is masked on read).
+- Persistence: one flat `CustomerEntity` over the `customer` table (the "one table" of DC-9, without `@Embeddable`s), behind
+  the package-private `CustomerRepository`. `register` saves the `signon_user` row through `UserRegistration` and the
+  customer in one transaction, so a failure on either leaves neither.
+- Validation: Bean Validation on `AccountForm`/`ContactInfo` for required fields, e-mail, language and category, then
+  `AccountValidator` for the list rules. The stored-value rule (ADR-0016 addendum) also covers state and country, because
+  the seed account `j2ee` has state `CA` and must be resubmittable unchanged (`AccountFixesContractTest`). Errors map a
+  field path to a message key; the REST path throws them as a `BindException` (400 with `fields`).
+- Screens: one form fragment, `customer/account_form`, serves create and edit with the bundle prefix of the screen. The
+  card number is never put back into a form after a failed submit, and the edit form shows the masked number as text.
+  `customer.screen` shows the language and category lists disabled with every option, as legacy did.
+- `createuser.do` now renders `customer/create_customer` itself (the forward is gone); `customer.internal.SignUpFormAdvice`
+  gives `signon` controllers its model. `create_customer.screen` and `createcustomer.do` with no pending registration
+  answer 302 `signon.screen`. A name taken between the two steps shows `duplicate_account` and clears the pending
+  registration; there is no REST sign-up, so the 409 mapping of §10 has no REST path yet.
+- After step 2 the new user is signed on by `NewUserSignOn` (same `UserDetailsService` as form login, new session ID,
+  `SignedOn` published, pending cleared) and returned to the saved request through the `RequestCache` bean that
+  `signon.internal.SecurityConfig` now exposes.
+- My list and banner: `ProfileLayoutAdvice` adds `myList` (first 10 products of the favourite category in the page's
+  locale, as `mylist.jsp` and its `ja`/`zh` copies) and `adviceBanner` (`BannerHelper` mapping). The layout renders both.
+- The web classes take their service beans through `ObjectProvider`, as `signon` does, so the earlier `@WebMvcTest` slices
+  still load without stubs for this module.
+- Limits kept open: text fields have no length rule beyond the 255-character columns; a longer value is a 500 with a
+  correlation ID, as any database failure (follow-up, not in scope).
+
 ## 11. Configuration (`application.yml`)
 
 | Key | Default | dev | test | prod |
@@ -508,8 +539,9 @@ As built (T-CATALOG, 2026-12-05):
   - `shared.internal.LegacyImagesConfig` (`@Profile("legacy-images & dev & !prod")`: only together with `dev`) serves `/images/**` from that
     folder first, then from `classpath:/static/images/`.
   - Startup fails if the folder does not exist, and a WARN line names the folder.
-- The dev/test demo card key is added by T-CUSTOMER, together with the converter that reads it and the decision on
-  its encoding (owner decision 2026-12-05). Until then the key is read only from `PETSTORE_CARD_KEY`.
+- The card key is standard Base64 of exactly 32 bytes (AES-256); anything else, or a missing key, stops startup
+  (owner decision 2026-12-06, ADR-0013 addendum). The labeled demo key is in `application-dev.yml` and
+  `application-test.yml`; `prod` reads `PETSTORE_CARD_KEY` only.
 - The demo card key and the demo account values live only in `application-dev.yml`, `application-test.yml` and
   `db/seed/demo-accounts.yml`. Each is labeled demo, and these files are on the Gitleaks allowlist (`.gitleaks.toml`).
 - The prod context-load test supplies `PETSTORE_CARD_KEY` and `PETSTORE_DB_URL` (an H2 in-memory URL) as test

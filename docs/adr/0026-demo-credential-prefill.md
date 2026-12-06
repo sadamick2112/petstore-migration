@@ -27,3 +27,13 @@ HTML in production.
 ## Consequences
 - Contract tests: **parity** (the test profile has the flag on).
 - An NFR and a unit test cover "flag off by default and in prod".
+
+## Addendum (2026-12-06): demo card number on the create-customer form (T-CUSTOMER)
+The legacy pre-filled card number, `0100-001-0001` (`create_customer.jsp:134`), has 11 digits, so it fails the 12 to 19
+digit rule of ADR-0016: a demo user who pressed Submit unchanged got a card-number error. Options offered: change the
+demo value to 12 digits, relax the rule, or leave it. **Owner chose the 12-digit demo value** and unlocked the contract
+test. The value is now `0100-0010-0001` in `application-dev.yml` and `application-test.yml`
+(`petstore.demo.account.card-number`). It is the only pre-filled value that differs from legacy; the other fields keep
+the legacy values. FR-31 stays a parity row, because every other part of it is parity: this one demo value is recorded
+here instead of splitting the row.
+
