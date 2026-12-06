@@ -58,7 +58,8 @@ class SignUpAndLocaleJourneyContractTest extends JourneyContract {
     inBrowser(page -> {
       page.navigate(base + "/main.screen");
       page.locator("a[href*='changelocale.do?locale=ja_JP']").first().click();
-      assertThat(text(page)).contains(LegacyText.get("ja_JP", "main.title"));
+      // main.title is the page <title> in legacy (screendefinitions_ja_JP.xml:46), not body text.
+      assertThat(page.title()).contains(LegacyText.get("ja_JP", "main.title"));
 
       page.locator("a[href*='category.screen?category_id=FISH']").first().click();
       page.locator("a[href*='changelocale.do?locale=zh_CN']").first().click();
