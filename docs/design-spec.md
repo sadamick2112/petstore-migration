@@ -442,7 +442,7 @@ requested path.
   - `petstore.legacy-images-dir`, default
     `${PETSTORE_LEGACY_IMAGES_DIR:../legacy/petstore1.3.1_02/src/apps/petstore/src/docroot/images}`, relative to
     the working directory (`app/`).
-  - `shared.internal.LegacyImagesConfig` (`@Profile("legacy-images & !prod")`) serves `/images/**` from that
+  - `shared.internal.LegacyImagesConfig` (`@Profile("legacy-images & dev & !prod")`: only together with `dev`) serves `/images/**` from that
     folder first, then from `classpath:/static/images/`.
   - Startup fails if the folder does not exist, and a WARN line names the folder.
 - The dev/test demo card key is added by T-CUSTOMER, together with the converter that reads it and the decision on
@@ -511,7 +511,7 @@ requested path.
   `usePhrasedTestCaseMethodName=true`, so the XML test name is the display name (ADR-0022 addendum).
 - **Report outcomes:** an FR whose slices are all pending is "Pending". An FR with some slices pending is judged
   on the tests that ran, with a "pending: …" note. A test whose ADR prefix does not fit its row makes the row
-  "Fail (ADR prefix)". The script's own tests: `python3 -m unittest discover -s scripts -v` (fixtures in
+  "Fail (ADR prefix)". The scripts' own tests: `.venv/bin/python3 -m unittest discover -s scripts -v`, using the Pillow venv from the README (fixtures in
   `scripts/testdata/`).
 
 ### FR → slice map (latest slice needed; T-CT tasks follow it)

@@ -301,10 +301,10 @@ how each one is used in this project, and which modern technology replaces which
 | Claude Opus / Sonnet | Opus for discovery, design, and reviews; Sonnet for implementation |
 | `.claude/settings.json` | Enforced deny rules (legacy read-only, no pushes, no secret files) and the test-lock hook |
 | `.claude/hooks/guard-tests.sh` | Blocks edits to approved contract tests unless the human unlocks them |
-| `.claude/agents/reviewer.md` | Read-only Opus reviewer with a fixed migration checklist |
+| `.claude/agents/reviewer.md` | Read-only reviewer subagent (Sonnet) with a fixed migration checklist |
 | `scripts/equivalence_matrix.py` | Builds the functional-equivalence table from real JUnit results: parity vs deviation counts, ADR-prefix check, pending slices. Tested with Python's standard `unittest` (`python3 -m unittest discover -s scripts -v`; fixtures in `scripts/testdata/`) |
-| `scripts/extract_bundles.py` + `scripts/bundles/map.txt` | Generates the message bundles, the FR-19 legacy text tables and the empty-key allow-list from the legacy JSPs and screen definitions (T-BUNDLES, ADR-0003 addendum) |
-| `scripts/make_placeholder_images.py` (Python + Pillow) | Writes interim placeholder GIFs (flat tile, category color, subject text, labeled) at the 42 image paths until the owner's AI images replace them. Pillow is a script-only tool installed by the owner, not an app dependency. _Decided, ADR-0025 addendum (interim placeholders)._ |
+| `scripts/extract_bundles.py` + `scripts/bundles/map.txt` | Generates the message bundles, the FR-19 legacy text tables and the empty-key allow-list from the legacy JSPs and screen definitions (T-BUNDLES, ADR-0003 addendum). `--check` compares without writing; it refuses to change the locked contract tables while the tests are locked |
+| `scripts/make_placeholder_images.py` (Python + Pillow) | Writes the app's final placeholder images (42 GIFs plus the `fish1.jpg` JPEG): flat tile, category color, subject text, a "Generated placeholder" label. Pillow is a script-only tool in a local venv (README), not an app dependency. _Decided, ADR-0025 addendum "placeholders are final"._ |
 | `scripts/check_image_prompts.py` | Checks that `docs/image-prompts.md` lists exactly the 42 legacy image paths with their GIF header sizes, and keeps the additions (`images/fish1.jpg`) apart; `--with-additions` checks the app's images folder (T-IMG-PROMPTS, ADR-0025); tested with `unittest` |
 | `scripts/repeat-verify.sh` | Proves determinism: repeated runs in random order must match |
 | `docs/legacy-manifest.sha256` + `scripts/check-legacy.sh` | Proves `legacy/` is unchanged (legacy code is local only, not in Git, because of its license) |

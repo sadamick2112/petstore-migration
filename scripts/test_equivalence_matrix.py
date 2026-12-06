@@ -1,4 +1,4 @@
-"""Tests for equivalence_matrix.py (T-TOOLING). Run: python3 -m unittest discover -s scripts -v
+"""Tests for equivalence_matrix.py (T-TOOLING). Run: .venv/bin/python3 -m unittest discover -s scripts -v (the image tests need Pillow; README)
 
 Each case in scripts/testdata/<case>/ is a mini repository root: docs/requirements.md, docs/design-spec.md (the
 FR -> slice map), app/pom.xml (contract.pending) and app/target/surefire-reports/*.xml.

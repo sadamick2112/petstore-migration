@@ -74,7 +74,7 @@ How it behaves:
 - **Missing images:** any image the folder does not have falls back to its placeholder. For example,
   `images/fish1.jpg`, which the legacy release never shipped.
 - **Missing folder:** if the folder does not exist, the app stops at startup with a message naming the path.
-- **Never in prod:** the profile is ignored when `prod` is active.
+- **Only with `dev`:** the profile does nothing unless `dev` is also active, and never with `prod`.
 - **Private use only:** it is for your own machine. For anything shown to others, use the placeholders (the
   default).
 
@@ -122,13 +122,13 @@ Python 3 tools under `scripts/`.
   python3 -m venv .venv && .venv/bin/pip install pillow
   .venv/bin/python3 -m unittest discover -s scripts -v        # the scripts' own tests
   ```
-- **The other scripts** run with the system `python3`.
+- **The other scripts** run with the system `python3`. Run the scripts' tests with the venv command above.
 
 | Script | What it does |
 |---|---|
 | `scripts/check-legacy.sh` | Checks that `legacy/` matches its committed checksum baseline. |
 | `scripts/equivalence_matrix.py` | Builds `docs/equivalence-matrix.md` from the JUnit reports (after `./mvnw verify`). |
-| `scripts/extract_bundles.py` | Regenerates the message bundles and the legacy text tables from `legacy/`. |
+| `scripts/extract_bundles.py` | Regenerates the message bundles and the legacy text tables from `legacy/` (`--check` compares without writing; the locked contract tables are never changed while the tests are locked). |
 | `scripts/check_image_prompts.py` | Checks the image list against the legacy image names and sizes (`--images … --with-additions` for the app folder). |
 | `scripts/make_placeholder_images.py` | Regenerates the placeholder images (needs Pillow; never overwrites a real image). |
 | `scripts/repeat-verify.sh` | Runs the build several times to prove the test results are deterministic. |

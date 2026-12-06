@@ -13,7 +13,7 @@ overwritten.
 Requires Pillow (script-only tool; not an app dependency).
 Usage: python3 scripts/make_placeholder_images.py [--doc docs/image-prompts.md]
                                                  [--out app/src/main/resources/static/images]
-Tests: python3 -m unittest discover -s scripts -v
+Tests: .venv/bin/python3 -m unittest discover -s scripts -v (the image tests need Pillow; README)
 """
 import argparse
 import os

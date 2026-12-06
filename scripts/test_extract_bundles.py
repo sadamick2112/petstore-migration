@@ -1,4 +1,4 @@
-"""Tests for the write guard of extract_bundles.py (review finding S1). Run: python3 -m unittest discover -s scripts
+"""Tests for the write guard of extract_bundles.py (review finding S1). Run: .venv/bin/python3 -m unittest discover -s scripts -v (README)
 
 The generated contract text tables (app/src/test/resources/contract/text/) are locked test fixtures once the contract
 suite is approved. The script must never rewrite them silently: --check writes nothing, and a write that would change

@@ -34,7 +34,7 @@ Usage
   python3 scripts/equivalence_matrix.py [--root .] [--out docs/equivalence-matrix.md] [--generated-at TEXT]
   The "Generated" timestamp is --generated-at, else SOURCE_DATE_EPOCH (UTC), else the current time.
   Exit code 1 if any Contract FR that is not Pending lacks a passing result, or a contract test names an unknown FR.
-  Tests: python3 -m unittest discover -s scripts -v
+  Tests: .venv/bin/python3 -m unittest discover -s scripts -v (the image tests need Pillow; README)
 """
 import argparse
 import glob
