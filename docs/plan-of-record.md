@@ -1246,3 +1246,20 @@ approved or locked.
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 94 tests, 0 failures (83 before).
 - `./mvnw clean verify -Pe2e`: BUILD SUCCESS, Surefire 94 tests, Failsafe 0 run.
 - `equivalence_matrix.py`: Pending 75, no gaps.
+
+## 2026-12-05 — Contract-suite re-review fixes
+
+The reviewer re-checked df7b00d: B1–B4, S1–S5, S7 and N2 resolved; one blocker in the N4 fix.
+- Blocker: `AccountFixesContractTest` FR-48 used `"\bCA\b"` (a backspace in a Java string, not a word boundary),
+  so it could never pass; now `"\\bCA\\b"`. With `-Dcontract.pending=none` the test fails for the expected reason
+  (404, no app yet).
+- FR-22 now also asserts a positive sign-on marker: `banner.sign_out` in the user's own locale
+  (`Populate-UTF8.xml:110,139,168,197`).
+- `Pages.utf8Html` and the shared FR-20 test require exactly `text/html` (`equalsTypeAndSubtype`), with a new
+  `PageUtf8Tests` case for `text/*`.
+- The tautological `document(...).orderId()` checks now assert the document's `UserId`; `OrderApiContractTest` uses
+  `handedOff()`; the shared FR-20 Javadoc names the per-slice classes.
+- Open for the owner: FR-20 per slice leaves out `signoff`, `duplicate_account` and `mylist` (reviewer finding 2);
+  `BaseMessages` reads production `messages.properties`, so a later text change moves the expected value
+  (reviewer question 1); the reset's fail-fast message could name the publications (finding 8, optional).
+- `./mvnw clean verify` and `clean verify -Pe2e`: BUILD SUCCESS, Surefire 94 tests, 0 failures; Failsafe 0 run.

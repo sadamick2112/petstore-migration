@@ -312,7 +312,7 @@ class AccountFixesContractTest extends CustomerContract {
 
     String text = Pages.text(page(get("/customer.screen").session(session), status().isOk()));
     assertThat(text).contains("Meow Card", "Palo Alto");
-    assertThat(Pattern.compile("\bCA\b").matcher(text).find()).as("stored state CA").isTrue();
+    assertThat(Pattern.compile("\\bCA\\b").matcher(text).find()).as("stored state CA").isTrue();
     assertThat(Pattern.compile("04\\s*/\\s*04").matcher(text).find()).isTrue();
   }
 

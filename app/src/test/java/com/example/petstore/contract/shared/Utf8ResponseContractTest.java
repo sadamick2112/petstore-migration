@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * pages, but the {@code TemplateServlet.java:249} error path used {@code 8859_1} (AUD-66).
  * Deviation (ADR-0018: "UTF-8 is forced on both request and response, including error pages"). The
  * {@code shared} slice serves only the error page as HTML, so this checks the 404 page in every
- * locale; the slices' own screens are checked by their FR-19 tests.
+ * locale; the slices' own screens are checked by their FR-20 classes (*Utf8ContractTest;
+ * design-spec §13 map, contract review Q4).
  */
 @Tag("shared")
 @Tag("deviation")
@@ -56,7 +57,7 @@ class Utf8ResponseContractTest extends ContractTestBase {
             .getResponse();
 
     MediaType contentType = MediaType.parseMediaType(response.getHeader(HttpHeaders.CONTENT_TYPE));
-    assertThat(contentType.isCompatibleWith(MediaType.TEXT_HTML)).isTrue();
+    assertThat(contentType.equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(contentType.getCharset()).isEqualTo(StandardCharsets.UTF_8);
     // The bytes themselves are UTF-8: decoding them as UTF-8 yields the locale's legacy text.
     assertThat(new String(response.getContentAsByteArray(), StandardCharsets.UTF_8))

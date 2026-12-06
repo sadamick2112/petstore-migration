@@ -79,7 +79,7 @@ class OrderApiContractTest extends OrderContract {
   @DisplayName("[FR-75][ADR-0004] an anonymous order call is a JSON 401")
   void anonymousIs401() throws Exception {
     MockHttpSession session = new MockHttpSession();
-    int before = outbox.all().size();
+    int before = handedOff();
 
     DocumentContext error = json(postOrder(session, ORDER, true), status().isUnauthorized());
 
@@ -101,7 +101,13 @@ class OrderApiContractTest extends OrderContract {
     String orderId = created.read("$.orderId");
     assertThat(orderId).startsWith("1001");
     assertThat(created.read("$.email", String.class)).isEqualTo("aaa@bbb.ccc");
-    assertThat(OutboxAwait.document(outbox, orderId).orderId()).isEqualTo(orderId);
+    // The handed-off order is this user's (UserId = the signed-on user,
+    // PurchaseOrder.java:256-276).
+    assertThat(
+            text(
+                validPurchaseOrder(OutboxAwait.document(outbox, orderId).xml()),
+                "/PurchaseOrder/UserId"))
+        .isEqualTo("j2ee");
   }
 
   @Test
@@ -123,7 +129,7 @@ class OrderApiContractTest extends OrderContract {
     add(session, "EST-1", 1);
     String invalid =
         "{\"billTo\": " + CONTACT.formatted("") + ", \"shipTo\": " + CONTACT.formatted("ABC") + "}";
-    int before = outbox.all().size();
+    int before = handedOff();
 
     DocumentContext error = json(postOrder(session, invalid, true), status().isBadRequest());
 
@@ -138,7 +144,7 @@ class OrderApiContractTest extends OrderContract {
     MockHttpSession session = sessionIn("en_US");
     signOn(session, "j2ee");
     add(session, "EST-1", 1);
-    int before = outbox.all().size();
+    int before = handedOff();
 
     json(postOrder(session, ORDER, false), status().isForbidden());
 

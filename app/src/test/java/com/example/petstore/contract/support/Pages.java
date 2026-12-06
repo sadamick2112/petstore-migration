@@ -63,7 +63,7 @@ public final class Pages {
       throw new AssertionError("No Content-Type header");
     }
     MediaType type = MediaType.parseMediaType(contentType);
-    if (!type.isCompatibleWith(MediaType.TEXT_HTML)
+    if (!type.equalsTypeAndSubtype(MediaType.TEXT_HTML)
         || !StandardCharsets.UTF_8.equals(type.getCharset())) {
       throw new AssertionError("Not UTF-8 HTML: Content-Type " + contentType);
     }

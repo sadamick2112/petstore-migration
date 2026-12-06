@@ -66,8 +66,14 @@ class SignonContractTest extends SignonContract {
 
   @ParameterizedTest(name = "{0}")
   @DisplayName("[FR-22] each demo user signs on with the demo password")
-  @CsvSource({"j2ee", "j2ee-ja", "shopper", "j2ee-zh"})
-  void demoUsersSignOn(String user) throws Exception {
+  @CsvSource({
+    // Preferred languages: Populate-UTF8.xml:139 j2ee, :168 j2ee-ja, :110 shopper, :197 j2ee-zh.
+    "j2ee, en_US",
+    "j2ee-ja, ja_JP",
+    "shopper, en_US",
+    "j2ee-zh, zh_CN"
+  })
+  void demoUsersSignOn(String user, String locale) throws Exception {
     MockHttpSession session = sessionIn("en_US");
 
     MvcResult result = signOn(session, user, DEMO_PASSWORD, false);
@@ -80,7 +86,8 @@ class SignonContractTest extends SignonContract {
             .andExpect(status().isOk())
             .andExpect(forwardedUrl(null))
             .andReturn();
-    assertThat(Pages.links(Pages.body(welcome), "signon_welcome.screen")).isEmpty();
+    // Signed on: the banner shows Sign out in the user's own locale (banner.jsp:66; ja/zh :67).
+    assertThat(Pages.text(Pages.body(welcome))).contains(LegacyText.get(locale, "banner.sign_out"));
   }
 
   @Test

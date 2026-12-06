@@ -33,6 +33,8 @@ class PageUtf8Tests {
             () -> Pages.utf8Html(response("text/html;charset=ISO-8859-1", "x", "ISO-8859-1")))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("ISO-8859-1");
+    assertThatThrownBy(() -> Pages.utf8Html(response("text/*;charset=UTF-8", "x", "UTF-8")))
+        .isInstanceOf(AssertionError.class);
     assertThatThrownBy(() -> Pages.utf8Html(response("text/html", "x", "UTF-8")))
         .isInstanceOf(AssertionError.class);
     assertThatThrownBy(

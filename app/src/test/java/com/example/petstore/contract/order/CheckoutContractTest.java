@@ -112,8 +112,8 @@ class CheckoutContractTest extends OrderContract {
         .contains(LegacyText.get("en_US", "order_complete.heading"))
         .contains(LegacyText.get("en_US", "order_complete.order_id_before"))
         .contains("aaa@bbb.ccc");
-    // The order shown is the one handed off.
-    assertThat(OutboxAwait.document(outbox, orderIdIn(html)).orderId()).isEqualTo(orderIdIn(html));
+    // The order shown is the one handed off, for the signed-on user (PurchaseOrder.java:256-276).
+    assertThat(text(orderDocument(html), "/PurchaseOrder/UserId")).isEqualTo("j2ee");
     assertThat(Pages.text(page(get("/cart.screen").session(session), status().isOk())))
         .contains(LegacyText.get("en_US", "cart.empty"));
   }
