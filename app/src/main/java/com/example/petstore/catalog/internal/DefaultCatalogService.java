@@ -15,10 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The one catalog query API for screens, cart and REST (ADR-0019). Every call is one read-only
  * transaction; nothing is cached, and no transaction spans page rendering (NFR-09, NFR-21). Pages
- * are read with {@code count + 1} rows to find out whether another page follows.
+ * are read with {@code count + 1} rows to find out whether another page follows. A {@link
+ * NotFoundException} is an answer, not a failure: it does not mark a calling transaction
+ * rollback-only, because the cart handles it inside the checkout transaction (FR-56, T-ORDER).
  */
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, noRollbackFor = NotFoundException.class)
 class DefaultCatalogService implements CatalogService {
 
   private final CatalogRepository repository;
