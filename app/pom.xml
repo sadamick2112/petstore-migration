@@ -32,7 +32,7 @@
       Contract slices not yet implemented (ADR-0022 addendum, design-spec §13). Their tagged contract tests are
       excluded from Surefire and Failsafe. This list only shrinks: each slice task removes its own tag.
     -->
-    <contract.pending>cart,signon,customer,order</contract.pending>
+    <contract.pending>signon,customer,order</contract.pending>
 
     <!-- JaCoCo gate (80% line / 70% branch, ADR-0022). Enforcement is on since T-SHARED. -->
     <jacoco.haltOnFailure>true</jacoco.haltOnFailure>

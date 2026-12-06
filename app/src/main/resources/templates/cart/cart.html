@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{cart.title}">Cart</title>
+ </head>
+ <body>
+  <section>
+   <p th:if="${cart.lines.isEmpty()}" class="petstore_title" th:text="#{cart.empty}">Your Shopping Cart is Empty.</p>
+   <th:block th:unless="${cart.lines.isEmpty()}">
+    <p class="petstore_title" th:text="#{cart.heading}">Shopping Cart</p>
+    <p th:if="${quantityTooLarge}" class="petstore" th:text="#{cart.quantity.max}">The quantity can be at most 999.</p>
+    <!-- Cart actions are POSTs (ADR-0011); the Remove buttons belong to the forms below the table. -->
+    <form th:action="@{/cart.do}" method="post">
+     <input type="hidden" name="action" value="update">
+     <table border="0" width="100%" cellpadding="1" cellspacing="0">
+      <tr>
+       <td bgcolor="#808080">
+        <table width="100%" cellspacing="0" cellpadding="2" border="0" bgcolor="#FFFFFF">
+         <tr th:each="line : ${cart.lines}">
+          <td width="50%" class="petstore_listing">
+           <a th:href="@{/item.screen(item_id=${line.itemId})}">
+            <span th:text="${line.attribute}">attribute</span>
+            <span th:text="${line.name}">name</span>
+           </a>
+          </td>
+          <td class="petstore_listing">
+           <button type="submit" class="linkbutton petstore_listing"
+                   th:attr="form='remove_' + ${line.itemId}" th:text="#{cart.remove}">Remove</button>
+          </td>
+          <td class="petstore_listing" align="right">
+           <input type="text" maxlength="10" size="3"
+                  th:name="${'itemQuantity_' + line.itemId}" th:value="${line.quantity}">
+          </td>
+          <td class="petstore_listing" align="right">
+           <th:block th:if="${line.purchasable}">
+            @ <th:block th:replace="~{catalog/fragments :: price(${line.unitPrice})}"></th:block>
+           </th:block>
+          </td>
+         </tr>
+         <tr>
+          <td class="petstore_listing" colspan="2">
+           <input type="submit" th:value="#{cart.update_button}" value="Update Cart">
+          </td>
+          <td class="petstore_listing" align="right"><b th:text="#{cart.total}">Total:</b></td>
+          <td bgcolor="#CCCCFF" class="petstore_listing" align="right">
+           <th:block th:replace="~{catalog/fragments :: price(${cart.total})}"></th:block>
+          </td>
+         </tr>
+        </table>
+       </td>
+      </tr>
+      <tr>
+       <td align="right">
+        <p class="petstore">
+         <a th:href="@{/enter_order_information.screen}" th:text="#{cart.checkout}">Check Out</a>
+        </p>
+       </td>
+      </tr>
+     </table>
+    </form>
+    <form th:each="line : ${cart.lines}" th:id="${'remove_' + line.itemId}" th:action="@{/cart.do}" method="post">
+     <input type="hidden" name="action" value="remove">
+     <input type="hidden" name="itemId" th:value="${line.itemId}">
+    </form>
+   </th:block>
+  </section>
+ </body>
+</html>

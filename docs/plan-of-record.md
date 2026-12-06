@@ -1414,3 +1414,58 @@ from `app/`; checked with curl on port 18080)
 - Still dead until their slice: Add to Cart, Cart and `cart.do` (T-CART, so the button posts to a 404 page);
   Sign in, `signon_welcome.screen`, `signoff.do` (T-SIGNON); Account and `customer.do` (T-CUSTOMER);
   `enter_order_information.screen`, `order.do` (T-ORDER). The banner links to all of them.
+
+---
+
+## 2026-12-05 — T-CART: session cart
+
+**What changed**
+- `cart` module: public `CartService`, `CartView`, `CartLine`; internal `Cart` (serializable `LinkedHashMap`, one per
+  HTTP session through a `@SessionScope` proxy), `DefaultCartService`, `CartTotals` (the only total calculation),
+  `Quantity`/`QuantityUpdate` (parsing and the 999 cap), `CartController` (`cart.screen`, `cart.do`), `CartApiController`
+  (`/api/v1/cart`, `/items`, `/items/{itemId}`) and `templates/cart/cart.html`.
+- Cart actions are POST only. A GET on `cart.do` with an `action` throws `HttpRequestMethodNotSupportedException`, so it
+  answers 405 (design-spec §2 note). The Remove buttons are POST forms placed outside the update form.
+- Lines are priced at list price from `catalog` at view time. A line with no row in the locale falls back to the en_US
+  text, with no price, `purchasable=false`, and is left out of the total (ADR-0020 addendum). A failing lookup is not
+  caught, so it reaches the 500 page (FR-74).
+- Tag `cart` removed from `contract.pending` in `app/pom.xml` (now `signon,customer,order`).
+- Decisions within the written rules (no new ADR):
+  - On `update`, a quantity above 999 leaves that line unchanged and shows `cart.quantity.max` (200 re-render). Other
+    valid lines in the same request are applied.
+  - `update` or `PATCH` for an item that is not in the cart is ignored, so it cannot bypass the unknown-item 404 rule.
+  - Two new base-bundle keys, `cart.quantity.required` and `cart.itemId.required`, for API request validation (OOS-12).
+
+**Files touched**
+- Added: `app/src/main/java/com/example/petstore/cart/{CartService,CartView,CartLine}.java`;
+  `cart/internal/{Cart,CartApiController,CartBody,CartController,CartTotals,DefaultCartService,Quantity,QuantityUpdate,SessionCartConfig}.java`;
+  `templates/cart/cart.html`; unit tests `cart/internal/{CartTests,CartTotalsTests,DefaultCartServiceTests,QuantityTests,QuantityUpdateTests}`;
+  `testsupport/CartSliceStubs.java`.
+- Modified: `app/pom.xml` (`contract.pending`), `messages.properties` (2 keys), `docs/tasks.md`, this file.
+- **Earlier unit test touched (with owner approval, test-only, no assertion changed):** `SecurityConfigTests` now also
+  imports `CartSliceStubs`. `@WebMvcTest` slices scan every controller, so they need a `CartService`. Later slice tests
+  may need the same import.
+- Nothing under `contract/` changed. `legacy/` unchanged.
+
+**Test evidence**
+- Before implementing (`cart` tag removed): the cart contract classes failed on 404 (routes missing), for example
+  `CartContractTest` 12 of 12, `CartApiContractTest` 6 of 6, `CartRulesContractTest` 7 of 7.
+- After: all 41 cart contract tests pass. 32 new unit tests, written before the production code (they did not compile
+  until the types existed; not run red separately), all pass.
+- The first full `verify` had 5 errors in `SecurityConfigTests` (missing `CartService` bean in the web slice); fixed as
+  above.
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS, 469 tests, 0 failures, 0 errors, 0 skipped. JaCoCo
+  (`target/site/jacoco/jacoco.csv`): line 554/578 = 95.8%, branch 155/178 = 87.1%.
+- `./mvnw verify -Pe2e` not run (no e2e journey is in this slice).
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from
+`app/`, then http://localhost:8080/petstore/). Checked by curl on port 18080: add EST-1 (302), GET `cart.do?action=purchase`
+(405), add `NOPE` (404), `cart.screen` shows quantity field `itemQuantity_EST-1` and 16.50 twice (line and total), API
+PATCH quantity 1000 gives 400 with `fields.quantity=cart.quantity.max`. The rest is covered by the contract tests.
+- Works: Add to Cart on the item, product and search pages posts to `cart.do` and lands on `cart.screen`. The banner Cart
+  link shows the cart. There you can change quantities and press Update Cart (0, negative or text removes the line; above
+  999 shows a message), press Remove, and switch the locale to see lines re-priced (EST-15 stays in en_US text with no
+  price after switching to ja_JP). `/petstore/api/v1/cart` and its item endpoints share the session cart (send
+  `X-CSRF-TOKEN` on writes).
+- Still dead until their slice: Check Out (`enter_order_information.screen`, T-ORDER); Sign in, `signoff.do` (T-SIGNON);
+  Account and `customer.do` (T-CUSTOMER).

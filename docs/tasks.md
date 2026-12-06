@@ -210,7 +210,7 @@ All T-CT tasks follow these rules:
   - **Demo:** browse and search work. Cart, sign-in, account and checkout links are dead.
   - **Depends on:** T-SHARED, T-BUNDLES
 
-- [ ] **T-CART — Session cart**
+- [x] **T-CART — Session cart**
   - **Goal:** anonymous shopping.
   - **Inputs:** design-spec §2, §3, §7, §8; `cart.md`; ADR-0011, 0017, 0020.
   - **Acceptance:**
