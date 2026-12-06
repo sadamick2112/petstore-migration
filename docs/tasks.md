@@ -158,7 +158,7 @@ All T-CT tasks follow these rules:
   - **Tests:** the tag meta-test passes.
   - **Depends on:** T-TOOLING, T-BUNDLES
 - [x] **T-CT-SHARED** — slice `shared` in the map. **Depends on:** T-CT-BASE
-- [ ] **T-CT-CATALOG** — slice `catalog` in the map. **Depends on:** T-CT-BASE
+- [x] **T-CT-CATALOG** — slice `catalog` in the map. **Depends on:** T-CT-BASE
 - [ ] **T-CT-CART** — slice `cart` in the map. **Depends on:** T-CT-BASE
 - [ ] **T-CT-SIGNON** — slice `signon` in the map. **Depends on:** T-CT-BASE
 - [ ] **T-CT-CUSTOMER** — slice `customer` in the map. **Depends on:** T-CT-BASE

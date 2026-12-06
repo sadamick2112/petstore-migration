@@ -500,6 +500,11 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
     (hidden `_csrf` input; `X-CSRF-TOKEN`), `OutboxAwait` (Awaitility; `documents`, `staysEmpty`). HTML is read
     with the JDK only. The fixed `NonceSource` returns bytes `0, 1, 2, …`. Their unit tests live in
     `com.example.petstore.testsupport`, because any test under `contract` must carry contract tags.
+  - Addendum (owner decision 2026-12-05, T-CT-CATALOG): shared page helpers also live in `contract/support/`:
+    `LegacyText` (rows of `contract/text/<locale>.tsv` by key or screen prefix) and `Pages` (`text` with references
+    decoded and whitespace collapsed, `<a href>` links with decoded parameters, `<form>` method/action/fields,
+    `body` as UTF-8). Unit tests: `testsupport/PageHelpersTests`. A slice may add a package-private abstract base
+    (e.g. `contract/catalog/CatalogContract`) for browser-like steps; the tag meta-test skips abstract classes.
   - DTD fixtures: `contract/dtd/{PurchaseOrder,ContactInfo,Address,CreditCard,LineItem}.dtd`, byte copies of
     `legacy/petstore1.3.1_02/src/components/<component>/src/com/sun/j2ee/blueprints/<component>/rsrc/schemas/`.
 

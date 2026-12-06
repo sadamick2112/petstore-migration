@@ -1017,3 +1017,40 @@ tags (meta-test). No T-TOOLING test was edited; the factory-rule tests are a new
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 75 tests, 0 failures. The meta-test checked
   the new classes, and no contract test ran.
 - `equivalence_matrix.py` (output to a scratch file): Pending 75, no gaps; FR-16, 20, 71 and 73 are Pending.
+
+## 2026-12-05 — T-CT-CATALOG: contract tests for slice `catalog`
+
+**Owner decision:** the page helpers shared by all slices go in `contract/support/` (a T-CT-BASE addendum):
+`LegacyText` and `Pages`, with `testsupport/PageHelpersTests` (6 tests). Recorded in design-spec §13. The
+tests were written before the helpers, but no red run was recorded: the first run was green.
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/catalog/`, all tagged `catalog`, black-box
+through MockMvc. The only production import is the contract-surface `CatalogService` (the FR-72 failure seam,
+type-level `@MockitoSpyBean`, injected through the constructor).
+- `CatalogContract` (abstract): `sessionIn(locale)` via `changelocale.do`, `page(...)`, item and product link
+  IDs, and prices compared by value.
+- parity: `BrowseContractTest` (FR-01–05, FR-12), `SearchContractTest` (FR-06), `LocaleContractTest` (FR-10, 14,
+  17), `CatalogTextContractTest` (FR-19 catalog screens × 3 locales, all table rows except `banner.sign_out`),
+  `EscapingContractTest` (FR-69).
+- deviation: `SearchRulesContractTest` (FR-07, 08, 09; ADR-0019), `NotInLocaleContractTest` (FR-11; ADR-0018),
+  `NoPopulateContractTest` (FR-70; ADR-0005), `GeneralErrorContractTest` (FR-72; ADR-0015),
+  `CatalogApiContractTest` (FR-75 catalog and search; ADR-0004).
+- Expected values come from `Populate-UTF8.xml` (line cited per value), the legacy JSPs, Page.java and
+  `CatalogDAOSQL.xml`. Search sets were derived by applying the legacy SEARCH_ITEMS SQL to the seed with a
+  throwaway script outside the repo, not with the app.
+
+**Not testable or left open**
+- FR-09 cap at 50: the longest seed list has 28 rows, so the cap cannot be observed. Only "count > 50 is
+  served" is tested.
+- FR-02 ordering in ja_JP/zh_CN: the legacy collation of `order by name` is not confirmed, so order is asserted
+  in en_US only; ja shows the names.
+- Product item order and search order: legacy has no ORDER BY, so they are compared as sets.
+- FR-05 attributes: legacy item.jsp shows `attr1` only, so only the first attribute is asserted.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,cart,signon,customer,order` on the command line (pom unchanged):
+  71 tests, 68 failures and 2 errors. The causes: 404 instead of 200/302 (no controllers), the context fails
+  to load for the seam spy (no `CatalogService` bean), and an empty JSON body. `/Populate` passed against an
+  empty app, so it now also requires the localized 404 page and fails.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures. The meta-test
+  checked the new classes.
