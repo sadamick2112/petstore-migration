@@ -14,7 +14,7 @@ class CartTotalsTests {
   private static final Currency JPY = Currency.getInstance("JPY");
 
   private static CartLine line(String id, int quantity, Money price) {
-    return new CartLine(id, "", "name", quantity, price, price != null);
+    return new CartLine(id, "P", "C", "", "name", quantity, price, price != null);
   }
 
   @Test

@@ -45,11 +45,26 @@ class DefaultCartService implements CartService {
     try {
       ItemView item = catalog.item(itemId, locale);
       return new CartLine(
-          itemId, attribute(item), item.productName(), quantity, item.listPrice(), true);
+          itemId,
+          item.productId(),
+          item.categoryId(),
+          attribute(item),
+          item.productName(),
+          quantity,
+          item.listPrice(),
+          true);
     } catch (NotFoundException missingInLocale) {
       // ADR-0020 addendum: keep the line, en_US text, no price.
       ItemView item = catalog.item(itemId, FALLBACK);
-      return new CartLine(itemId, attribute(item), item.productName(), quantity, null, false);
+      return new CartLine(
+          itemId,
+          item.productId(),
+          item.categoryId(),
+          attribute(item),
+          item.productName(),
+          quantity,
+          null,
+          false);
     }
   }
 
