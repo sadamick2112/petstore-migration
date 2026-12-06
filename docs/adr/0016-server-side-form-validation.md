@@ -58,3 +58,10 @@ state options: ja 東京都/大阪府/長野県 (`P/docroot/ja/enter_order_infor
   as in en legacy (`scripts/bundles/map.txt` `[fallback]`).
 - Card types, months and years are value = label, and are not bundle text.
 - The FR-19 text tables leave the dropped ja/zh options out.
+
+## Addendum (2026-12-05): how contract tests recognize a field error
+Raised by the contract-suite review (finding S3). FR-37, FR-46, FR-54 and FR-62 require a field error, but the
+messages are new keys (design-spec §8) with no legacy text. Options offered: (1) **assert the English base-bundle
+text in en_US (chosen, owner)**; (2) a markup convention; (3) re-render only. The tests read the text from
+`messages.properties` by key, the only source for these new strings, and cite the key. ja_JP and zh_CN fall back
+to the same base text (OOS-12), so only en_US is asserted.

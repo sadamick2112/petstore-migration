@@ -30,6 +30,22 @@ abstract class SignonContract extends ContractTestBase {
    */
   static final String DEMO_PASSWORD = "j2ee";
 
+  /** A test-only password for sign-up attempts; not a real credential. */
+  static final String TEST_PASSWORD = "pw-for-tests";
+
+  /**
+   * The demo user whose preferred language is the locale ({@code Populate-UTF8.xml:139} j2ee en_US,
+   * :168 j2ee-ja ja_JP, :197 j2ee-zh zh_CN). Sign-on sets the session locale from it (FR-18), so a
+   * test that signs on keeps its locale only with this user.
+   */
+  static String demoUser(String locale) {
+    return switch (locale) {
+      case "ja_JP" -> "j2ee-ja";
+      case "zh_CN" -> "j2ee-zh";
+      default -> "j2ee";
+    };
+  }
+
   SignonContract(MockMvc mvc) {
     super(mvc);
   }

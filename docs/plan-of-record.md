@@ -1203,3 +1203,46 @@ plus `OrderEvents` and `OrderIdAllocator` as failure seams.
   load. Journeys (`-Pe2e`, Failsafe): 3 errors for the same reason. The meta-test passed over the e2e classes.
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, 0 failures.
 - `./mvnw clean verify -Pe2e` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, Failsafe 0 run.
+
+## 2026-12-05 — Contract-suite review: owner decisions and fixes
+
+The reviewer subagent reviewed the contract suite (commits 2e7c3e5..f9b1edf) and requested changes: four
+blockers (B1–B4), seven should-fix findings (S1–S7) and four nits (N1–N4). The owner was interviewed and decided:
+- **Scope:** fix all blockers, S1, S2, S5, S7 and the nits, then re-run the reviewer.
+- **S3 field errors:** in en_US, assert the English base-bundle text (ADR-0016 addendum; design-spec §8).
+- **S4 FR-40:** the session ends signed on as the new user (ADR-0009 addendum).
+- **docs/tasks.md:** an uncommitted change that un-ticked T-CT-CART..ORDER was discarded; the tasks stay done.
+- **Q1:** keep 405 for `GET cart.do?action=…`; design-spec §2 note for T-CART.
+- **Q2:** the §3 cart flow calls `item(id, locale)` per line (matches the contract surface and the FR-74 seam).
+- **Q4:** FR-20 is checked per slice: the §13 map gains FR-20 [<slice> screens] for every slice.
+
+**Fixes**
+
+| Finding | Change |
+|---|---|
+| B1 | FR-33 signs on as `j2ee-ja` and asserts ja texts that exist (`signoff.thanks`, `signoff.come_again`); ja has no `signoff.heading` (`empty-keys.tsv`). |
+| B2 | `SignonContract.demoUser(locale)`; FR-22 checks "not forwarded to sign-on"; `SignonTextContractTest` signs on as each locale's demo user. |
+| B3 | Order tests read their own document by order ID (`OrderContract.orderDocument`, `OutboxAwait.document`) and compare "nothing handed off" with a baseline (`staysAt`); FR-63 checks exactly one new document. |
+| B4 | `CartApiContractTest` sends the page form's token in `X-CSRF-TOKEN`; `GET /api/v1/csrf` stays with signon. |
+| S1 | FR-63 asserts the `locale` attribute is specified, and a ja_JP order carries `locale="ja_JP"`. |
+| S2 | The reset waits for in-flight hand-offs (Modulith `EventPublicationRegistry`) before cleaning; the order-placing text tests wait for their own hand-off. |
+| S3 | FR-37, FR-46, FR-47, FR-54 and FR-62 assert the field error (base text by key). |
+| S4 | FR-40 asserts the session shows aud2user's own account and aud2user can sign on. |
+| S5 | The sign-up journey selects en_US explicitly. |
+| S7 | The signed-on `signon_welcome` text check includes the locale's `banner.sign_out`. |
+| N2 | Sign-up test passwords are labelled test values (`TEST_PASSWORD`, `pw-for-tests`). |
+| N4 | FR-48 resubmit asserts the stored state `CA` is kept. |
+| N1, N3 | Accepted as is (GET locale links are allowed by §2; the total is the last price, as `cart.jsp:94`). |
+| Q4 | New deviation classes `CatalogUtf8ContractTest`, `CartUtf8ContractTest`, `SignonUtf8ContractTest`, `AccountUtf8ContractTest`, `CheckoutUtf8ContractTest` (ja_JP and zh_CN). |
+
+Changing contract tests from earlier T-CT tasks was the owner's decision (fix scope above); the suite is not yet
+approved or locked.
+
+**Test evidence**
+- TDD red then green for the support changes: `FlywayResetWaitTests` (3), `OutboxAwaitByIdTests` (4),
+  `BaseMessagesTests` (2), `PageUtf8Tests` (2) failed to compile first, then passed.
+- All contract tests with `-Dcontract.pending=none` (diagnostic, pom unchanged): 328 tests, 270 failures, 58
+  errors, 0 passing against the unimplemented app.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 94 tests, 0 failures (83 before).
+- `./mvnw clean verify -Pe2e`: BUILD SUCCESS, Surefire 94 tests, Failsafe 0 run.
+- `equivalence_matrix.py`: Pending 75, no gaps.

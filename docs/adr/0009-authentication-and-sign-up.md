@@ -53,3 +53,11 @@ No saved URL:
   screen. **Deviation** (ADR-0009) for session rotation (not visible), atomic sign-up (no orphan user if the user
   abandons step 2), and the `main.screen` default.
 - The identity a session represents comes only from Spring Security, which also closes AUD-27 (ADR-0010).
+
+## Addendum (2026-12-05): FR-40 end state after a duplicate attempt
+Raised by the contract-suite review (finding S4). After the AUD-2 sequence (`createuser.do` with a new name,
+`createuser.do` with an existing name giving `duplicate_account.screen`, then `createcustomer.do`), the end state
+was not specified. Options offered: (1) **signed on as the new user (chosen, owner)**; (2) pending registration
+cleared, session anonymous; (3) either. Rule: a duplicate attempt does not replace or clear the pending
+registration of the first name, so `createcustomer.do` creates and signs on that new user. The session never
+becomes the existing user.

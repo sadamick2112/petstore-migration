@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
@@ -49,6 +51,23 @@ public final class Pages {
    */
   public static String text(String html) {
     return WHITESPACE.matcher(HtmlTags.decode(html)).replaceAll(" ");
+  }
+
+  /**
+   * Asserts the response is {@code text/html} with charset UTF-8 in its {@code Content-Type}, and
+   * returns the body decoded from its bytes as UTF-8 (FR-20).
+   */
+  public static String utf8Html(MockHttpServletResponse response) {
+    String contentType = response.getHeader("Content-Type");
+    if (contentType == null) {
+      throw new AssertionError("No Content-Type header");
+    }
+    MediaType type = MediaType.parseMediaType(contentType);
+    if (!type.isCompatibleWith(MediaType.TEXT_HTML)
+        || !StandardCharsets.UTF_8.equals(type.getCharset())) {
+      throw new AssertionError("Not UTF-8 HTML: Content-Type " + contentType);
+    }
+    return new String(response.getContentAsByteArray(), StandardCharsets.UTF_8);
   }
 
   /** The {@code <a href>} links whose path ends with {@code pathSuffix}, in document order. */

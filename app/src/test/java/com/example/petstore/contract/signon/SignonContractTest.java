@@ -74,8 +74,13 @@ class SignonContractTest extends SignonContract {
 
     assertThat(redirectPath(result)).isNotEqualTo("/petstore/signon_error.screen");
     // Signed on: the protected welcome page renders instead of forwarding to the sign-on form.
-    String html = page(get("/signon_welcome.screen").session(session), status().isOk());
-    assertThat(Pages.text(html)).contains(LegacyText.get("en_US", "signon_welcome.title"));
+    // (Not asserted by title: sign-on sets each user's own preferred locale, FR-18.)
+    MvcResult welcome =
+        mvc.perform(get("/signon_welcome.screen").session(session).accept(MediaType.TEXT_HTML))
+            .andExpect(status().isOk())
+            .andExpect(forwardedUrl(null))
+            .andReturn();
+    assertThat(Pages.links(Pages.body(welcome), "signon_welcome.screen")).isEmpty();
   }
 
   @Test
@@ -235,7 +240,7 @@ class SignonContractTest extends SignonContract {
                 .param("itemId", "EST-1")
                 .param(Csrf.PARAMETER, csrf(session)))
         .andExpect(status().isFound());
-    signOn(session, "j2ee", DEMO_PASSWORD, false);
+    signOn(session, demoUser("ja_JP"), DEMO_PASSWORD, false);
 
     MvcResult result =
         mvc.perform(
@@ -246,8 +251,11 @@ class SignonContractTest extends SignonContract {
             .andExpect(status().isOk())
             .andReturn();
 
-    // signoff.jsp:45 in ja (contract/text/ja_JP.tsv signoff.heading).
-    assertThat(Pages.text(Pages.body(result))).contains(LegacyText.get("ja_JP", "signoff.heading"));
+    // ja signoff.jsp has no heading (empty-keys.tsv); its thanks and come-again texts
+    // (contract/text/ja_JP.tsv signoff.thanks, signoff.come_again).
+    assertThat(Pages.text(Pages.body(result)))
+        .contains(LegacyText.get("ja_JP", "signoff.thanks"))
+        .contains(LegacyText.get("ja_JP", "signoff.come_again"));
     assertThat(session.isInvalid()).isTrue();
     MockHttpSession fresh = (MockHttpSession) result.getRequest().getSession(false);
     assertThat(fresh).isNotNull();
@@ -267,8 +275,8 @@ class SignonContractTest extends SignonContract {
             post("/createuser.do")
                 .session(session)
                 .param("j_username", "j2ee")
-                .param("j_password", "secret1")
-                .param("j_password_2", "secret1")
+                .param("j_password", TEST_PASSWORD)
+                .param("j_password_2", TEST_PASSWORD)
                 .param(Csrf.PARAMETER, csrf(session)),
             status().isOk());
 

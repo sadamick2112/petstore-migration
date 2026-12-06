@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.petstore.contract.support.ContractTestBase;
 import com.example.petstore.contract.support.Csrf;
+import com.example.petstore.contract.support.OutboxAwait;
 import com.example.petstore.contract.support.Pages;
 import com.example.petstore.order.PurchaseOrderOutbox;
 import java.io.ByteArrayInputStream;
@@ -152,6 +153,20 @@ abstract class OrderContract extends ContractTestBase {
       throw new AssertionError("No order ID in page");
     }
     return m.group();
+  }
+
+  /**
+   * The validated PurchaseOrder of the order shown on a page, read by its order ID. Methods of a
+   * class share the outbox and run in random order, so documents are never read by position
+   * (contract review B3).
+   */
+  Document orderDocument(String html) throws Exception {
+    return validPurchaseOrder(OutboxAwait.document(outbox, orderIdIn(html)).xml());
+  }
+
+  /** The number of documents handed off so far: the baseline for "nothing handed off". */
+  int handedOff() {
+    return outbox.all().size();
   }
 
   /** Parses and validates a PurchaseOrder document against the legacy DTDs. */

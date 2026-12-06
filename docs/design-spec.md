@@ -81,7 +81,9 @@ token (ADR-0011).
 | any other path | any | shared | localized 404 (FR-26, FR-73) | |
 
 - GET on a POST-only action returns 405 (FR-34). A GET to `cart.do` with an `action` parameter matches no GET
-  mapping and returns 405.
+  mapping and returns 405. Note for T-CART (owner decision 2026-12-05, contract review Q1): with a GET mapping
+  restricted by `params = "!action"`, Spring MVC may answer 400 for such a request. T-CART must produce 405
+  explicitly, for example with a GET mapping on `cart.do` with `params = "action"` that answers 405.
 - CSRF is checked before routing: a POST without a valid token gets 403 on any path, known or not. A POST with a
   token to an unknown or nested path gets the localized 404 (FR-26, FR-73).
 - Controllers map exact paths only, so nested paths never match a controller (FR-26).
@@ -164,7 +166,7 @@ sequenceDiagram
   C->>K: put(EST-1, 1)
   U->>C: GET cart.screen
   C->>K: lines in insertion order
-  C->>G: items(ids, locale)
+  C->>G: item(id, locale) for each line
   G-->>C: views (missing in locale -> en_US text, not purchasable)
   C-->>U: lines, Money total over purchasable lines
 ```
@@ -383,6 +385,9 @@ erDiagram
 - Option lists: state {California, New York, Texas}. Country: account form {USA (United States), Canada, Japan,
   China}; order billing the same; order shipping without China.
 - Message keys are `<form>.<field>.<rule>` (for example `contact.familyName.required`), English in the base bundle.
+  Contract tests assert a field error by its English base-bundle text in en_US (owner decision 2026-12-05, contract
+  review S3; ADR-0016 addendum). These texts are new in the migration, so `messages.properties` is their only
+  source; the tests cite the key.
   The keys in the base bundle (T-BUNDLES):
   - `signup.username.{required,size,chars}`, `signup.password.{required,size}`, `signup.password2.match`;
   - `contact.{familyName,givenName,street1,city,zip,phone}.required`, `contact.state.{required,invalid}`,
@@ -512,8 +517,15 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
   - Addendum (owner decision 2026-12-05, T-CT-CATALOG): shared page helpers also live in `contract/support/`:
     `LegacyText` (rows of `contract/text/<locale>.tsv` by key or screen prefix) and `Pages` (`text` with references
     decoded and whitespace collapsed, `<a href>` links with decoded parameters, `<form>` method/action/fields,
-    `body` as UTF-8, `options`/`selected` of a `<select>`). Unit tests: `testsupport/PageHelpersTests`,
-    `PageSelectTests`. A slice may add a package-private abstract base
+    `body` as UTF-8, `options`/`selected` of a `<select>`, `utf8Html` for FR-20). Unit tests:
+    `testsupport/PageHelpersTests`, `PageSelectTests`, `PageUtf8Tests`.
+  - Contract review addendum (2026-12-05): `BaseMessages` reads the English base bundle for the new field-error texts
+    only (ADR-0016 addendum); `OutboxAwait.document(outbox, orderId)` and `staysAt(outbox, count, period)`, because
+    methods of a class share the outbox and run in random order (each test reads its own order by ID and compares
+    "nothing handed off" with the count before the action); `FlywayResetExtension` waits (up to 10 s) until the
+    Modulith `EventPublicationRegistry` has no incomplete publication before it cleans, when the context has an
+    outbox, and fails if hand-offs stay incomplete. Unit tests: `BaseMessagesTests`, `OutboxAwaitByIdTests`,
+    `FlywayResetWaitTests`. A slice may add a package-private abstract base
     (e.g. `contract/catalog/CatalogContract`) for browser-like steps; the tag meta-test skips abstract classes.
   - DTD fixtures: `contract/dtd/{PurchaseOrder,ContactInfo,Address,CreditCard,LineItem}.dtd`, byte copies of
     `legacy/petstore1.3.1_02/src/components/<component>/src/com/sun/j2ee/blueprints/<component>/rsrc/schemas/`.
@@ -551,12 +563,12 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
 ### FR → slice map (latest slice needed; T-CT tasks follow it)
 | Slice | FRs (test parts in brackets when an FR is split across slices) |
 |---|---|
-| `shared` | FR-16, FR-20, FR-71, FR-73 |
-| `catalog` | FR-01–12, FR-14, FR-17, FR-19 [catalog screens], FR-69, FR-70, FR-72, FR-75 [catalog, search] |
-| `cart` | FR-15, FR-19 [cart screen], FR-34 [cart actions], FR-49–51, FR-53–56, FR-57 [cart total], FR-74, FR-75 [cart] |
-| `signon` | FR-19 [sign-on screens], FR-21–23, FR-24 [`signon_welcome.screen`], FR-26–30, FR-31 [sign-on form], FR-32, FR-33, FR-34 [`signoff.do`], FR-37, FR-38, FR-52, FR-75 [csrf] |
-| `customer` | FR-13, FR-18, FR-19 [account screens], FR-24 [`customer.screen`, `customer.do`], FR-25 [`update_customer.screen`], FR-31 [create-customer form], FR-35, FR-36, FR-39–48, FR-75 [account] |
-| `order` | FR-19 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-56 [empty checkout], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
+| `shared` | FR-16, FR-20 [error pages], FR-71, FR-73 |
+| `catalog` | FR-01–12, FR-14, FR-17, FR-19 [catalog screens], FR-20 [catalog screens], FR-69, FR-70, FR-72, FR-75 [catalog, search] |
+| `cart` | FR-15, FR-19 [cart screen], FR-20 [cart screen], FR-34 [cart actions], FR-49–51, FR-53–56, FR-57 [cart total], FR-74, FR-75 [cart] |
+| `signon` | FR-19 [sign-on screens], FR-20 [sign-on screens], FR-21–23, FR-24 [`signon_welcome.screen`], FR-26–30, FR-31 [sign-on form], FR-32, FR-33, FR-34 [`signoff.do`], FR-37, FR-38, FR-52, FR-75 [csrf] |
+| `customer` | FR-13, FR-18, FR-19 [account screens], FR-20 [account screens], FR-24 [`customer.screen`, `customer.do`], FR-25 [`update_customer.screen`], FR-31 [create-customer form], FR-35, FR-36, FR-39–48, FR-75 [account] |
+| `order` | FR-19 [checkout screens], FR-20 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-56 [empty checkout], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
 
 ### Contract surface (created by T-SCAFFOLD as signatures; method bodies throw `UnsupportedOperationException` until their slice)
 ```java

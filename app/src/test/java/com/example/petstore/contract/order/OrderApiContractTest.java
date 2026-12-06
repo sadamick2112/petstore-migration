@@ -79,13 +79,14 @@ class OrderApiContractTest extends OrderContract {
   @DisplayName("[FR-75][ADR-0004] an anonymous order call is a JSON 401")
   void anonymousIs401() throws Exception {
     MockHttpSession session = new MockHttpSession();
+    int before = outbox.all().size();
 
     DocumentContext error = json(postOrder(session, ORDER, true), status().isUnauthorized());
 
     assertThat(error.read("$.status", Integer.class)).isEqualTo(401);
     assertThat(error.read("$.correlationId", String.class))
         .isEqualTo(FixedTestBeans.CORRELATION_ID);
-    OutboxAwait.staysEmpty(outbox, Duration.ofMillis(300));
+    OutboxAwait.staysAt(outbox, before, Duration.ofMillis(300));
   }
 
   @Test
@@ -100,7 +101,7 @@ class OrderApiContractTest extends OrderContract {
     String orderId = created.read("$.orderId");
     assertThat(orderId).startsWith("1001");
     assertThat(created.read("$.email", String.class)).isEqualTo("aaa@bbb.ccc");
-    assertThat(OutboxAwait.documents(outbox, 1).get(0).orderId()).isEqualTo(orderId);
+    assertThat(OutboxAwait.document(outbox, orderId).orderId()).isEqualTo(orderId);
   }
 
   @Test
@@ -122,12 +123,13 @@ class OrderApiContractTest extends OrderContract {
     add(session, "EST-1", 1);
     String invalid =
         "{\"billTo\": " + CONTACT.formatted("") + ", \"shipTo\": " + CONTACT.formatted("ABC") + "}";
+    int before = outbox.all().size();
 
     DocumentContext error = json(postOrder(session, invalid, true), status().isBadRequest());
 
     Map<String, Object> fields = error.read("$.fields");
     assertThat(fields).isNotEmpty();
-    OutboxAwait.staysEmpty(outbox, Duration.ofMillis(300));
+    OutboxAwait.staysAt(outbox, before, Duration.ofMillis(300));
   }
 
   @Test
@@ -136,9 +138,10 @@ class OrderApiContractTest extends OrderContract {
     MockHttpSession session = sessionIn("en_US");
     signOn(session, "j2ee");
     add(session, "EST-1", 1);
+    int before = outbox.all().size();
 
     json(postOrder(session, ORDER, false), status().isForbidden());
 
-    OutboxAwait.staysEmpty(outbox, Duration.ofMillis(300));
+    OutboxAwait.staysAt(outbox, before, Duration.ofMillis(300));
   }
 }

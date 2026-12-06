@@ -3,6 +3,7 @@ package com.example.petstore.contract.cart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.petstore.contract.support.BaseMessages;
 import com.example.petstore.contract.support.LegacyText;
 import com.example.petstore.contract.support.Pages;
 import org.junit.jupiter.api.DisplayName;
@@ -49,7 +50,14 @@ class CartRulesContractTest extends CartContract {
     cartDo(session, "action", "update", "itemQuantity_EST-1", "7").andExpect(status().isFound());
 
     // design-spec §2: "cart with a field message" (re-rendered, not redirected).
-    cartDo(session, "action", "update", "itemQuantity_EST-1", "1000").andExpect(status().isOk());
+    String html =
+        Pages.body(
+            cartDo(session, "action", "update", "itemQuantity_EST-1", "1000")
+                .andExpect(status().isOk())
+                .andReturn());
+
+    // ADR-0016 addendum: the field message is the English base text (design-spec §8 key).
+    assertThat(Pages.text(html)).contains(BaseMessages.get("cart.quantity.max"));
 
     assertThat(cart(session).quantities()).containsEntry("EST-1", "7");
   }

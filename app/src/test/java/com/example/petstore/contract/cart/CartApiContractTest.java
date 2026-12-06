@@ -21,8 +21,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * FR-75 [cart]: the JSON cart API (design-spec §4: {@code /cart}, {@code /cart/items}, {@code
- * /cart/items/{itemId}}, {@code /csrf}) shares the session cart and the same rules, with money as
- * amount plus currency code and the CSRF token in {@code X-CSRF-TOKEN}.
+ * /cart/items/{itemId}}) shares the session cart and the same rules, with money as amount plus
+ * currency code and the CSRF token in {@code X-CSRF-TOKEN}.
  *
  * <p>Legacy had no API ({@code P/docroot/WEB-INF/web.xml:91-158}); deviation (ADR-0004). Rules and
  * prices as in the HTML tests: re-add resets to 1 ({@code ShoppingCartLocalEJB.java:111-113}),
@@ -37,11 +37,13 @@ class CartApiContractTest extends CartContract {
     super(mvc);
   }
 
-  /** design-spec §4 {@code GET /csrf}: {@code {headerName, token}}. */
+  /**
+   * The session's CSRF token, read from a page form ({@link CartContract#csrf}). Sent in {@code
+   * X-CSRF-TOKEN}: the token is per session, so the API accepts it (design-spec §9). {@code GET
+   * /api/v1/csrf} belongs to the signon slice (FR-75 [csrf]) and is not used here.
+   */
   private String apiToken(MockHttpSession session) throws Exception {
-    DocumentContext csrf = call(get("/api/v1/csrf").session(session), status().isOk());
-    assertThat(csrf.read("$.headerName", String.class)).isEqualTo(Csrf.HEADER);
-    return csrf.read("$.token", String.class);
+    return csrf(session);
   }
 
   private DocumentContext call(MockHttpServletRequestBuilder request, ResultMatcher expected)

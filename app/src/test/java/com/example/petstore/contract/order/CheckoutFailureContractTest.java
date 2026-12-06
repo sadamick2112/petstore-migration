@@ -49,6 +49,7 @@ class CheckoutFailureContractTest extends OrderContract {
   }
 
   private void assertFailedCheckout(MockHttpSession session) throws Exception {
+    int before = handedOff();
     String html =
         Pages.body(
             placeOrder(session, checkoutForm())
@@ -58,7 +59,7 @@ class CheckoutFailureContractTest extends OrderContract {
     assertThat(Pages.text(html))
         .contains(LegacyText.get("en_US", "general_error.heading"))
         .contains(FixedTestBeans.CORRELATION_ID);
-    OutboxAwait.staysEmpty(outbox, Duration.ofSeconds(2));
+    OutboxAwait.staysAt(outbox, before, Duration.ofSeconds(2));
     String cart = page(get("/cart.screen").session(session), status().isOk());
     assertThat(Pages.links(cart, "item.screen"))
         .extracting(l -> l.params().get("item_id"))

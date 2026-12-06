@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.petstore.contract.support.BaseMessages;
 import com.example.petstore.contract.support.Csrf;
 import com.example.petstore.contract.support.LegacyText;
 import com.example.petstore.contract.support.Pages;
@@ -143,16 +144,16 @@ class SignonFixesContractTest extends SignonContract {
   @CsvSource(
       delimiter = '|',
       value = {
-        "'' | secret1 | secret1 | empty username",
-        "newuser1 | '' | '' | empty password",
-        "abcdefghijklmnopqrstuvwxyz | secret1 | secret1 | 26-character username",
-        "newuser1 | abcdefghijklmnopqrstuvwxyz | abcdefghijklmnopqrstuvwxyz | 26-character password",
-        "new%user | secret1 | secret1 | % in the username",
-        "new*user | secret1 | secret1 | * in the username",
-        "newuser1 | secret1 | secret2 | confirmation differs"
+        "'' | pw-for-tests | pw-for-tests | empty username | signup.username.required",
+        "newuser1 | '' | '' | empty password | signup.password.required",
+        "abcdefghijklmnopqrstuvwxyz | pw-for-tests | pw-for-tests | 26-character username | signup.username.size",
+        "newuser1 | abcdefghijklmnopqrstuvwxyz | abcdefghijklmnopqrstuvwxyz | 26-character password | signup.password.size",
+        "new%user | pw-for-tests | pw-for-tests | % in the username | signup.username.chars",
+        "new*user | pw-for-tests | pw-for-tests | * in the username | signup.username.chars",
+        "newuser1 | pw-for-tests | pw-for-tests-2 | confirmation differs | signup.password2.match"
       })
-  void invalidRegistrationReRenders(String user, String password, String repeat, String rule)
-      throws Exception {
+  void invalidRegistrationReRenders(
+      String user, String password, String repeat, String rule, String errorKey) throws Exception {
     MockHttpSession session = sessionIn("en_US");
 
     String html =
@@ -170,5 +171,7 @@ class SignonFixesContractTest extends SignonContract {
     assertThat(Pages.forms(html)).anyMatch(f -> f.action().endsWith("/createuser.do"));
     assertThat(Pages.forms(html)).noneMatch(f -> f.action().endsWith("/createcustomer.do"));
     assertThat(Pages.text(html)).contains(LegacyText.get("en_US", "signon.signup_button"));
+    // ADR-0016 addendum: the field error is the English base text in en_US (design-spec §8 key).
+    assertThat(Pages.text(html)).contains(BaseMessages.get(errorKey));
   }
 }

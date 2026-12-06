@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.petstore.contract.support.LegacyText;
+import com.example.petstore.contract.support.OutboxAwait;
 import com.example.petstore.contract.support.Pages;
 import com.example.petstore.order.PurchaseOrderOutbox;
 import java.util.Map;
@@ -48,8 +49,12 @@ class CheckoutTextContractTest extends OrderContract {
           }
           case "order_complete" -> {
             add(session, "EST-1", 1);
-            yield Pages.body(
-                placeOrder(session, checkoutForm()).andExpect(status().isOk()).andReturn());
+            String html =
+                Pages.body(
+                    placeOrder(session, checkoutForm()).andExpect(status().isOk()).andReturn());
+            // Wait for this order's hand-off, so none is in flight when the next test runs.
+            OutboxAwait.document(outbox, orderIdIn(html));
+            yield html;
           }
           case "cart_empty_order_error" ->
               Pages.body(

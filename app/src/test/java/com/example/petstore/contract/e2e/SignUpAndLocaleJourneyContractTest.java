@@ -42,6 +42,9 @@ class SignUpAndLocaleJourneyContractTest extends JourneyContract {
       // number does not meet design-spec §8, so a valid test number is typed.
       page.fill(account + " input[name=credit_card_number]", "4111 1111 1111 1111");
       page.selectOption(account + " select[name=state_or_province_a]", "California");
+      // Legacy create_customer.jsp:185-187 marks both en_US and zh_CN selected; choose explicitly
+      // so the journey does not depend on a pre-selection.
+      page.selectOption(account + " select[name=language]", "en_US");
       submit(page, account);
 
       assertThat(page.url()).contains("main.screen");

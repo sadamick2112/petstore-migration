@@ -41,11 +41,11 @@ class SignonTextContractTest extends SignonContract {
           case "signon_error" ->
               page(get("/signon_error.screen").session(session), status().isOk());
           case "signon_welcome" -> {
-            signOn(session, "j2ee", DEMO_PASSWORD, false);
+            signOn(session, demoUser(locale), DEMO_PASSWORD, false);
             yield page(get("/signon_welcome.screen").session(session), status().isOk());
           }
           case "signoff" -> {
-            signOn(session, "j2ee", DEMO_PASSWORD, false);
+            signOn(session, demoUser(locale), DEMO_PASSWORD, false);
             yield Pages.body(
                 mvc.perform(
                         post("/signoff.do")
@@ -60,8 +60,8 @@ class SignonTextContractTest extends SignonContract {
                   post("/createuser.do")
                       .session(session)
                       .param("j_username", "j2ee")
-                      .param("j_password", "secret1")
-                      .param("j_password_2", "secret1")
+                      .param("j_password", TEST_PASSWORD)
+                      .param("j_password_2", TEST_PASSWORD)
                       .param(Csrf.PARAMETER, csrf(session)),
                   status().isOk());
           default -> throw new IllegalArgumentException(screen);
@@ -91,6 +91,10 @@ class SignonTextContractTest extends SignonContract {
     String text = screenText(locale, screen);
 
     Map<String, String> expected = new LinkedHashMap<>(LegacyText.screen(locale, screen));
+    if (screen.equals("signon_welcome")) {
+      // Signed on: the banner shows Sign out (banner.jsp:66; ja/zh banner.jsp:67).
+      expected.put("banner.sign_out", LegacyText.get(locale, "banner.sign_out"));
+    }
     assertThat(expected).isNotEmpty();
     expected.forEach((key, value) -> assertThat(text).as(key).contains(value));
   }

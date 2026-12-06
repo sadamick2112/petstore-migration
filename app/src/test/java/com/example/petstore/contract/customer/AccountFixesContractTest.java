@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.petstore.contract.support.BaseMessages;
 import com.example.petstore.contract.support.Pages;
 import com.example.petstore.contract.support.Pages.Form;
 import java.util.LinkedHashMap;
@@ -111,12 +112,15 @@ class AccountFixesContractTest extends CustomerContract {
     MockHttpSession session = sessionIn("en_US");
     createUser(session, "aud2user", NEW_PASSWORD, NEW_PASSWORD).andExpect(status().isOk());
     createUser(session, "j2ee", NEW_PASSWORD, NEW_PASSWORD).andExpect(status().isOk());
-    createCustomer(session, newAccount());
+    createCustomer(session, newAccount()).andExpect(status().isFound());
 
-    MvcResult account = mvc.perform(get("/customer.screen").session(session)).andReturn();
-    String text = Pages.text(Pages.body(account));
-    // Not j2ee's account (Populate-UTF8.xml:122 street, :119 family name ABC).
-    assertThat(text).doesNotContain("1234 Anywhere Street");
+    // ADR-0009 addendum: the duplicate attempt keeps the pending sign-up of aud2user, so the
+    // session ends signed on as aud2user with its own account, never as j2ee (Populate-UTF8.xml:122
+    // street, :119 family name ABC).
+    String text = Pages.text(page(get("/customer.screen").session(session), status().isOk()));
+    assertThat(text).contains("Newfamily", "1 Test Street").doesNotContain("1234 Anywhere Street");
+    assertThat(redirectPath(signOn(sessionIn("en_US"), "aud2user", NEW_PASSWORD)))
+        .isNotEqualTo("/petstore/signon_error.screen");
     // j2ee still signs on with its own (demo) password, which was not replaced.
     assertThat(redirectPath(signOn(sessionIn("en_US"), "j2ee", DEMO_PASSWORD)))
         .isNotEqualTo("/petstore/signon_error.screen");
@@ -178,15 +182,15 @@ class AccountFixesContractTest extends CustomerContract {
   @ParameterizedTest(name = "{0}")
   @DisplayName("[FR-46][ADR-0016] a missing required field re-renders create with values kept")
   @CsvSource({
-    "family_name_a",
-    "given_name_a",
-    "address_1_a",
-    "city_a",
-    "state_or_province_a",
-    "postal_code_a",
-    "telephone_number_a"
+    "family_name_a, contact.familyName.required",
+    "given_name_a, contact.givenName.required",
+    "address_1_a, contact.street1.required",
+    "city_a, contact.city.required",
+    "state_or_province_a, contact.state.required",
+    "postal_code_a, contact.zip.required",
+    "telephone_number_a, contact.phone.required"
   })
-  void missingRequiredFieldOnCreate(String field) throws Exception {
+  void missingRequiredFieldOnCreate(String field, String errorKey) throws Exception {
     // CustomerHTMLAction.java:182-252 required contact fields (AUD-40).
     MockHttpSession session = sessionIn("en_US");
     createUser(session, "req-" + field.substring(0, 6), NEW_PASSWORD, NEW_PASSWORD)
@@ -200,12 +204,17 @@ class AccountFixesContractTest extends CustomerContract {
     Map<String, String> kept = createForm(html).fields();
     String other = field.equals("city_a") ? "postal_code_a" : "city_a";
     assertThat(kept).containsEntry(other, newAccount().get(other));
+    // ADR-0016 addendum: the field error is the English base text in en_US.
+    assertThat(Pages.text(html)).contains(BaseMessages.get(errorKey));
   }
 
   @ParameterizedTest(name = "{0}")
   @DisplayName("[FR-46][ADR-0016] a missing required field re-renders edit and changes nothing")
-  @CsvSource({"family_name_a", "telephone_number_a"})
-  void missingRequiredFieldOnEdit(String field) throws Exception {
+  @CsvSource({
+    "family_name_a, contact.familyName.required",
+    "telephone_number_a, contact.phone.required"
+  })
+  void missingRequiredFieldOnEdit(String field, String errorKey) throws Exception {
     MockHttpSession session = signUp("en_US", "reqedit-" + field.substring(0, 4), newAccount());
     Map<String, String> edit = new LinkedHashMap<>(newAccount());
     edit.put("credit_card_number", "");
@@ -215,6 +224,7 @@ class AccountFixesContractTest extends CustomerContract {
     String html = Pages.body(updateAccount(session, edit).andExpect(status().isOk()).andReturn());
 
     assertThat(editForm(html).fields()).containsEntry("city_a", "Othercity");
+    assertThat(Pages.text(html)).contains(BaseMessages.get(errorKey));
     assertThat(Pages.text(page(get("/customer.screen").session(session), status().isOk())))
         .contains("Testville")
         .doesNotContain("Othercity");
@@ -223,13 +233,13 @@ class AccountFixesContractTest extends CustomerContract {
   @ParameterizedTest(name = "{0} = {1}")
   @DisplayName("[FR-47][ADR-0016] each card field is validated")
   @CsvSource({
-    "credit_card_number, 12ab-34cd-56ef",
-    "credit_card_number, 1234",
-    "credit_card_type, Platinum Card",
-    "credit_card_expiry_month, 13",
-    "credit_card_expiry_year, 2010"
+    "credit_card_number, 12ab-34cd-56ef, card.number.format",
+    "credit_card_number, 1234, card.number.format",
+    "credit_card_type, Platinum Card, card.type.invalid",
+    "credit_card_expiry_month, 13, card.expiryMonth.invalid",
+    "credit_card_expiry_year, 2010, card.expiryYear.invalid"
   })
-  void cardFieldsAreValidated(String field, String value) throws Exception {
+  void cardFieldsAreValidated(String field, String value, String errorKey) throws Exception {
     // CustomerHTMLAction.java:140-178 (AUD-41); lists: design-spec §8, ADR-0016 addendum.
     MockHttpSession session =
         signUp(
@@ -243,6 +253,7 @@ class AccountFixesContractTest extends CustomerContract {
     String html = Pages.body(updateAccount(session, edit).andExpect(status().isOk()).andReturn());
 
     assertThat(editForm(html)).isNotNull();
+    assertThat(Pages.text(html)).contains(BaseMessages.get(errorKey));
     assertThat(Pages.text(page(get("/customer.screen").session(session), status().isOk())))
         .doesNotContain("Othercity");
   }
@@ -301,6 +312,7 @@ class AccountFixesContractTest extends CustomerContract {
 
     String text = Pages.text(page(get("/customer.screen").session(session), status().isOk()));
     assertThat(text).contains("Meow Card", "Palo Alto");
+    assertThat(Pattern.compile("\bCA\b").matcher(text).find()).as("stored state CA").isTrue();
     assertThat(Pattern.compile("04\\s*/\\s*04").matcher(text).find()).isTrue();
   }
 

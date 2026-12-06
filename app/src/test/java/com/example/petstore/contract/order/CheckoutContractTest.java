@@ -11,7 +11,7 @@ import com.example.petstore.contract.support.Pages;
 import com.example.petstore.contract.support.Pages.Form;
 import com.example.petstore.order.PlacedOrderDocument;
 import com.example.petstore.order.PurchaseOrderOutbox;
-import java.util.List;
+import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -112,8 +112,8 @@ class CheckoutContractTest extends OrderContract {
         .contains(LegacyText.get("en_US", "order_complete.heading"))
         .contains(LegacyText.get("en_US", "order_complete.order_id_before"))
         .contains("aaa@bbb.ccc");
-    List<PlacedOrderDocument> docs = OutboxAwait.documents(outbox, 1);
-    assertThat(orderIdIn(html)).isEqualTo(docs.get(0).orderId());
+    // The order shown is the one handed off.
+    assertThat(OutboxAwait.document(outbox, orderIdIn(html)).orderId()).isEqualTo(orderIdIn(html));
     assertThat(Pages.text(page(get("/cart.screen").session(session), status().isOk())))
         .contains(LegacyText.get("en_US", "cart.empty"));
   }
@@ -130,6 +130,7 @@ class CheckoutContractTest extends OrderContract {
         Pages.body(placeOrder(session, checkoutForm()).andExpect(status().isOk()).andReturn());
 
     assertThat(Pages.text(html)).contains(LegacyText.get("en_US", "order_complete.heading"));
+    assertThat(text(orderDocument(html), "/PurchaseOrder/LineItem/Quantity")).isEqualTo("999");
   }
 
   @Test
@@ -139,20 +140,21 @@ class CheckoutContractTest extends OrderContract {
     add(session, "EST-1", 2);
     add(session, "EST-4", 1);
     signOn(session, "j2ee");
+    int before = handedOff();
 
     String html =
         Pages.body(placeOrder(session, checkoutForm()).andExpect(status().isOk()).andReturn());
 
-    List<PlacedOrderDocument> docs = OutboxAwait.documents(outbox, 1);
-    assertThat(docs).hasSize(1);
-    PlacedOrderDocument placed = docs.get(0);
+    PlacedOrderDocument placed = OutboxAwait.document(outbox, orderIdIn(html));
     Document po = validPurchaseOrder(placed.xml());
+    // Exactly one document for this checkout.
+    OutboxAwait.staysAt(outbox, before + 1, Duration.ofMillis(300));
 
     assertThat(po.getDoctype().getPublicId()).isEqualTo(PO_PUBLIC_ID);
+    // The DTD defaults locale to en_US (PurchaseOrder.dtd:40-41), so the app must write it itself.
+    assertThat(po.getDocumentElement().getAttributeNode("locale").getSpecified()).isTrue();
     assertThat(text(po, "/PurchaseOrder/@locale")).isEqualTo("en_US");
-    assertThat(text(po, "/PurchaseOrder/OrderId"))
-        .isEqualTo(placed.orderId())
-        .isEqualTo(orderIdIn(html));
+    assertThat(text(po, "/PurchaseOrder/OrderId")).isEqualTo(orderIdIn(html));
     assertThat(text(po, "/PurchaseOrder/UserId")).isEqualTo("j2ee");
     assertThat(text(po, "/PurchaseOrder/EmailId")).isEqualTo("aaa@bbb.ccc");
     // BillingInfo <- _a.
@@ -185,6 +187,23 @@ class CheckoutContractTest extends OrderContract {
     assertLine(po, 2, "FISH", "FI-FW-01", "EST-4", "1", "1", "18.50");
     // 2 x 16.50 + 18.50 = 51.50.
     assertThat(text(po, "/PurchaseOrder/TotalPrice")).isEqualTo("51.50");
+  }
+
+  @Test
+  @DisplayName("[FR-63] the locale attribute is the session locale")
+  void localeAttributeFollowsTheSession() throws Exception {
+    // j2ee-ja's preferred language is ja_JP (Populate-UTF8.xml:168); PurchaseOrder.java:256-276
+    // writes Locale.toString(), so ja_JP, which differs from the DTD default en_US.
+    MockHttpSession session = sessionIn("en_US");
+    signOn(session, "j2ee-ja");
+    add(session, "EST-1", 1);
+
+    String html =
+        Pages.body(placeOrder(session, checkoutForm()).andExpect(status().isOk()).andReturn());
+
+    Document po = orderDocument(html);
+    assertThat(text(po, "/PurchaseOrder/@locale")).isEqualTo("ja_JP");
+    assertThat(text(po, "/PurchaseOrder/UserId")).isEqualTo("j2ee-ja");
   }
 
   private static void assertLine(
