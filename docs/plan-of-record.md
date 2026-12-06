@@ -536,3 +536,54 @@ placeholder, made with no use of the original images.
 - Run the scripts with `.venv/bin/python3` (Pillow lives there).
 - `main.screen` still gets its SVG map in the catalog slice (ADR-0025). `splash.gif` is a placeholder only for path
   parity.
+
+---
+
+## 2026-12-05 — T-IMG-FISH1: Angelfish image at `images/fish1.jpg`
+
+**Input:** the owner asked about the open `fish1.jpg` point.
+- The seed names `fish1.jpg` as the Angelfish product's image (`Populate-UTF8.xml:281,286,291`).
+- No such file exists among the 42 legacy images.
+- On re-checking, Claude found that its earlier wording ("the legacy page shows a broken image") was wrong. Only
+  `item.jsp:65` renders an image, the item's, and the Angelfish items use `fish3.gif`.
+- The new JSON API exposes product images, so a client could request the missing path.
+
+**Owner decisions**
+1. **Add a new image at `images/fish1.jpg`** (option 2 of 3; recorded in an ADR-0025 addendum, which also corrects
+   the wording). The seed is unchanged.
+2. **Claude may change the earlier tasks' unit tests** (asked first, per CLAUDE.md): the 42-file counts become
+   42 + 1, and new tests are added. No existing assertion was loosened.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - a new "Additions (not legacy files)" table with the Angelfish row (JPEG, 120x90, seed subject, prompt);
+   - the open point replaced by a corrected note.
+2. `scripts/check_image_prompts.py`:
+   - It reads the additions table and a JPEG's size from its SOF segment (header only).
+   - Default mode (the legacy folder): additions must be absent.
+   - `--with-additions` (the app folder): additions must be present at their size.
+   - A path in both tables is an error.
+3. `scripts/make_placeholder_images.py`: reads both tables and writes a JPEG placeholder (with the same comment
+   label) for a `.jpg` path.
+4. Tests:
+   - `test_check_image_prompts.py`: new `Additions` tests (5) and a JPEG-size test.
+   - `test_make_placeholder_images.py`:
+     - counts 42 → 43 (the owner image test: 41 → 42);
+     - the size check covers both tables;
+     - a new JPEG placeholder test.
+5. `app/src/main/resources/static/images/fish1.jpg`: the interim placeholder.
+6. Docs:
+   - an ADR-0025 addendum;
+   - the technology guide (the check-script row);
+   - `tasks.md`: new T-IMG-FISH1, ticked; T-IMG-CHECK AC1 now covers the additions and the `--with-additions`
+     command.
+
+**Test evidence**
+- TDD red: 4 failures and 5 errors (the missing functions and the missing doc table).
+- One new test had a wrong expected string ("header says" instead of "JPEG header says"). It was a test written in
+  this task, and it was fixed to the script's actual wording, which matches the existing GIF message.
+- Green: 21 tests OK.
+- The generator wrote 43 files. The 42 existing GIFs are byte-identical to before (`diff -r`); only `fish1.jpg`
+  is new.
+- `check_image_prompts.py` (legacy folder): "42 paths match …", exit 0.
+- `check_image_prompts.py --images app/… --with-additions`: "42 paths match …; 1 addition matches", exit 0.

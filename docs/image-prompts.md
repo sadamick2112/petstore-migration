@@ -86,6 +86,19 @@ Subject sources:
 `splash.gif` stays at its path for path parity. `main.screen` itself shows the new SVG map (ADR-0025), which is
 checked in T-IMG-CHECK.
 
+## Additions (not legacy files)
+
+The seed names these paths, but legacy never shipped a file for them. Owner decision, 2026-12-05 (ADR-0025
+addendum): they get new images too, under the same rules and house style. `check_image_prompts.py` keeps them
+apart: they must be absent from the legacy folder, and with `--with-additions` they must be present in the app's
+folder.
+
+| Path | Size (px) | Subject | Subject source | Prompt (after the house style) |
+|---|---|---|---|---|
+| `images/fish1.jpg` | 120x90 | Angelfish | seed: product FI-SW-01 "Angelfish" ("Salt Water fish from Australia"), product image in all three locales (`Populate-UTF8.xml:281,286,291`) | An angelfish swimming, seen from the side. |
+
+Produce this one as a **JPEG** (the seed names `.jpg`), at the 120×90 pet size, with a white background.
+
 ## Owner-supplied subjects
 
 For these 14 paths the seed data and the code do not settle the subject. The owner looked at the legacy images and
@@ -110,8 +123,9 @@ parakeet, `lizard3.gif` to a gecko) were withdrawn, so those images match their 
 | `images/search.gif` | "Search" button | magnifying-glass icon (no text) |
 | `images/separator.gif` | 1-pixel vertical line | confirmed |
 
-## Open point (not in the 42)
+## Note on `fish1.jpg`
 
-The seed rows of product FI-SW-01 (Angelfish) name the image `fish1.jpg` (`Populate-UTF8.xml:281,286,291`). No such
-file exists in `P/docroot/images`, so the legacy page shows a broken image there. This list covers only the 42
-existing files. Whether to add an angelfish image at `images/fish1.jpg` is a scope question for the owner.
+The seed names `fish1.jpg` as the Angelfish product's image (`Populate-UTF8.xml:281,286,291`), but no such file exists
+among the 42 legacy files. No legacy screen shows a product image: only `item.jsp:65` renders one, the item's image,
+and the Angelfish items use `fish3.gif`. So legacy never showed a broken image. A product image can still reach a
+client through the JSON API (`ProductView.image`), so the owner chose to add `images/fish1.jpg` (above).

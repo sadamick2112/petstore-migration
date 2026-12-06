@@ -94,12 +94,20 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** `scripts/test_make_placeholder_images.py`.
   - **Depends on:** T-IMG-PROMPTS; Pillow installed by the owner.
 
+- [x] **T-IMG-FISH1 — Angelfish image at the seed path** (owner decision 2026-12-05, ADR-0025 addendum)
+  - **Goal:** the seed's `images/fish1.jpg` (Angelfish product) resolves to a real file.
+  - **Acceptance:** an "Additions" row in `docs/image-prompts.md` (JPEG, 120x90, house style); the check script keeps
+    additions apart from the legacy list; an interim JPEG placeholder; the seed is unchanged (FR-12).
+  - **Tests:** `scripts/test_check_image_prompts.py`, `scripts/test_make_placeholder_images.py`.
+  - **Depends on:** T-IMG-PLACEHOLDERS
+
 - [ ] **T-IMG-CHECK — Verify owner-generated images**
   - **Goal:** the images the owner generated sit at the legacy paths.
   - **Inputs:** owner-added files under `app/src/main/resources/static/images/`.
   - **Acceptance:**
-    1. Every path in the list exists, is a GIF, and has the listed size, and none is still an interim placeholder
-       (no "Generated placeholder" GIF comment).
+    1. Every path in the list and in its Additions table exists, has the listed format (GIF; JPEG for
+       `fish1.jpg`) and size, and none is still an interim placeholder (no "Generated placeholder" comment):
+       `check_image_prompts.py --images app/src/main/resources/static/images --with-additions`.
     2. The labeling note "generated replacements" is in place.
     3. The SVG home map is in place.
   - **Tests:** a unit test that compares the files against the list.

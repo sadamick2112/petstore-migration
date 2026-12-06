@@ -95,3 +95,27 @@ script-only tool) writes an **interim** placeholder GIF at every path in `docs/i
 The legacy images are never opened. The owner's images replace the placeholders file by file. The script never
 overwrites a file that lacks its comment. Chosen over making the placeholders final (which would retire the AI-image
 step). T-IMG-CHECK still checks the owner's images, and fails while any placeholder remains.
+
+## Addendum (2026-12-05): `images/fish1.jpg` added; correction
+**Correction to the "house style and owner-supplied subjects" addendum above.** It treats `fish1.jpg` as a gap
+behind a broken image. In fact no legacy screen renders a product image: only `item.jsp:65` renders one, the item's
+image, and the Angelfish items use `fish3.gif`. Legacy never requested `fish1.jpg`.
+
+**Context.** The seed names `fish1.jpg` as the Angelfish product's image (`Populate-UTF8.xml:281,286,291`). No such
+file exists among the 42 legacy images. The JSON API exposes product images (`ProductView.image`), so a client could
+request it and get a 404.
+
+**Options offered.**
+1. Leave it as legacy.
+2. **Add a new image at `images/fish1.jpg` (chosen by the owner).**
+3. Point the seed at an existing image (an FR-12 deviation).
+
+**Decision.**
+- A new angelfish image is added at `images/fish1.jpg`: a JPEG (the seed's extension), 120×90 (the pet size), with
+  the same house style and rules.
+- The seed is unchanged, so FR-12 parity holds.
+- It is listed in a separate "Additions (not legacy files)" table in `docs/image-prompts.md`.
+- `scripts/check_image_prompts.py` keeps the additions apart:
+  - they must be absent from the legacy folder;
+  - with `--with-additions`, they must be present in the app's folder.
+- `scripts/make_placeholder_images.py` writes an interim JPEG placeholder for it.
