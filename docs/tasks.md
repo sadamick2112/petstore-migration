@@ -193,7 +193,7 @@ All T-CT tasks follow these rules:
   - **Demo:** only the error and landing pages work; every screen link is dead until T-CATALOG.
   - **Depends on:** T-CT-APPROVE
 
-- [ ] **T-CATALOG — Browse, search, seed**
+- [x] **T-CATALOG — Browse, search, seed**
   - **Goal:** catalog screens and API on Flyway seed data.
   - **Inputs:** design-spec §2–4, §6; `catalog.md`; `Populate-UTF8.xml` (seed port); ADR-0005, 0019, 0025.
   - **Acceptance:**

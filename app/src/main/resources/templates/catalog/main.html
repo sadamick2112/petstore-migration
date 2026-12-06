@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--/*
+  Home screen (FR-01, ADR-0025). One original SVG replaces the legacy image map: five labeled
+  regions, each linking to category.screen?category_id=X. The shapes and colors are new artwork.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{main.title}">Welcome to the BluePrints Petstore</title>
+ </head>
+ <body>
+  <section>
+   <svg xmlns="http://www.w3.org/2000/svg" width="350" height="355" viewBox="0 0 350 355"
+        role="img" th:attr="aria-label=#{main.map.alt}">
+    <title th:text="#{main.map.alt}">Pet Selection Map</title>
+    <rect x="0" y="0" width="350" height="355" fill="#F3F7F7" stroke="#336666"/>
+    <a th:href="@{/category.screen(category_id='BIRDS')}" th:attr="aria-label=#{main.map.birds}">
+     <rect x="72" y="2" width="208" height="170" rx="12" fill="#BFE3F0" stroke="#336666"/>
+     <text x="176" y="94" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="22"
+           fill="#1D3F3F" th:text="#{main.map.birds}">Birds</text>
+    </a>
+    <a th:href="@{/category.screen(category_id='FISH')}" th:attr="aria-label=#{main.map.fish}">
+     <rect x="2" y="180" width="130" height="70" rx="12" fill="#9ED8DB" stroke="#336666"/>
+     <text x="67" y="222" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20"
+           fill="#1D3F3F" th:text="#{main.map.fish}">Fish</text>
+    </a>
+    <a th:href="@{/category.screen(category_id='DOGS')}" th:attr="aria-label=#{main.map.dogs}">
+     <rect x="140" y="180" width="130" height="70" rx="12" fill="#F2D6A2" stroke="#336666"/>
+     <text x="205" y="222" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20"
+           fill="#1D3F3F" th:text="#{main.map.dogs}">Dogs</text>
+    </a>
+    <a th:href="@{/category.screen(category_id='REPTILES')}" th:attr="aria-label=#{main.map.reptiles}">
+     <rect x="2" y="262" width="165" height="70" rx="12" fill="#C5E1A5" stroke="#336666"/>
+     <text x="85" y="304" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20"
+           fill="#1D3F3F" th:text="#{main.map.reptiles}">Reptiles</text>
+    </a>
+    <a th:href="@{/category.screen(category_id='CATS')}" th:attr="aria-label=#{main.map.cats}">
+     <rect x="177" y="262" width="165" height="70" rx="12" fill="#E8C4D8" stroke="#336666"/>
+     <text x="260" y="304" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20"
+           fill="#1D3F3F" th:text="#{main.map.cats}">Cats</text>
+    </a>
+   </svg>
+  </section>
+ </body>
+</html>

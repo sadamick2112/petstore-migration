@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{search.title}">Search</title>
+ </head>
+ <body>
+  <section>
+   <p th:if="${items.isEmpty()}" class="petstore_title" th:text="#{search.no_results}">
+    No results were found for your search.
+   </p>
+   <th:block th:unless="${items.isEmpty()}">
+    <p class="petstore_title" th:text="#{search.results_heading}">Search Results:</p>
+    <p class="petstore">
+     <span th:text="#{search.matching_before}">Items matching any of:</span>
+     <b th:text="${keywords}">keywords</b>
+     <span th:if="${!#strings.isEmpty(#messages.msg('search.matching_after'))}" th:text="#{search.matching_after}"></span>
+    </p>
+    <table border="0" width="100%" cellpadding="1" cellspacing="0">
+     <tr>
+      <td bgcolor="#808080">
+       <table width="100%" cellspacing="0" cellpadding="2" border="0" bgcolor="#FFFFFF">
+        <tr th:each="item : ${items}">
+         <td class="petstore_listing">
+          <a th:href="@{/item.screen(item_id=${item.itemId})}">
+           <span th:text="${item.attributes.isEmpty() ? '' : item.attributes.get(0)}">attribute</span>
+           <span th:text="${item.productName}">name</span>
+          </a>
+          <br>
+          <span th:text="${item.description}">description</span>
+         </td>
+         <td class="petstore_listing" align="right">
+          <th:block th:replace="~{catalog/fragments :: price(${item.unitCost})}"></th:block>
+          <br>
+          <th:block th:replace="~{catalog/fragments :: addToCart(${item.itemId}, #{search.add_to_cart})}"></th:block>
+         </td>
+        </tr>
+       </table>
+      </td>
+     </tr>
+    </table>
+    <div align="right">
+     <p class="petstore_listing">
+      <a th:if="${nav.hasPrevious}"
+         th:href="@{/search.screen(keywords=${keywords},start=${nav.previousStart},count=${nav.previousCount})}"
+         th:text="#{search.previous}">Previous</a>
+      <a th:if="${nav.hasNext}"
+         th:href="@{/search.screen(keywords=${keywords},start=${nav.nextStart},count=${nav.nextCount})}"
+         th:text="#{search.next}">Next</a>
+     </p>
+    </div>
+   </th:block>
+  </section>
+ </body>
+</html>

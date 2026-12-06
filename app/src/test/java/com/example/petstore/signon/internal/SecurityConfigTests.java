@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.petstore.testsupport.CatalogSliceStubs;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -17,7 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 /** The single filter chain (design-spec §9): anonymous access allowed, CSRF checked first. */
 @WebMvcTest
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CatalogSliceStubs.class})
 class SecurityConfigTests {
 
   private final MockMvc mvc;

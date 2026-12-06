@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.petstore.shared.CorrelationIdSupplier;
 import com.example.petstore.shared.NotFoundException;
+import com.example.petstore.testsupport.CatalogSliceStubs;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +52,7 @@ import org.springframework.web.bind.annotation.RestController;
   SharedWebConfig.class,
   SharedWebTests.TestSecurity.class,
   SharedWebTests.Fixed.class,
+  CatalogSliceStubs.class,
   SharedWebTests.HtmlProbe.class,
   SharedWebTests.RestProbe.class,
   SharedWebTests.ModuleAdvice.class

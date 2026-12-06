@@ -1354,3 +1354,63 @@ from `app/`; checked with curl on port 18080)
   `signoff.do`, `createuser.do` (T-SIGNON); `customer.do` and the account screens (T-CUSTOMER);
   `enter_order_information.screen`, `order.do` (T-ORDER). Every banner link points at one of these.
 
+## 2026-12-05 — T-CATALOG: browse, search, seed
+
+**What changed**
+- `contract.pending` is now `cart,signon,customer,order` (`catalog` removed first).
+- Flyway: `V10_0__catalog_schema.sql` (`db/migration`) and `V10_1__catalog_seed.sql` (`db/seed`, dev/test only), the seed
+  generated once from `Populate-UTF8.xml` (5/16/28 and 15/48/83 rows; EST-15 has no ja_JP row, as in legacy).
+- `catalog.internal`: entities and `CatalogRepository` (+ `ItemSearch`/`ItemSearchImpl`), `DefaultCatalogService`,
+  `PageParams`, `Keywords`, `OffsetLimit`, `PageNav`, `ItemRow`/`ItemMapper`, `SidebarAdvice`, `CatalogController`
+  (main, category, product, item, search), `CatalogApiController` (`/api/v1` categories, products, items, item, search)
+  with `PageBody`, `ItemBody`, `MoneyBody`.
+- Templates `catalog/{main,category,product,item,search,fragments}.html`. `main.screen` is one inline SVG with five
+  labeled regions linking to `category.screen?category_id=X` (ADR-0025). Add to Cart is a POST form (ADR-0011).
+- Docs: design-spec "As built (T-CATALOG)" (after §10); `tasks.md` ticked. No new dependency, no ADR (all inside
+  ADR-0005, 0019, 0025).
+
+**Decisions inside the existing design (flag if you disagree)**
+- Sidebar on error pages (left open by T-SHARED): `SidebarAdvice` also stores the list as a request attribute, so a
+  controller-raised 404 shows the sidebar. **Gap:** an unknown path or a 405 has no controller, so no sidebar there. §10
+  says the 404 uses the standard layout; the contract tests only check the banner. Say if you want that closed (an
+  interceptor would do it).
+- Items and search results are ordered by item ID; legacy had no `ORDER BY`.
+- `count=0` falls back to 2 (the design says "negative"); a start beyond the end of a known category/product is an empty
+  page, not a 404.
+- The legacy home map's sixth area (a second BIRDS region) is not reproduced.
+
+**Earlier unit tests touched (with owner approval, test-only, no assertion changed)**
+- `SharedWebTests` and `SecurityConfigTests` are `@WebMvcTest` slices; they now scan catalog's controllers and advice, which
+  need a `CatalogService` and a `CurrentLocale`. Both import the new `testsupport/CatalogSliceStubs` (an empty catalog).
+  Later slice tests will need the same import.
+
+**Test evidence**
+- Before implementing (`catalog` tag removed, seed and schema absent, clean build): 81 catalog contract tests ran,
+  74 failed and 1 errored. The other 6 passed without the catalog (not itemized). The failures were 404 where the
+  screens were expected.
+- After: 83 of 83 catalog contract tests pass (`BrowseContractTest`, `SearchContractTest`, `SearchRulesContractTest`,
+  `NotInLocaleContractTest`, `LocaleContractTest`, `CatalogTextContractTest`, `CatalogUtf8ContractTest`,
+  `EscapingContractTest`, `GeneralErrorContractTest`, `NoPopulateContractTest`, `CatalogApiContractTest`).
+- New unit tests, written before the production code (they did not compile until the types existed; I did not run them
+  red separately): `PageParamsTests`, `KeywordsTests`, `OffsetLimitTests`, `PageNavTests`, `ItemMapperTests` (NFR-21),
+  `DefaultCatalogServiceTests`, `SidebarAdviceTests`, `CatalogSeedTests` (counts, NFR-08), `CatalogNoSeedInProdTests`
+  (no demo data in prod, NFR-08). `open-in-view=false` (NFR-09) is covered by the existing `TestProfileContextTests`.
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS. 395 tests, 0 failures, 0 errors, 0 skipped. JaCoCo:
+  line 440/463 = 95.0%, branch 125/142 = 88.0%.
+- No file under `contract/` was touched. `./mvnw verify -Pe2e` was not run (no e2e journey is in this slice).
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from
+`app/`, then http://localhost:8080/petstore/). Checked by curl on port 18080: the landing redirect, the home map links, the FISH
+  listing, KOI search, the ja_JP JSON item, the NOPE item 404 with the sidebar, and `/Populate`. The rest of this list
+  is covered by the contract tests, not by hand. The app was not restarted after the final template-comment tweak.
+- Works: `/petstore/` redirects to `main.screen`, which shows the SVG map with Birds, Fish, Dogs, Reptiles and Cats
+  linking to `category.screen?category_id=…`, and the sidebar with the five categories by name. `category.screen?category_id=FISH`
+  lists Angelfish and Goldfish with a Next link (`start=2`); Next shows Koi and Tiger Shark with Previous.
+  A product page lists its items with list price and Add to Cart; an item page shows image, both prices (EST-1: 16.50 and
+  10.00 USD). `search.screen?keywords=KOI` finds EST-4 and EST-5 (case-insensitive, unit cost shown); `%` matches all 28.
+  The locale flags switch to ja_JP/zh_CN: names and prices change (EST-1 ja_JP: 1951 JPY). `item.screen?item_id=NOPE`
+  and ja_JP `EST-15` give the localized 404 with the sidebar. `/petstore/Populate` is 404.
+  `/petstore/api/v1/items/EST-1?locale=ja_JP` returns JSON with money as amount and currency.
+- Still dead until their slice: Add to Cart, Cart and `cart.do` (T-CART, so the button posts to a 404 page);
+  Sign in, `signon_welcome.screen`, `signoff.do` (T-SIGNON); Account and `customer.do` (T-CUSTOMER);
+  `enter_order_information.screen`, `order.do` (T-ORDER). The banner links to all of them.

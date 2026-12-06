@@ -451,13 +451,38 @@ As built (T-SHARED, 2026-12-05):
   `DuplicateUsernameException`) must be `@Order(Ordered.HIGHEST_PRECEDENCE)`, or the shared catch-all for `Exception`
   handles them first.
 - Error pages are built in the handler, so a module's `@ModelAttribute` advice does not run for them. The shared handler
-  adds `signedOn` and `localeLinks` itself; `sidebarCategories` (catalog) is absent on error pages until T-CATALOG
-  decides how to supply it (it must reach the 404 page, §10).
+  adds `signedOn` and `localeLinks` itself; how `sidebarCategories` (catalog) reaches them is decided in T-CATALOG (see
+  "As built (T-CATALOG)" below).
 - `CurrentLocale` is an interface bean: `Locale get()` and `void set(String code)`; an unknown code stores `en_US`.
 - `changelocale.do` also accepts a `referring_screen` parameter: a known screen name with an optional query, never a
   host or scheme; otherwise the `Referer` path and query.
 - Direct `GET general_error.screen` shows the page with HTTP 200 and the current correlation ID; errors show it with 500.
 - REST `fields` values are the constraint's message key, read from the violation's message template.
+
+As built (T-CATALOG, 2026-12-05):
+- Seed: `db/migration/V10_0__catalog_schema.sql` (every profile) and `db/seed/V10_1__catalog_seed.sql` (dev/test). The
+  seed was generated once from the `<Catalog>` section of `Populate-UTF8.xml` (`xml:lang` `en-US` becomes `en_US`);
+  5/16/28 rows and 15/48/83 detail rows. Category descriptions are null, as in legacy.
+- Persistence: read-only JPA entities for the six tables, with `@IdClass(DetailKey)` for the `*_details` tables, behind the
+  package-private `CatalogRepository` (JPQL; the keyword search is a Criteria fragment, `ItemSearchImpl`, one OR group per
+  keyword with every value bound). `OffsetLimit` is a `Pageable` with any offset. Every service call is one read-only
+  transaction.
+- Ordering: categories and products by name, then ID; items and search results by item ID (legacy had no `ORDER BY`
+  there, and paging needs a stable order).
+- Paging: `PageParams` (default 0/2, count 1..50). A non-numeric or negative `start` gives 0. A non-numeric, zero or
+  negative `count` gives 2. Previous links ask for `count=2`, next links for the number of items on the page, as legacy.
+  `CatalogService` reads `count + 1` rows for `hasNext`. A listing with no rows is `NotFoundException` only when the
+  parent (category or product) has no row in the locale; a start beyond the end of a known parent is an empty page.
+- Search: `Keywords.parse` splits on whitespace, lower-cases with `Locale.ROOT`, removes duplicates and keeps the first 10.
+  An empty query returns an empty page without a query.
+- Sidebar on error pages (decided here, as §10 left it to T-CATALOG): `catalog.internal.SidebarAdvice` is the
+  `@ModelAttribute` advice (strict: a catalog failure is a 500) and also stores the list as the request attribute
+  `sidebarCategories`. Thymeleaf reads request attributes, so a 404 raised by a controller after the advice ran shows the
+  sidebar. Not covered: an unknown path or a 405, where no controller ran, shows no sidebar.
+- REST bodies: `PageBody` adds `count` to the domain `Page`; money is `{amount: "16.50", currency: "USD"}`. The `locale`
+  parameter works through the shared one-request override.
+- Home map: `catalog/main.html`, one inline SVG with five labeled links; the legacy sixth area (a second BIRDS region)
+  is not reproduced.
 
 ## 11. Configuration (`application.yml`)
 

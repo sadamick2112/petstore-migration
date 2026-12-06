@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{item.title}">Item</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title">
+    <span th:text="${item.attributes.isEmpty() ? '' : item.attributes.get(0)}">attribute</span>
+    <span th:text="${item.productName}">name</span>
+   </p>
+   <table cellpadding="2" cellspacing="0" border="0" width="100%">
+    <tr>
+     <td><img th:src="@{/images/{image}(image=${item.image})}" th:alt="${item.productName}" alt="item"></td>
+     <td class="petstore" width="100%">
+      <p th:text="${item.description}">description</p>
+      <p th:if="${item.attributes.size() > 1}" th:text="${#strings.listJoin(item.attributes, ' ')}">attributes</p>
+      <b th:text="#{item.list_price}">List Price:</b>
+      <th:block th:replace="~{catalog/fragments :: price(${item.listPrice})}"></th:block>
+      <br><br>
+      <b th:text="#{item.your_price}">Your Price:</b>
+      <th:block th:replace="~{catalog/fragments :: price(${item.unitCost})}"></th:block>
+      <br><br>
+      <th:block th:replace="~{catalog/fragments :: addToCart(${item.itemId}, #{item.add_to_cart})}"></th:block>
+     </td>
+    </tr>
+   </table>
+  </section>
+ </body>
+</html>
