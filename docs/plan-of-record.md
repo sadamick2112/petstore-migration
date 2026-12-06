@@ -1715,3 +1715,11 @@ permissions; no deployment. No contract file touched.
 outside the allowlist, confirm the scan fails, delete the branch. `tasks.md` left unticked until then.
 **Note:** the action choice (`gitleaks-action@v2`) is not named in the docs. It needs no license for a personal repo; an organization repo
 would need `GITLEAKS_LICENSE`. Tell me if you prefer the plain binary.
+
+## 2026-12-06 — T-CI done (owner-run evidence)
+**Green run (owner push of `task/T-CI`, commit 972fda9):** Actions run 47709417814: `build` passed (contract.pending check, `verify`,
+`verify -Pe2e`, equivalence matrix, artifact upload) and `gitleaks` passed.
+**Gitleaks proof (acceptance 5):** throwaway branch `throwaway/gitleaks-proof` (commit 9a65772) added a fake GitHub-style token in
+`scripts/testdata-proof/fake-secret.env`, outside the `.gitleaks.toml` allowlist. Actions run 47709994916: `gitleaks` failed as expected,
+`build` passed. The branch is never merged and was deleted after the proof (owner).
+**Follow-up (not done):** Actions deprecation warnings (`setup-java@v4`, Node 20 actions); bump versions in a later change.

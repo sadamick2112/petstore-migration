@@ -281,7 +281,7 @@ All T-CT tasks follow these rules:
 
 ## Harden and present (Phase 7)
 
-- [ ] **T-CI — GitHub Actions**
+- [x] **T-CI — GitHub Actions**
   - **Goal:** minimal CI (ADR-0023 + addendum).
   - **Acceptance:**
     1. One workflow on push and pull request, JDK 21: `./mvnw verify`, `./mvnw verify -Pe2e`, Gitleaks.
@@ -291,8 +291,8 @@ All T-CT tasks follow these rules:
     5. Gitleaks is proved once: a planted fake secret in a file outside the `.gitleaks.toml` allowlist fails the scan
        (on a throwaway branch, never merged; T-SCAFFOLD review).
   - **Tests:** a green run on the owner's push (the owner pushes).
-  - **Status (2026-12-06):** workflow written and checked locally (items 1–4). Open until the owner pushes: the green run,
-    and the Gitleaks proof (item 5), which needs a throwaway branch that only the owner can push. Not ticked.
+  - **Status (2026-12-06):** done. Green run on `task/T-CI` (run 47709417814: build and gitleaks passed). Gitleaks proof on the
+    throwaway branch (run 47709994916): gitleaks failed, build passed. See the plan of record.
   - **Depends on:** T-ORDER
 
 - [ ] **T-README — README**
