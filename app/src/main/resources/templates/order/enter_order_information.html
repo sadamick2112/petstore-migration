@@ -44,7 +44,7 @@
       <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.state}">State/Province</b></td>
       <td class="petstore_form" align="left">
        <select size="1" name="state_or_province_a">
-        <option th:each="o : ${billStates}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">state</option>
+        <option th:each="o : ${billStates}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : ''}">state</option>
        </select>
       </td>
       <td class="petstore_form">
@@ -56,7 +56,7 @@
       <td class="petstore_form" align="right"><b th:text="#{enter_order_information.billing.country}">Country</b></td>
       <td class="petstore_form" align="left" colspan="2">
        <select size="1" name="country_a">
-        <option th:each="o : ${billCountries}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">country</option>
+        <option th:each="o : ${billCountries}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : ''}">country</option>
        </select>
       </td>
      </tr>
@@ -95,7 +95,7 @@
       <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.state}">State/Province</b></td>
       <td class="petstore_form" align="left">
        <select size="1" name="state_or_province_b">
-        <option th:each="o : ${shipStates}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">state</option>
+        <option th:each="o : ${shipStates}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : ''}">state</option>
        </select>
       </td>
       <td class="petstore_form">
@@ -107,7 +107,7 @@
       <td class="petstore_form" align="right"><b th:text="#{enter_order_information.shipping.country}">Country</b></td>
       <td class="petstore_form" align="left" colspan="2">
        <select size="1" name="country_b">
-        <option th:each="o : ${shipCountries}" th:value="${o.value}" th:selected="${o.selected}" th:text="#{${o.labelKey}}">country</option>
+        <option th:each="o : ${shipCountries}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : ''}">country</option>
        </select>
       </td>
      </tr>

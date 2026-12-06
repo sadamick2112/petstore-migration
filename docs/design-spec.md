@@ -529,8 +529,14 @@ As built (T-ORDER, 2026-12-06):
   `src/main/resources/dtd/`, a whitelist of five system IDs, no declared entities, external general entities off). A failure
   leaves the publication incomplete; `spring.modulith.events.republish-outstanding-events-on-restart=true` resubmits at start.
 - Order form: `OrderFormValidator` applies the §8 contact rules to both blocks, then the lists: state one of three; country one
-  of four (billing) or three (shipping). Unlike the account forms, no stored value outside a list is accepted or added, so the
-  demo state `CA` of `j2ee` shows California selected.
+  of four (billing) or three (shipping). Unlike the account forms, no stored value outside a list is accepted or added as an
+  option. The legacy codes `CA`, `NY`, `TX` select their option (so `j2ee` shows California); any other stored value leaves an
+  empty selected option, so nothing is chosen silently and a required field then needs a choice (ADR-0016 addendum).
+- XML text: characters XML 1.0 cannot carry (control characters, lone surrogates, U+FFFE/U+FFFF) are dropped when the document is
+  written, so a stored order can never fail the DTD check (ADR-0007 addendum).
+- Accepted (owner, 2026-12-06): the stored `OrderPlaced` JSON in `event_publication` holds both addresses, the e-mail and the
+  phone in plaintext, and completed publications are not purged (OOS follow-up: retention); the five legacy DTDs are copied
+  into `app/src/main/resources/dtd/` with their Sun copyright header (design-spec §5).
 - REST: `POST /api/v1/orders` validates with the same class: 201 `{orderId, email}`, 400 `fields` via `BindException`, 409 for an
   empty cart (body built in `OrderApiController`, because the shared handler cannot depend on `order`).
 - `DefaultCatalogService` is `noRollbackFor = NotFoundException`: the cart handles that exception inside the checkout

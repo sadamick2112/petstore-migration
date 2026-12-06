@@ -1694,3 +1694,12 @@ Docs: design-spec "As built (T-ORDER)" and §11, ADR-0020 addendum, tasks.md.
 - API: `POST /petstore/api/v1/orders` with `X-CSRF-TOKEN` (from `/api/v1/csrf`) and `{billTo, shipTo}` returns 201 `{orderId, email}`;
   empty cart 409; invalid input 400 with `fields`; anonymous 401.
 - No dead links remain.
+
+## 2026-12-06 — T-ORDER review follow-up (reviewer subagent)
+**Decisions (owner):** fix finding 2 (illegal XML characters) and finding 3 (state `CA`); accept finding 1 (order JSON with
+addresses stays in `event_publication`, no purge) and finding 4 (legacy DTD copies in `app/`). Recorded as ADR-0007 and ADR-0016
+addenda and in design-spec "As built (T-ORDER)". Findings 5 and 6 (nits): `-Pe2e` was run green by me; no change.
+**Changes:** `PurchaseOrderXml.xmlSafe` drops illegal XML 1.0 characters; `OrderOptions` maps `CA/NY/TX` and adds an empty selected
+option when nothing matches (states and countries); template label for that option. Tests (red first for both): `PurchaseOrderXmlTests`
+(illegal characters dropped, tab and emoji kept), `OrderOptionsTests`, `OrderFormFieldsTests`. No contract file touched.
+**Evidence:** `./mvnw spotless:apply && ./mvnw -q verify` green; `./mvnw -q verify -Pe2e` green (953 tests in both reports, 0 failures).

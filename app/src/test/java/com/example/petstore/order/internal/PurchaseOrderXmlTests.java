@@ -285,4 +285,43 @@ class PurchaseOrderXmlTests {
     assertThatThrownBy(() -> PurchaseOrderXml.validate(xml))
         .isInstanceOf(IllegalStateException.class);
   }
+
+  @Test
+  void charactersIllegalInXmlAreDroppedSoTheDocumentStaysValid() throws Exception {
+    OrderContact dirty =
+        new OrderContact(
+            "Fa\u0000m\u0008",
+            "Gi\u001Fv",
+            "1 \uFFFE St",
+            "",
+            "Ci\uD800ty",
+            "Texas",
+            "1",
+            "USA",
+            "a@b.c",
+            "5\u000B5");
+    OrderPlaced event = order(dirty, dirty, Locale.US, usOrder().lines(), usOrder().total());
+
+    String xml = PurchaseOrderXml.write(event);
+
+    Document doc = parse(xml);
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//FamilyName")).isEqualTo("Fam");
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//GivenName")).isEqualTo("Giv");
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//StreetName")).isEqualTo("1  St");
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//City")).isEqualTo("City");
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//Phone")).isEqualTo("55");
+  }
+
+  @Test
+  void tabsNewlinesAndSupplementaryCharactersAreKept() throws Exception {
+    OrderContact c =
+        new OrderContact(
+            "A\tB", "G", "1 St", "", "C", "Texas", "1", "USA", "a@b.c", "\uD83D\uDC1F");
+    OrderPlaced event = order(c, c, Locale.US, usOrder().lines(), usOrder().total());
+
+    Document doc = parse(PurchaseOrderXml.write(event));
+
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//FamilyName")).isEqualTo("A\tB");
+    assertThat(text(doc, "/PurchaseOrder/BillingInfo//Phone")).isEqualTo("\uD83D\uDC1F");
+  }
 }

@@ -197,7 +197,28 @@ final class PurchaseOrderXml {
 
   /** A null value is an empty element (design-spec §5). */
   private static void text(Element parent, String name, String value) {
-    append(parent, name).setTextContent(value == null ? "" : value);
+    append(parent, name).setTextContent(value == null ? "" : xmlSafe(value));
+  }
+
+  /**
+   * Drops the characters XML 1.0 cannot carry (control characters, lone surrogates, U+FFFE and
+   * U+FFFF). Free text from a form or the API may hold them, and one such character would fail the
+   * DTD check after the user already has the confirmation, leaving the hand-off to fail again on
+   * every restart.
+   */
+  static String xmlSafe(String value) {
+    StringBuilder out = new StringBuilder(value.length());
+    value
+        .codePoints()
+        .filter(c ->
+            c == 0x9
+                || c == 0xA
+                || c == 0xD
+                || (c >= 0x20 && c <= 0xD7FF)
+                || (c >= 0xE000 && c <= 0xFFFD)
+                || (c >= 0x10000 && c <= 0x10FFFF))
+        .forEach(out::appendCodePoint);
+    return out.toString();
   }
 
   private static String serialize(Document doc) {

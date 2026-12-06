@@ -6,14 +6,18 @@ import java.util.Map;
 
 /**
  * The option lists of the order form (design-spec §8; FR-58): states and countries, and shipping
- * without China. Unlike the account forms, a value outside the list is never added: a user whose
- * account holds one (the demo state {@code CA}) simply sees the first option selected.
+ * without China. Unlike the account forms, a value outside the list is never added as an option:
+ * legacy state codes map to their option, anything else leaves the empty option selected.
  */
 final class OrderOptions {
 
   static final List<String> STATES = List.of("California", "New York", "Texas");
   static final List<String> BILLING_COUNTRIES = List.of("USA", "Canada", "Japan", "China");
   static final List<String> SHIPPING_COUNTRIES = List.of("USA", "Canada", "Japan");
+
+  /** The two-letter codes the legacy seed stores, to the form's values. */
+  private static final Map<String, String> STATE_CODES =
+      Map.of("CA", "California", "NY", "New York", "TX", "Texas");
 
   private static final Map<String, String> STATE_KEYS =
       Map.of(
@@ -50,11 +54,24 @@ final class OrderOptions {
     return options(SHIPPING_COUNTRIES, COUNTRY_KEYS, current);
   }
 
+  /**
+   * The options with the current value selected. A legacy state code ({@code CA}) selects its
+   * option. If nothing matches, an empty selected option comes first, so the browser does not
+   * silently choose the first real one; a required field then fails validation until the user
+   * picks.
+   */
   private static List<Option> options(
       List<String> values, Map<String, String> keys, String current) {
+    String wanted = current == null ? "" : STATE_CODES.getOrDefault(current, current);
     List<Option> options = new ArrayList<>();
+    boolean selected = false;
     for (String value : values) {
-      options.add(new Option(value, keys.get(value), value.equals(current)));
+      boolean match = value.equals(wanted);
+      selected |= match;
+      options.add(new Option(value, keys.get(value), match));
+    }
+    if (!selected) {
+      options.add(0, new Option("", null, true));
     }
     return List.copyOf(options);
   }

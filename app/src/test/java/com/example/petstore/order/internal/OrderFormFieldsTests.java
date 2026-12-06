@@ -84,4 +84,11 @@ class OrderFormFieldsTests {
     assertThat(form.billTo()).isEqualTo(account);
     assertThat(form.shipTo()).isEqualTo(account);
   }
+
+  @Test
+  void prefillKeepsTheStoredValuesAsTheyAre() {
+    ContactInfo account = new ContactInfo("F", "G", "S1", "", "C", "CA", "Z", "USA", "T", "m@x.y");
+
+    assertThat(OrderFormFields.prefill(account).billTo().state()).isEqualTo("CA");
+  }
 }
