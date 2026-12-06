@@ -1114,3 +1114,50 @@ production class.
 - Red, with `-Dcontract.pending=shared,catalog,cart,customer,order` (pom unchanged): 55 tests, 55 failures, all
   404 instead of 302/200 (no endpoints).
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures.
+
+## 2026-12-05 — T-CT-CUSTOMER: owner decisions before writing the tests
+
+**Gaps found** (prime directive):
+- No doc stated the HTML field names of the account forms. design-spec §3 uses `_a`/`_b` for `order.do`, which
+  matches the legacy names.
+- FR-56's clause "if no purchasable line remains, checkout behaves as an empty cart" needs a signed-on checkout,
+  but the §13 map listed FR-56 under `cart` only, so T-CT-CART could not test it.
+
+**Owner decisions**
+- The account, order and sign-up forms keep the legacy field names. They are listed in design-spec §8.
+- FR-56 [empty checkout] is added to the `order` row of the §13 FR → slice map and is tested in T-CT-ORDER
+  (deviation, ADR-0020).
+
+## 2026-12-05 — T-CT-CUSTOMER: contract tests for slice `customer`
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/customer/`, all tagged `customer`. The only
+production imports are the contract-surface `UserRegistration` (FR-41 seam) and Spring's
+`DataAccessResourceFailureException`.
+- `Pages` gained `options`/`selected` for `<select>` (support addendum), with the new unit test class
+  `testsupport/PageSelectTests` (2 tests). The tests ran red (compile failure) first, then green.
+- `CustomerContract` (abstract): sign-on, sign-up step 1 and step 2, account update with the legacy field names,
+  j2ee's seed account (`Populate-UTF8.xml:116-142`), and a distinct test account. Tests that change an account
+  sign up their own user, so the seeded demo accounts stay unchanged for tests running in random order.
+- parity: `AccountContractTest` (FR-13, 18, 24 [customer.screen, customer.do], 31 [create-customer form], 35, 36,
+  42, 43), `AccountTextContractTest` (FR-19: create_customer, customer, update_customer, mylist × 3 locales).
+- deviation: `AccountFixesContractTest` (FR-25 ADR-0010; FR-39 and FR-40 ADR-0009; FR-44 and FR-45 ADR-0013;
+  FR-46, 47 and 48 ADR-0016), `SignUpFailureContractTest` (FR-41; ADR-0009), `AccountApiContractTest`
+  (FR-75 account; ADR-0004).
+
+**Findings and limits**
+- FR-31: the legacy demo card number on the create form, `0100-001-0001` (`create_customer.jsp:134`), has 11
+  digits, but design-spec §8 requires 12–19. Submitting the pre-filled form unchanged would fail validation.
+  Raised with the owner; no test depends on submitting it.
+- FR-13 "up to 10 products": the largest category (DOGS) has 6 products, so the limit cannot be observed.
+- FR-46 and FR-47 field-error wording uses new keys (§8) with no legacy evidence. The tests check the re-render,
+  the kept values and the unchanged account.
+- FR-42 expiry: the separator format is not specified. The test accepts `04/04` with or without spaces, as
+  legacy showed `month / year` (`customer.jsp:141`).
+- FR-40: the response to `createcustomer.do` without a valid pending sign-up is not specified, so it is not
+  asserted. The test checks that the session never shows j2ee's account and that j2ee's password is unchanged.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,cart,signon,order` (pom unchanged): 63 tests, 62 failures and 1
+  error. The causes: 404 instead of 302/200/401 (no endpoints), and the seam context fails to load (no
+  `UserRegistration` bean).
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, 0 failures.

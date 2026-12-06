@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.test.web.servlet.MvcResult;
@@ -22,6 +23,8 @@ public final class Pages {
   private static final Pattern FORM =
       Pattern.compile("<form\\b[^>]*>.*?</form>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
   private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+  private static final Pattern SELECT =
+      Pattern.compile("<select\\b[^>]*>.*?</select>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
   /** A link: its path (no query) and its decoded query parameters (first value of each). */
   public record Link(String path, Map<String, String> params) {}
@@ -81,6 +84,32 @@ public final class Pages {
       forms.add(new Form(method, action.path(), Collections.unmodifiableMap(fields)));
     }
     return forms;
+  }
+
+  /** The option values of the {@code <select name=...>}, in order; empty if there is none. */
+  public static List<String> options(String html, String name) {
+    return selectOptions(html, name).stream()
+        .map(tag -> tag.attribute("value").orElse(""))
+        .toList();
+  }
+
+  /** The value of the option marked {@code selected} in the named select, if any. */
+  public static Optional<String> selected(String html, String name) {
+    return selectOptions(html, name).stream()
+        .filter(tag -> tag.has("selected"))
+        .map(tag -> tag.attribute("value").orElse(""))
+        .findFirst();
+  }
+
+  private static List<HtmlTags.Tag> selectOptions(String html, String name) {
+    Matcher select = SELECT.matcher(html);
+    while (select.find()) {
+      List<HtmlTags.Tag> tags = HtmlTags.startTags(select.group());
+      if (tags.get(0).attribute("name").filter(name::equals).isPresent()) {
+        return tags.stream().filter(tag -> tag.name().equals("option")).toList();
+      }
+    }
+    return List.of();
   }
 
   private static Link toLink(String href) {

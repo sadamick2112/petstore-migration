@@ -371,6 +371,15 @@ erDiagram
 | Profile | Language ∈ {en_US, ja_JP, zh_CN}; favourite category ∈ {BIRDS, CATS, DOGS, FISH, REPTILES}; my-list and banner booleans. |
 | Cart update | Integer; ≤0 or non-numeric removes; >999 gives field message `cart.quantity.max`, line unchanged. |
 
+- HTML form field names keep the legacy names (owner decision 2026-12-05, T-CT-CUSTOMER):
+  - account create (`createcustomer.do`) and edit (`customer.do` `action=update`), from `P/docroot/create_customer.jsp`
+    and `edit_customer.jsp`: `family_name_a`, `given_name_a`, `address_1_a`, `address_2_a`, `city_a`,
+    `state_or_province_a`, `postal_code_a`, `country_a`, `email_a`, `telephone_number_a`, `credit_card_number`,
+    `credit_card_type`, `credit_card_expiry_month`, `credit_card_expiry_year`, `language`, `favorite_category`,
+    `mylist_on`, `banners_on`;
+  - order (`order.do`), from `P/docroot/enter_order_information.jsp`: the same contact names with suffix `_a`
+    (billing) and `_b` (shipping);
+  - sign-up step 1 (`createuser.do`): `j_username`, `j_password`, `j_password_2`.
 - Option lists: state {California, New York, Texas}. Country: account form {USA (United States), Canada, Japan,
   China}; order billing the same; order shipping without China.
 - Message keys are `<form>.<field>.<rule>` (for example `contact.familyName.required`), English in the base bundle.
@@ -503,7 +512,8 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
   - Addendum (owner decision 2026-12-05, T-CT-CATALOG): shared page helpers also live in `contract/support/`:
     `LegacyText` (rows of `contract/text/<locale>.tsv` by key or screen prefix) and `Pages` (`text` with references
     decoded and whitespace collapsed, `<a href>` links with decoded parameters, `<form>` method/action/fields,
-    `body` as UTF-8). Unit tests: `testsupport/PageHelpersTests`. A slice may add a package-private abstract base
+    `body` as UTF-8, `options`/`selected` of a `<select>`). Unit tests: `testsupport/PageHelpersTests`,
+    `PageSelectTests`. A slice may add a package-private abstract base
     (e.g. `contract/catalog/CatalogContract`) for browser-like steps; the tag meta-test skips abstract classes.
   - DTD fixtures: `contract/dtd/{PurchaseOrder,ContactInfo,Address,CreditCard,LineItem}.dtd`, byte copies of
     `legacy/petstore1.3.1_02/src/components/<component>/src/com/sun/j2ee/blueprints/<component>/rsrc/schemas/`.
@@ -544,7 +554,7 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
 | `cart` | FR-15, FR-19 [cart screen], FR-34 [cart actions], FR-49–51, FR-53–56, FR-57 [cart total], FR-74, FR-75 [cart] |
 | `signon` | FR-19 [sign-on screens], FR-21–23, FR-24 [`signon_welcome.screen`], FR-26–30, FR-31 [sign-on form], FR-32, FR-33, FR-34 [`signoff.do`], FR-37, FR-38, FR-52, FR-75 [csrf] |
 | `customer` | FR-13, FR-18, FR-19 [account screens], FR-24 [`customer.screen`, `customer.do`], FR-25 [`update_customer.screen`], FR-31 [create-customer form], FR-35, FR-36, FR-39–48, FR-75 [account] |
-| `order` | FR-19 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
+| `order` | FR-19 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-56 [empty checkout], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
 
 ### Contract surface (created by T-SCAFFOLD as signatures; method bodies throw `UnsupportedOperationException` until their slice)
 ```java
