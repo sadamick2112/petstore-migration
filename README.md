@@ -81,7 +81,7 @@ How it behaves:
 ## The legacy source (`legacy/`)
 
 `legacy/` holds the original Pet Store 1.3.1_02 source. It is used as read-only evidence for the migration. It is
-**not in Git**, because of its license: each file is listed in `.gitignore`. To set it up on a fresh clone, unzip the
+**not in Git**, because of its license: the whole folder is ignored by the `legacy/` rule in `.gitignore`. To set it up on a fresh clone, unzip the
 `petstore1.3.1_02` download into `legacy/`, so that this file exists:
 
 ```

@@ -826,3 +826,22 @@ T-README is scheduled after T-ORDER, so this is an interim README that T-README 
 - `/petstore/` returned 404 (no screens before T-SHARED and T-CATALOG; the README says so).
 - The dev H2 files were created in `app/data/`, which is git-ignored.
 - The jar run with `--spring.profiles.active=dev,legacy-images` was checked earlier in T-IMG-LOCAL.
+
+---
+
+## 2026-12-05 — `.gitignore`: one `legacy/` rule
+
+**Input:** an owner request, following the interim README entry above.
+- `.gitignore` listed the 747 legacy files one by one, with no rule for the folder.
+- So any extra file in `legacy/` (a second download, a stray build output) could have been committed by accident.
+
+**Changes**
+- `.gitignore`: the 747 per-file `legacy/…` lines are replaced by one commented `legacy/` rule (763 → 18 lines).
+- `README.md`: the sentence about how `legacy/` is ignored.
+- The earlier entry's remark "no folder rule" no longer holds.
+
+**Evidence**
+- `git ls-files legacy`: 0 tracked files before and after.
+- `git check-ignore` on every file under `legacy/`: all are ignored.
+- `git status --ignored` outside `legacy/`: unchanged apart from `.gitignore` itself.
+- `scripts/check-legacy.sh` reads files from disk, not Git, so it is unaffected.
