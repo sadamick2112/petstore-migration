@@ -32,6 +32,26 @@ DOC = """# Image prompts
 """
 
 
+DOC_WITH_ADDITION = DOC.replace(
+    "## Subjects to confirm",
+    """## Additions (not legacy files)
+
+| Path | Size (px) | Subject | Subject source | Prompt |
+|---|---|---|---|---|
+| `images/fish1.jpg` | 120x90 | Angelfish | seed | Flat vector angelfish |
+
+## Subjects to confirm""",
+)
+
+
+def write_jpeg(directory, name, width, height):
+    """A minimal JPEG header: SOI, an APP0 segment, then SOF0 with the size (no image data)."""
+    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00" + bytes(9)
+    sof0 = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, height, width, 1) + bytes(3)
+    with open(os.path.join(directory, name), "wb") as f:
+        f.write(b"\xff\xd8" + app0 + sof0)
+
+
 def write_gif(directory, name, width, height):
     with open(os.path.join(directory, name), "wb") as f:
         f.write(b"GIF89a" + struct.pack("<HH", width, height))
@@ -108,10 +128,62 @@ class Mismatches(Fixture):
             cip.read_list(doc)
 
 
+class Additions(Fixture):
+    def setUp(self):
+        super().setUp()
+        write_gif(self.images, "bird1.gif", 120, 90)
+        write_gif(self.images, "us_flag.gif", 22, 15)
+        self.write_doc(DOC_WITH_ADDITION)
+
+    def run_with_additions(self):
+        return subprocess.run(
+            [sys.executable, "-I", SCRIPT, "--doc", self.doc, "--images", self.images, "--with-additions"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_additions_are_read_from_their_own_section(self):
+        self.assertEqual({"images/fish1.jpg": (120, 90)}, cip.read_additions(DOC_WITH_ADDITION))
+        self.assertNotIn("images/fish1.jpg", cip.read_list(DOC_WITH_ADDITION))
+
+    def test_legacy_check_passes_when_the_addition_is_not_a_legacy_file(self):
+        proc = self.run_script()
+        self.assertEqual(0, proc.returncode, proc.stdout)
+
+    def test_legacy_check_fails_if_an_addition_is_a_legacy_file(self):
+        write_jpeg(self.images, "fish1.jpg", 120, 90)
+        proc = self.run_script()
+        self.assertEqual(1, proc.returncode)
+        self.assertIn("addition is a legacy file: images/fish1.jpg", proc.stdout)
+
+    def test_app_check_needs_the_addition_at_its_size(self):
+        proc = self.run_with_additions()
+        self.assertEqual(1, proc.returncode)
+        self.assertIn("missing from the folder: images/fish1.jpg", proc.stdout)
+        write_jpeg(self.images, "fish1.jpg", 100, 90)
+        proc = self.run_with_additions()
+        self.assertIn("images/fish1.jpg: list says 120x90, JPEG header says 100x90", proc.stdout)
+        write_jpeg(self.images, "fish1.jpg", 120, 90)
+        proc = self.run_with_additions()
+        self.assertEqual(0, proc.returncode, proc.stdout)
+        self.assertIn("2 paths match", proc.stdout)
+        self.assertIn("1 addition matches", proc.stdout)
+
+    def test_an_addition_that_repeats_a_listed_path_fails(self):
+        doc = DOC_WITH_ADDITION.replace("`images/fish1.jpg` | 120x90", "`images/bird1.gif` | 120x90")
+        with self.assertRaisesRegex(ValueError, "listed twice: images/bird1.gif"):
+            cip.read_all(doc)
+
+
 class HeaderOnly(Fixture):
     def test_reads_only_the_ten_byte_header(self):
         write_gif(self.images, "bird1.gif", 120, 90)
         self.assertEqual((120, 90), cip.gif_size(os.path.join(self.images, "bird1.gif")))
+
+    def test_reads_the_jpeg_size_from_its_sof_segment(self):
+        write_jpeg(self.images, "fish1.jpg", 120, 90)
+        self.assertEqual((120, 90), cip.image_size(os.path.join(self.images, "fish1.jpg")))
 
     def test_rejects_a_file_that_is_not_a_gif(self):
         with open(os.path.join(self.images, "x.gif"), "wb") as f:

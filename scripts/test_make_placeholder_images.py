@@ -21,15 +21,24 @@ class Generate(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_every_listed_path_gets_a_gif_of_the_listed_size(self):
+    def test_every_listed_path_gets_an_image_of_the_listed_size(self):
         written, skipped = mpi.generate(DOC, self.out)
         with open(DOC, encoding="utf-8") as f:
-            listed = cip.read_list(f.read())
-        self.assertEqual(42, len(written))
+            listed = cip.read_all(f.read())
+        self.assertEqual(43, len(written))  # 42 legacy paths + the fish1.jpg addition
         self.assertEqual([], skipped)
         self.assertEqual(sorted(p.removeprefix("images/") for p in listed), sorted(os.listdir(self.out)))
         for path, size in listed.items():
-            self.assertEqual(size, cip.gif_size(os.path.join(self.out, path.removeprefix("images/"))), path)
+            self.assertEqual(size, cip.image_size(os.path.join(self.out, path.removeprefix("images/"))), path)
+
+    def test_the_fish1_addition_is_a_labeled_jpeg_placeholder(self):
+        mpi.generate(DOC, self.out)
+        with Image.open(os.path.join(self.out, "fish1.jpg")) as im:
+            self.assertEqual("JPEG", im.format)
+            self.assertEqual((120, 90), im.size)
+            self.assertIn(b"Generated placeholder", im.info["comment"])
+            self.assertIn(b"Subject: Angelfish", im.info["comment"])
+        self.assertTrue(mpi.is_placeholder(os.path.join(self.out, "fish1.jpg")))
 
     def test_each_gif_is_labeled_as_a_generated_placeholder(self):
         mpi.generate(DOC, self.out)
@@ -56,7 +65,7 @@ class Generate(unittest.TestCase):
             before = f.read()
         written, skipped = mpi.generate(DOC, self.out)
         self.assertEqual(["dog1.gif"], skipped)
-        self.assertEqual(41, len(written))
+        self.assertEqual(42, len(written))
         with open(owner, "rb") as f:
             self.assertEqual(before, f.read())
 
@@ -65,7 +74,7 @@ class Generate(unittest.TestCase):
         with open(os.path.join(self.out, "splash.gif"), "rb") as f:
             first = f.read()
         written, _ = mpi.generate(DOC, self.out)
-        self.assertEqual(42, len(written))
+        self.assertEqual(43, len(written))
         with open(os.path.join(self.out, "splash.gif"), "rb") as f:
             self.assertEqual(first, f.read())
 

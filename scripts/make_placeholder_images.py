@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Create interim placeholder GIFs at every legacy image path (ADR-0025 addendum, owner request 2026-12-05).
 
-For each row of the "## Prompt list" table in docs/image-prompts.md, this writes a flat tile of exactly the listed
-pixel size: a per-category color, the row's Subject text and, where there is room, the word "placeholder".
-Each GIF carries a comment that marks it as a generated placeholder. The legacy images are never opened: the paths,
+For each row of the "## Prompt list" and "## Additions (not legacy files)" tables in docs/image-prompts.md, this
+writes a flat tile of exactly the listed pixel size, as a GIF (or a JPEG for a .jpg path): a per-category color, the row's Subject text and, where there is room, the word "placeholder".
+Each file carries a comment that marks it as a generated placeholder. The legacy images are never opened: the paths,
 sizes and subjects come from the list only.
 
 The placeholders are interim. The owner's AI-generated images (docs/image-prompts.md) replace them file by file. A
@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 DEFAULT_DOC = "docs/image-prompts.md"
 DEFAULT_OUT = "app/src/main/resources/static/images"
-SECTION = "## Prompt list"
+SECTIONS = ("## Prompt list", "## Additions (not legacy files)")
 ROW_RE = re.compile(r"^\|\s*`images/([^`]+)`\s*\|\s*(\d+)x(\d+)\s*\|\s*([^|]+?)\s*\|")
 COMMENT = "Generated placeholder, not the legacy artwork (ADR-0025). Subject: {subject}"
 MARK = b"Generated placeholder"
@@ -50,11 +50,11 @@ BORDER_DARKEN = 0.75
 
 
 def read_rows(doc_text):
-    """[(file name, width, height, subject)] from the prompt-list table."""
+    """[(file name, width, height, subject)] from the prompt-list and additions tables."""
     rows, inside = [], False
     for line in doc_text.splitlines():
         if line.startswith("## "):
-            inside = line.strip() == SECTION
+            inside = line.strip() in SECTIONS
             continue
         m = ROW_RE.match(line) if inside else None
         if m:
@@ -106,7 +106,7 @@ def render(width, height, subject, name):
                 draw.text((x, y - b[1]), ln, fill=TEXT, font=font)
                 y += b[3] - b[1] + 2
             break
-    return img.convert("P", palette=Image.Palette.ADAPTIVE, colors=64)
+    return img
 
 
 def is_placeholder(path):
@@ -125,9 +125,12 @@ def generate(doc_path, out_dir):
         if os.path.exists(path) and not is_placeholder(path):
             skipped.append(name)
             continue
-        render(width, height, subject, name).save(
-            path, format="GIF", comment=COMMENT.format(subject=subject).encode("utf-8")
-        )
+        img = render(width, height, subject, name)
+        comment = COMMENT.format(subject=subject).encode("utf-8")
+        if name.lower().endswith((".jpg", ".jpeg")):
+            img.save(path, format="JPEG", quality=90, comment=comment)
+        else:
+            img.convert("P", palette=Image.Palette.ADAPTIVE, colors=64).save(path, format="GIF", comment=comment)
         written.append(name)
     return written, skipped
 
