@@ -81,7 +81,9 @@ token (ADR-0011).
 | any other path | any | shared | localized 404 (FR-26, FR-73) | |
 
 - GET on a POST-only action returns 405 (FR-34). A GET to `cart.do` with an `action` parameter matches no GET
-  mapping and returns 405.
+  mapping and returns 405. Note for T-CART (owner decision 2026-12-05, contract review Q1): with a GET mapping
+  restricted by `params = "!action"`, Spring MVC may answer 400 for such a request. T-CART must produce 405
+  explicitly, for example with a GET mapping on `cart.do` with `params = "action"` that answers 405.
 - CSRF is checked before routing: a POST without a valid token gets 403 on any path, known or not. A POST with a
   token to an unknown or nested path gets the localized 404 (FR-26, FR-73).
 - Controllers map exact paths only, so nested paths never match a controller (FR-26).
@@ -164,7 +166,7 @@ sequenceDiagram
   C->>K: put(EST-1, 1)
   U->>C: GET cart.screen
   C->>K: lines in insertion order
-  C->>G: items(ids, locale)
+  C->>G: item(id, locale) for each line
   G-->>C: views (missing in locale -> en_US text, not purchasable)
   C-->>U: lines, Money total over purchasable lines
 ```
@@ -202,8 +204,9 @@ otherwise `CustomerService.update` (an empty card number keeps the stored one) �
 302 `customer.screen`.
 
 **Locale change** (FR-14–17): `GET changelocale.do?locale=ja_JP` → an unknown value becomes `en_US` →
-`CurrentLocale.set` → redirect to `referring_screen` (parameter, else the `Referer` path) only if it is in
-`ScreenPaths` with the same context, else `main.screen`. The cart is re-priced on next view because prices are never
+`CurrentLocale.set` → redirect to `referring_screen` (parameter, else the `Referer` path **and query**) only if
+the path is in `ScreenPaths` with the same context, else `main.screen`. The query string is kept, so the user returns
+to the same page, e.g. `category.screen?category_id=FISH` (ADR-0018 addendum: FR-16 return). The cart is re-priced on next view because prices are never
 stored in the cart.
 
 **Errors** (FR-72–74): an exception goes to `@ControllerAdvice` (HTML) or `@RestControllerAdvice` (`/api/v1`), mapped
@@ -370,9 +373,23 @@ erDiagram
 | Profile | Language ∈ {en_US, ja_JP, zh_CN}; favourite category ∈ {BIRDS, CATS, DOGS, FISH, REPTILES}; my-list and banner booleans. |
 | Cart update | Integer; ≤0 or non-numeric removes; >999 gives field message `cart.quantity.max`, line unchanged. |
 
+- HTML form field names keep the legacy names (owner decision 2026-12-05, T-CT-CUSTOMER):
+  - account create (`createcustomer.do`) and edit (`customer.do` `action=update`), from `P/docroot/create_customer.jsp`
+    and `edit_customer.jsp`: `family_name_a`, `given_name_a`, `address_1_a`, `address_2_a`, `city_a`,
+    `state_or_province_a`, `postal_code_a`, `country_a`, `email_a`, `telephone_number_a`, `credit_card_number`,
+    `credit_card_type`, `credit_card_expiry_month`, `credit_card_expiry_year`, `language`, `favorite_category`,
+    `mylist_on`, `banners_on`;
+  - order (`order.do`), from `P/docroot/enter_order_information.jsp`: the same contact names with suffix `_a`
+    (billing) and `_b` (shipping);
+  - sign-up step 1 (`createuser.do`): `j_username`, `j_password`, `j_password_2`.
 - Option lists: state {California, New York, Texas}. Country: account form {USA (United States), Canada, Japan,
   China}; order billing the same; order shipping without China.
 - Message keys are `<form>.<field>.<rule>` (for example `contact.familyName.required`), English in the base bundle.
+  Contract tests assert a field error by its English base-bundle text in en_US (owner decision 2026-12-05, contract
+  review S3; ADR-0016 addendum).
+  Trade-off accepted (owner, 2026-12-05): the tests read `messages.properties` itself, so a wording change in an
+  implementation task moves the expected text, even after the suite is locked; the key stays the contract. These texts are new in the migration, so `messages.properties` is their only
+  source; the tests cite the key.
   The keys in the base bundle (T-BUNDLES):
   - `signup.username.{required,size,chars}`, `signup.password.{required,size}`, `signup.password2.match`;
   - `contact.{familyName,givenName,street1,city,zip,phone}.required`, `contact.state.{required,invalid}`,
@@ -420,6 +437,9 @@ erDiagram
 
 Unknown paths raise `NoResourceFoundException` (Spring 6.1+) and reach the handler. The 404 page never includes the
 requested path.
+The `not_found` page uses the standard layout (banner, sidebar, footer) in the current locale, which is what makes it
+"localized": its own `not_found.*` texts are new and exist only in the base bundle (§7, OOS-12). Owner decision
+2026-12-05 (T-CT-SHARED).
 
 ## 11. Configuration (`application.yml`)
 
@@ -487,6 +507,31 @@ requested path.
   - `FixedTestBeans`: `Clock` fixed at `2026-01-15T10:00:00Z` in zone UTC, a fixed `NonceSource`, and
     `CorrelationIdSupplier` returning `test-correlation-id`;
   - helpers for `data-amount`/`data-currency`, the CSRF token, and waiting for the outbox.
+  - As built (T-CT-BASE): `ContractTestBase` takes `MockMvc` through its constructor and offers `get`/`post`
+    builders that add the `/petstore` context path (MockMvc ignores `server.servlet.context-path`). The reset is
+    `FlywayResetExtension`: before every top-level `@SpringBootTest` class whose context has the `test` profile,
+    contract or not, Flyway `clean` + `migrate`, then `PurchaseOrderOutbox.clear()` if that bean exists. It is
+    registered globally by JUnit extension autodetection (`META-INF/services`, limited by
+    `junit.jupiter.extensions.autodetection.include` to that class). Helpers: `Prices`/`Price`, `Csrf`
+    (hidden `_csrf` input; `X-CSRF-TOKEN`), `OutboxAwait` (Awaitility; `documents`, `staysEmpty`). HTML is read
+    with the JDK only. The fixed `NonceSource` returns bytes `0, 1, 2, …`. Their unit tests live in
+    `com.example.petstore.testsupport`, because any test under `contract` must carry contract tags.
+  - Addendum (owner decision 2026-12-05, T-CT-CATALOG): shared page helpers also live in `contract/support/`:
+    `LegacyText` (rows of `contract/text/<locale>.tsv` by key or screen prefix) and `Pages` (`text` with references
+    decoded and whitespace collapsed, `<a href>` links with decoded parameters, `<form>` method/action/fields,
+    `body` as UTF-8, `options`/`selected` of a `<select>`, `utf8Html` for FR-20). Unit tests:
+    `testsupport/PageHelpersTests`, `PageSelectTests`, `PageUtf8Tests`.
+  - Contract review addendum (2026-12-05): `BaseMessages` reads the English base bundle for the new field-error texts
+    only (ADR-0016 addendum); `OutboxAwait.document(outbox, orderId)` and `staysAt(outbox, count, period)`, because
+    methods of a class share the outbox and run in random order (each test reads its own order by ID and compares
+    "nothing handed off" with the count before the action); `FlywayResetExtension` waits (up to 10 s) until the
+    Modulith `EventPublicationRegistry` has no incomplete publication before it cleans, when the context has an
+    outbox, and fails if hand-offs stay incomplete. Unit tests: `BaseMessagesTests`, `OutboxAwaitByIdTests`,
+    `FlywayResetWaitTests`. The failure message names the test class and each stuck publication (ID, event type name,
+    target identifier; never the event's contents). A slice may add a package-private abstract base
+    (e.g. `contract/catalog/CatalogContract`) for browser-like steps; the tag meta-test skips abstract classes.
+  - DTD fixtures: `contract/dtd/{PurchaseOrder,ContactInfo,Address,CreditCard,LineItem}.dtd`, byte copies of
+    `legacy/petstore1.3.1_02/src/components/<component>/src/com/sun/j2ee/blueprints/<component>/rsrc/schemas/`.
 
 ### Tags and names
 - Each test carries exactly one of `parity` or `deviation` and exactly one slice tag.
@@ -501,10 +546,14 @@ requested path.
   All REST tests are tagged `deviation`.
 - **Pending gate:** the pom property `contract.pending` (Surefire/Failsafe `excludedGroups`) starts as
   `shared,catalog,cart,signon,customer,order`. It only shrinks: each slice task removes its own tag.
-- **E2E:** journeys live in package `contract.e2e` (tag `order`). The default build excludes the package, and
-  Failsafe includes it only in the `e2e` profile.
+- **E2E:** journeys live in package `contract.e2e` (tag `order`). The default build excludes the package from test
+  compilation (`maven-compiler-plugin` `testExcludes`) and from Surefire/Failsafe; the `e2e` profile compiles it and
+  Failsafe includes it only there (ADR-0022 addendum, T-CT-ORDER). Journeys extend `contract/e2e/JourneyContract`
+  (random port, Playwright headless Chromium).
 - **Tag meta-test:** a unit test in `com.example.petstore.testsupport` (`ContractTagMetaTests` with
   `ContractTagRules`) enforces the tag and name rules.
+  It also requires a contract `@TestFactory` to return only `DynamicTest`s, no `DynamicContainer` (ADR-0022
+  addendum, S5 probe).
   `equivalence_matrix.py` reads parity vs deviation from the `[ADR-…]` prefix, and the FR → slice map below to
   report slices that are still pending.
 - **Display names in the JUnit XML:** Surefire and Failsafe use `JUnit5Xml30StatelessReporter` with
@@ -517,12 +566,12 @@ requested path.
 ### FR → slice map (latest slice needed; T-CT tasks follow it)
 | Slice | FRs (test parts in brackets when an FR is split across slices) |
 |---|---|
-| `shared` | FR-16, FR-20, FR-71, FR-73 |
-| `catalog` | FR-01–12, FR-14, FR-17, FR-19 [catalog screens], FR-69, FR-70, FR-72, FR-75 [catalog, search] |
-| `cart` | FR-15, FR-19 [cart screen], FR-34 [cart actions], FR-49–51, FR-53–56, FR-57 [cart total], FR-74, FR-75 [cart] |
-| `signon` | FR-19 [sign-on screens], FR-21–23, FR-24 [`signon_welcome.screen`], FR-26–30, FR-31 [sign-on form], FR-32, FR-33, FR-34 [`signoff.do`], FR-37, FR-38, FR-52, FR-75 [csrf] |
-| `customer` | FR-13, FR-18, FR-19 [account screens], FR-24 [`customer.screen`, `customer.do`], FR-25 [`update_customer.screen`], FR-31 [create-customer form], FR-35, FR-36, FR-39–48, FR-75 [account] |
-| `order` | FR-19 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
+| `shared` | FR-16, FR-20 [error pages], FR-71, FR-73 |
+| `catalog` | FR-01–12, FR-14, FR-17, FR-19 [catalog screens], FR-20 [catalog screens], FR-69, FR-70, FR-72, FR-75 [catalog, search] |
+| `cart` | FR-15, FR-19 [cart screen], FR-20 [cart screen], FR-34 [cart actions], FR-49–51, FR-53–56, FR-57 [cart total], FR-74, FR-75 [cart] |
+| `signon` | FR-19 [sign-on screens], FR-20 [sign-on screens], FR-21–23, FR-24 [`signon_welcome.screen`], FR-26–30, FR-31 [sign-on form], FR-32, FR-33, FR-34 [`signoff.do`], FR-37, FR-38, FR-52, FR-75 [csrf] |
+| `customer` | FR-13, FR-18, FR-19 [account screens], FR-20 [account screens], FR-24 [`customer.screen`, `customer.do`], FR-25 [`update_customer.screen`], FR-31 [create-customer form], FR-35, FR-36, FR-39–48, FR-75 [account] |
+| `order` | FR-19 [checkout screens], FR-20 [checkout screens], FR-24 [`enter_order_information.screen`], FR-25 [`order.do`], FR-56 [empty checkout], FR-57 [order and XML total], FR-58–68, FR-75 [orders], E2E journeys |
 
 ### Contract surface (created by T-SCAFFOLD as signatures; method bodies throw `UnsupportedOperationException` until their slice)
 ```java

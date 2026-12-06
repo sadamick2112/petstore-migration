@@ -931,3 +931,367 @@ Changing the T-IMG-LOCAL tests was part of the owner's Q2 and N2 decisions.
     `LegacyImagesConfigTests` cases went from 3 to 5).
   - `check_image_prompts.py --with-additions`: 42 + 1 match.
   - `scripts/check-legacy.sh`: unchanged.
+
+## 2026-12-05 — T-CT-BASE: contract support
+
+**What changed**
+- S5 probe first (tasks.md item 6). A throwaway class (deleted) showed that with the phrased-name reporter each
+  parameterized or dynamic invocation's XML name starts with the method's `@DisplayName`, except inside a nested
+  `DynamicContainer`, where the container's name leads. Recorded in an ADR-0022 addendum. `ContractTagRules` gained
+  rule `FLAT_FACTORY` (a contract factory returns only `DynamicTest`s); no `name=` rule is needed.
+- `contract/support/` (test sources):
+  - `ContractTestBase`: `@SpringBootTest`, `@AutoConfigureMockMvc`, the `test` profile, `@Import(FixedTestBeans)`,
+    MockMvc taken through the constructor, and `get`/`post` builders that add the `/petstore` context path.
+  - `FixedTestBeans`: `@Primary` `Clock` fixed at 2026-01-15T10:00:00Z UTC, a `NonceSource` returning bytes 0, 1, 2, …,
+    and a `CorrelationIdSupplier` returning `test-correlation-id`. The bean names differ from production's, so no
+    overriding is needed.
+  - `FlywayResetExtension`: Flyway clean + migrate, then the outbox is cleared, before every top-level
+    `@SpringBootTest` class on the `test` profile (criterion 4). It fails fast if a test-profile context has no
+    Flyway bean. It is registered globally by JUnit autodetection, limited to this one class
+    (`junit-platform.properties`, `META-INF/services/org.junit.jupiter.api.extension.Extension`).
+  - `Prices`/`Price` (`data-amount`/`data-currency`), `Csrf` (hidden `_csrf` input, `X-CSRF-TOKEN`), `OutboxAwait`
+    (Awaitility: `documents`, `staysEmpty`), and the package-private `HtmlTags`. Only the JDK is used; no new
+    dependency.
+- `contract/dtd/`: the five PurchaseOrder 1.1 DTDs (PurchaseOrder, ContactInfo, Address, CreditCard, LineItem), byte
+  copies (`cmp`-checked) of `legacy/petstore1.3.1_02/src/components/*/src/com/sun/j2ee/blueprints/*/rsrc/schemas/`,
+  with their Sun copyright header. The `main/resources/dtd/` copy for the adapter self-check is left to T-ORDER (production code).
+- No contract test was written: T-CT-BASE maps to no FR (design-spec §13 map).
+- design-spec §13 notes the as-built support and the factory rule. No technology-guide change: Awaitility and JUnit
+  autodetection come with the allowed test dependencies.
+
+**Files:** `app/src/test/java/com/example/petstore/contract/support/*` (8 files);
+`app/src/test/resources/contract/dtd/*.dtd` (5); `app/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension`;
+`app/src/test/resources/junit-platform.properties`; `testsupport/ContractTagRules.java`; new unit tests in
+`testsupport/`: `FlywayResetExtensionTests` (7), `ContractTestBaseTests` (7), `HtmlHelpersTests` (8),
+`OutboxAwaitTests` (6), `DtdFixturesTests` (5), `ContractFactoryRuleTests` (3) with `fixtures/FactoryFixtures`;
+`docs/adr/0022-test-strategy.md`, `docs/design-spec.md`, `docs/tasks.md`.
+
+The support unit tests live in `testsupport`, not next to the code: any `@Test` under `contract` must carry contract
+tags (meta-test). No T-TOOLING test was edited; the factory-rule tests are a new class.
+
+**Test evidence**
+- Red: `test-compile` failed on the missing `contract.support` package and `ContractTagRules.FLAT_FACTORY`.
+- Green: the `testsupport` tests ran 48 tests OK.
+- `./mvnw verify` with `contract.pending=shared,catalog,cart,signon,customer,order`: BUILD SUCCESS, Surefire 75 tests,
+  0 failures and 0 errors (39 before). Spotless check passed. The log shows the reset before `ContractTestBaseTests`,
+  `TestProfileContextTests` and `DefaultImagesTests`, and none for the dev, prod and legacy-images contexts.
+- `./mvnw verify -Pe2e` was not run in this task.
+
+## 2026-12-05 — T-CT-SHARED: owner decisions before writing the tests
+
+**Gaps found** (prime directive):
+- FR-16: design-spec §3 said "the `Referer` path", but legacy returned the user to the same page with its
+  parameters (`ClientStateTag.java:123-160`, `ClientStateFlowHandler.java:70-101`; AUD-12 Preserve).
+- FR-73: the `not_found` texts are new and exist only in the base bundle (OOS-12), so nothing in legacy shows what a
+  "localized" 404 page looks like.
+
+**Owner decisions**
+- FR-16: the redirect keeps the `Referer` query string. Recorded in an ADR-0018 addendum and in design-spec §3.
+- FR-73: the 404 page counts as localized because it renders the standard layout in the current locale. Its legacy
+  banner text comes from `contract/text/*.tsv`. The `not_found` message itself is not asserted. Recorded in
+  design-spec §10.
+
+## 2026-12-05 — T-CT-SHARED: contract tests for slice `shared`
+
+**What changed:** four classes in `app/src/test/java/com/example/petstore/contract/shared/`. Each is tagged `shared` +
+`deviation`, extends `ContractTestBase` and drives the app black-box through MockMvc. They import no production class.
+- `LocaleReturnContractTest` (FR-16, ADR-0018): 8 tests. The redirect returns to a known screen and keeps its query
+  (owner decision above). It goes to `main.screen` when there is no Referer, or the Referer is an unknown screen, an
+  action, another context or another site. Legacy client-state fields are ignored.
+- `Utf8ResponseContractTest` (FR-20, ADR-0018): the 404 page in en_US/ja_JP/zh_CN declares `text/html;charset=UTF-8`,
+  and its bytes decode as UTF-8 to the locale's legacy banner text.
+- `LandingContractTest` (FR-71, ADR-0027): `/petstore/` and `/petstore/index.jsp` → 302 to `/petstore/main.screen`.
+- `NotFoundContractTest` (FR-73, ADR-0015): an unknown `*.screen` or `*.do` gives 404 with the locale's legacy banner
+  text, in all three locales. The marker name is never echoed, and the check requires the real page body.
+- Expected texts come from `contract/text/*.tsv` (generated from the legacy JSPs), cited per row with the JSP line.
+- Not tested in this slice: the `referring_screen` parameter (its format is not specified; the banner link relies on
+  the Referer), UTF-8 request decoding (no shared endpoint echoes input), a POST to an unknown `*.do` (needs a CSRF
+  token from a signed-on page; covered with FR-26/FR-75 in `signon`), and UTF-8 on other slices' screens (FR-19 per
+  slice).
+
+**Test evidence**
+- Diagnostic run with `-Dcontract.pending=catalog,cart,signon,customer,order` (pom unchanged): 21 tests, 21 failures,
+  all because nothing is implemented yet (status 404 instead of 302, and no banner text on the bare 404). A first run
+  had `neverEchoesTheRequestedName` passing on an empty body, so it now also requires the real 404 page.
+- JUnit XML names start with `[FR-nn][ADR-nnnn]` for all 21 cases, parameterized ones included.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 75 tests, 0 failures. The meta-test checked
+  the new classes, and no contract test ran.
+- `equivalence_matrix.py` (output to a scratch file): Pending 75, no gaps; FR-16, 20, 71 and 73 are Pending.
+
+## 2026-12-05 — T-CT-CATALOG: contract tests for slice `catalog`
+
+**Owner decision:** the page helpers shared by all slices go in `contract/support/` (a T-CT-BASE addendum):
+`LegacyText` and `Pages`, with `testsupport/PageHelpersTests` (6 tests). Recorded in design-spec §13. The
+tests were written before the helpers, but no red run was recorded: the first run was green.
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/catalog/`, all tagged `catalog`, black-box
+through MockMvc. The only production import is the contract-surface `CatalogService` (the FR-72 failure seam,
+type-level `@MockitoSpyBean`, injected through the constructor).
+- `CatalogContract` (abstract): `sessionIn(locale)` via `changelocale.do`, `page(...)`, item and product link
+  IDs, and prices compared by value.
+- parity: `BrowseContractTest` (FR-01–05, FR-12), `SearchContractTest` (FR-06), `LocaleContractTest` (FR-10, 14,
+  17), `CatalogTextContractTest` (FR-19 catalog screens × 3 locales, all table rows except `banner.sign_out`),
+  `EscapingContractTest` (FR-69).
+- deviation: `SearchRulesContractTest` (FR-07, 08, 09; ADR-0019), `NotInLocaleContractTest` (FR-11; ADR-0018),
+  `NoPopulateContractTest` (FR-70; ADR-0005), `GeneralErrorContractTest` (FR-72; ADR-0015),
+  `CatalogApiContractTest` (FR-75 catalog and search; ADR-0004).
+- Expected values come from `Populate-UTF8.xml` (line cited per value), the legacy JSPs, Page.java and
+  `CatalogDAOSQL.xml`. Search sets were derived by applying the legacy SEARCH_ITEMS SQL to the seed with a
+  throwaway script outside the repo, not with the app.
+
+**Not testable or left open**
+- FR-09 cap at 50: the longest seed list has 28 rows, so the cap cannot be observed. Only "count > 50 is
+  served" is tested.
+- FR-02 ordering in ja_JP/zh_CN: the legacy collation of `order by name` is not confirmed, so order is asserted
+  in en_US only; ja shows the names.
+- Product item order and search order: legacy has no ORDER BY, so they are compared as sets.
+- FR-05 attributes: legacy item.jsp shows `attr1` only, so only the first attribute is asserted.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,cart,signon,customer,order` on the command line (pom unchanged):
+  71 tests, 68 failures and 2 errors. The causes: 404 instead of 200/302 (no controllers), the context fails
+  to load for the seam spy (no `CatalogService` bean), and an empty JSON body. `/Populate` passed against an
+  empty app, so it now also requires the localized 404 page and fails.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures. The meta-test
+  checked the new classes.
+
+## 2026-12-05 — T-CT-CART: contract tests for slice `cart`
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/cart/`, all tagged `cart`. Forms are posted
+with the CSRF token read from the pages (REST: `GET /api/v1/csrf`). The only production import is the
+contract-surface `CatalogService` (the FR-74 seam).
+- `CartContract` (abstract): locale switch, CSRF, `cart.do` POSTs, and reading `cart.screen` (line order,
+  `itemQuantity_<id>` values, prices).
+- parity: `CartContractTest` (FR-15, 49, 50, 51), `CartTextContractTest` (FR-19 cart screen × 3 locales, empty
+  and with a line).
+- deviation: `CartRulesContractTest` (FR-53–56; ADR-0020), `CartTotalContractTest` (FR-57 cart total; ADR-0017,
+  exact `data-amount` at the currency scale), `CartPostOnlyContractTest` (FR-34 cart actions; ADR-0011, including
+  one REST case `[FR-34][ADR-0011][ADR-0004]`), `CartLookupFailureContractTest` (FR-74; ADR-0015),
+  `CartApiContractTest` (FR-75 cart; ADR-0004).
+- Prices come from `Populate-UTF8.xml` (lines cited). Totals were worked out by hand in comments.
+
+**Not testable in this slice or left open**
+- FR-56, "if no purchasable line remains, checkout behaves as an empty cart": this needs a signed-on checkout
+  (`order` slice), but the §13 map lists FR-56 under `cart` only. Not tested; raised with the owner.
+- FR-54 field message: `cart.quantity.max` is a new, base-only text with no legacy evidence. The test checks the
+  re-render (200, not 302) and the unchanged line, not the wording.
+- FR-56 "marked not purchasable": the marker's markup and text are not specified. The test checks the en_US text
+  and the missing price.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,signon,customer,order` (pom unchanged): 40 tests, 39 failures and
+  1 error. The causes: 404 instead of 302/200 (no endpoints), and the seam context fails to load (no
+  `CatalogService` bean).
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures.
+
+## 2026-12-05 — T-CT-SIGNON: contract tests for slice `signon`
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/signon/`, all tagged `signon`. They import no
+production class.
+- `SignonContract` (abstract): locale switch, CSRF from the sign-on form, `j_signon_check` POST, and reading the
+  redirect path and `Set-Cookie`. The legacy demo password `j2ee` (`Populate-UTF8.xml:72-84`) is a labeled demo
+  constant.
+- parity: `SignonContractTest` (FR-21, 22, 23, 24 [signon_welcome.screen], 29, 31 [sign-on form], 32, 33, 38,
+  52), `SignonTextContractTest` (FR-19: signon, signon_error, signon_welcome, signoff, duplicate_account × 3
+  locales).
+- deviation: `SignonFixesContractTest` (FR-26 ADR-0010; FR-27 and FR-28 ADR-0009; FR-30 ADR-0014; FR-34
+  [signoff.do] ADR-0011; FR-37 ADR-0012), `CsrfApiContractTest` (FR-75 [csrf]; ADR-0004).
+- FR-24's server-side forward is asserted with MockMvc `forwardedUrl("/signon.screen")` and no `Location`.
+  MockMvc does not run the forward itself.
+
+**Not testable in this slice or left open**
+- FR-30 URL-encoding of the `bp_signon` value: the demo usernames have no characters that need encoding, and a
+  new user can only be created through `createcustomer.do` (`customer` slice). Only HttpOnly and SameSite=Lax are
+  tested.
+- FR-37 "creates nothing": step 1 never creates a user (ADR-0009), and "no pending registration" is only
+  observable through `create_customer.screen` (`customer` slice). The test checks that the sign-up form is
+  re-rendered and that the create-customer form is not shown. Field-error wording uses new keys (§8) with no
+  legacy evidence, so it is not asserted.
+- FR-24 for `customer.screen`, `customer.do` and `enter_order_information.screen` belongs to the `customer` and
+  `order` slices (§13 map).
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,cart,customer,order` (pom unchanged): 55 tests, 55 failures, all
+  404 instead of 302/200 (no endpoints).
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures.
+
+## 2026-12-05 — T-CT-CUSTOMER: owner decisions before writing the tests
+
+**Gaps found** (prime directive):
+- No doc stated the HTML field names of the account forms. design-spec §3 uses `_a`/`_b` for `order.do`, which
+  matches the legacy names.
+- FR-56's clause "if no purchasable line remains, checkout behaves as an empty cart" needs a signed-on checkout,
+  but the §13 map listed FR-56 under `cart` only, so T-CT-CART could not test it.
+
+**Owner decisions**
+- The account, order and sign-up forms keep the legacy field names. They are listed in design-spec §8.
+- FR-56 [empty checkout] is added to the `order` row of the §13 FR → slice map and is tested in T-CT-ORDER
+  (deviation, ADR-0020).
+
+## 2026-12-05 — T-CT-CUSTOMER: contract tests for slice `customer`
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/customer/`, all tagged `customer`. The only
+production imports are the contract-surface `UserRegistration` (FR-41 seam) and Spring's
+`DataAccessResourceFailureException`.
+- `Pages` gained `options`/`selected` for `<select>` (support addendum), with the new unit test class
+  `testsupport/PageSelectTests` (2 tests). The tests ran red (compile failure) first, then green.
+- `CustomerContract` (abstract): sign-on, sign-up step 1 and step 2, account update with the legacy field names,
+  j2ee's seed account (`Populate-UTF8.xml:116-142`), and a distinct test account. Tests that change an account
+  sign up their own user, so the seeded demo accounts stay unchanged for tests running in random order.
+- parity: `AccountContractTest` (FR-13, 18, 24 [customer.screen, customer.do], 31 [create-customer form], 35, 36,
+  42, 43), `AccountTextContractTest` (FR-19: create_customer, customer, update_customer, mylist × 3 locales).
+- deviation: `AccountFixesContractTest` (FR-25 ADR-0010; FR-39 and FR-40 ADR-0009; FR-44 and FR-45 ADR-0013;
+  FR-46, 47 and 48 ADR-0016), `SignUpFailureContractTest` (FR-41; ADR-0009), `AccountApiContractTest`
+  (FR-75 account; ADR-0004).
+
+**Findings and limits**
+- FR-31: the legacy demo card number on the create form, `0100-001-0001` (`create_customer.jsp:134`), has 11
+  digits, but design-spec §8 requires 12–19. Submitting the pre-filled form unchanged would fail validation.
+  Raised with the owner; no test depends on submitting it.
+- FR-13 "up to 10 products": the largest category (DOGS) has 6 products, so the limit cannot be observed.
+- FR-46 and FR-47 field-error wording uses new keys (§8) with no legacy evidence. The tests check the re-render,
+  the kept values and the unchanged account.
+- FR-42 expiry: the separator format is not specified. The test accepts `04/04` with or without spaces, as
+  legacy showed `month / year` (`customer.jsp:141`).
+- FR-40: the response to `createcustomer.do` without a valid pending sign-up is not specified, so it is not
+  asserted. The test checks that the session never shows j2ee's account and that j2ee's password is unchanged.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,cart,signon,order` (pom unchanged): 63 tests, 62 failures and 1
+  error. The causes: 404 instead of 302/200/401 (no endpoints), and the seam context fails to load (no
+  `UserRegistration` bean).
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, 0 failures.
+
+## 2026-12-05 — T-CT-ORDER: contract tests for slice `order` and the browser journeys
+
+**Owner decision:** `contract.e2e` is compiled only in the `e2e` profile. `app/pom.xml` has a compiler
+`testExclude` in the default build, which the profile overrides. Recorded in an ADR-0022 addendum and design-spec
+§13.
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/order/` and `contract/e2e/`, all tagged
+`order`. The only production imports are contract-surface types: `PurchaseOrderOutbox` and `PlacedOrderDocument`,
+plus `OrderEvents` and `OrderIdAllocator` as failure seams.
+- `OrderContract` (abstract): sign-on, cart, `order.do` with the legacy `_a`/`_b` names, and a PurchaseOrder reader
+  that validates against `contract/dtd/` (JDK JAXP, classpath-only entity resolver), with XPath helpers.
+- parity: `CheckoutContractTest` (FR-24 [enter_order_information.screen], FR-58, 59, 63),
+  `OrderIdContractTest` (FR-60, one method: 10011 then 10012), `RollbackHandOffContractTest` (FR-64, seam
+  `OrderEvents`), `CheckoutTextContractTest` (FR-19 checkout screens × 3 locales).
+- deviation: `EmptyCartOrderContractTest` (FR-61, ADR-0006, one method), `CheckoutRulesContractTest` (FR-25
+  [order.do] ADR-0010; FR-56 [empty checkout] ADR-0020; FR-57 [order and XML total] ADR-0017; FR-62 ADR-0016;
+  FR-65 and FR-67 ADR-0007; FR-68 ADR-0008), `CheckoutFailureContractTest` (FR-66, ADR-0007, seams
+  `OrderIdAllocator` and `OrderEvents`), `OrderApiContractTest` (FR-75 orders; ADR-0004).
+- e2e (`-Pe2e`): `CheckoutJourneyContractTest` (FR-59: browse → cart → sign on → checkout) and
+  `SignUpAndLocaleJourneyContractTest` (FR-39 sign-up; FR-16 locale switch).
+- Expected values: the seed (`Populate-UTF8.xml`, lines cited), the legacy JSPs and DTDs, ADR-0008's dummy card,
+  and the fixed clock. Totals were worked out by hand. Order IDs are asserted exactly only in the two
+  single-method classes, because each class starts from a fresh database and methods run in random order.
+
+**Not testable or left open**
+- FR-66 "cart read" failure and "listener failure after commit does not reach the user": §13 has no seam for
+  either (only `OrderIdAllocator` and `OrderEvents`). Not tested.
+- FR-68 "masked in the event": the event is not observable black-box, and seams are for failure injection only.
+  Only the XML is tested.
+- FR-67 zone: the configured zone is not varied (test profile UTC), so only the fixed-clock date is asserted.
+- FR-58 state/country pre-fill: legacy pre-filled only the text inputs (`enter_order_information.jsp:57-320`), so
+  the selects' pre-selection is not asserted. Their option values follow design-spec §8.
+- The journeys were not run in a browser: they are tag-excluded while `order` is pending, so no browser was
+  downloaded.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,cart,signon,customer` (pom unchanged): 47 MockMvc tests, 47 errors.
+  The causes: no `PurchaseOrderOutbox` bean (constructor parameter not resolved), and the seam contexts fail to
+  load. Journeys (`-Pe2e`, Failsafe): 3 errors for the same reason. The meta-test passed over the e2e classes.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, 0 failures.
+- `./mvnw clean verify -Pe2e` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, Failsafe 0 run.
+
+## 2026-12-05 — Contract-suite review: owner decisions and fixes
+
+The reviewer subagent reviewed the contract suite (commits 2e7c3e5..f9b1edf) and requested changes: four
+blockers (B1–B4), seven should-fix findings (S1–S7) and four nits (N1–N4). The owner was interviewed and decided:
+- **Scope:** fix all blockers, S1, S2, S5, S7 and the nits, then re-run the reviewer.
+- **S3 field errors:** in en_US, assert the English base-bundle text (ADR-0016 addendum; design-spec §8).
+- **S4 FR-40:** the session ends signed on as the new user (ADR-0009 addendum).
+- **docs/tasks.md:** an uncommitted change that un-ticked T-CT-CART..ORDER was discarded; the tasks stay done.
+- **Q1:** keep 405 for `GET cart.do?action=…`; design-spec §2 note for T-CART.
+- **Q2:** the §3 cart flow calls `item(id, locale)` per line (matches the contract surface and the FR-74 seam).
+- **Q4:** FR-20 is checked per slice: the §13 map gains FR-20 [<slice> screens] for every slice.
+
+**Fixes**
+
+| Finding | Change |
+|---|---|
+| B1 | FR-33 signs on as `j2ee-ja` and asserts ja texts that exist (`signoff.thanks`, `signoff.come_again`); ja has no `signoff.heading` (`empty-keys.tsv`). |
+| B2 | `SignonContract.demoUser(locale)`; FR-22 checks "not forwarded to sign-on"; `SignonTextContractTest` signs on as each locale's demo user. |
+| B3 | Order tests read their own document by order ID (`OrderContract.orderDocument`, `OutboxAwait.document`) and compare "nothing handed off" with a baseline (`staysAt`); FR-63 checks exactly one new document. |
+| B4 | `CartApiContractTest` sends the page form's token in `X-CSRF-TOKEN`; `GET /api/v1/csrf` stays with signon. |
+| S1 | FR-63 asserts the `locale` attribute is specified, and a ja_JP order carries `locale="ja_JP"`. |
+| S2 | The reset waits for in-flight hand-offs (Modulith `EventPublicationRegistry`) before cleaning; the order-placing text tests wait for their own hand-off. |
+| S3 | FR-37, FR-46, FR-47, FR-54 and FR-62 assert the field error (base text by key). |
+| S4 | FR-40 asserts the session shows aud2user's own account and aud2user can sign on. |
+| S5 | The sign-up journey selects en_US explicitly. |
+| S7 | The signed-on `signon_welcome` text check includes the locale's `banner.sign_out`. |
+| N2 | Sign-up test passwords are labelled test values (`TEST_PASSWORD`, `pw-for-tests`). |
+| N4 | FR-48 resubmit asserts the stored state `CA` is kept. |
+| N1, N3 | Accepted as is (GET locale links are allowed by §2; the total is the last price, as `cart.jsp:94`). |
+| Q4 | New deviation classes `CatalogUtf8ContractTest`, `CartUtf8ContractTest`, `SignonUtf8ContractTest`, `AccountUtf8ContractTest`, `CheckoutUtf8ContractTest` (ja_JP and zh_CN). |
+
+Changing contract tests from earlier T-CT tasks was the owner's decision (fix scope above); the suite is not yet
+approved or locked.
+
+**Test evidence**
+- TDD red then green for the support changes: `FlywayResetWaitTests` (3), `OutboxAwaitByIdTests` (4),
+  `BaseMessagesTests` (2), `PageUtf8Tests` (2) failed to compile first, then passed.
+- All contract tests with `-Dcontract.pending=none` (diagnostic, pom unchanged): 328 tests, 270 failures, 58
+  errors, 0 passing against the unimplemented app.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 94 tests, 0 failures (83 before).
+- `./mvnw clean verify -Pe2e`: BUILD SUCCESS, Surefire 94 tests, Failsafe 0 run.
+- `equivalence_matrix.py`: Pending 75, no gaps.
+
+## 2026-12-05 — Contract-suite re-review fixes
+
+The reviewer re-checked df7b00d: B1–B4, S1–S5, S7 and N2 resolved; one blocker in the N4 fix.
+- Blocker: `AccountFixesContractTest` FR-48 used `"\bCA\b"` (a backspace in a Java string, not a word boundary),
+  so it could never pass; now `"\\bCA\\b"`. With `-Dcontract.pending=none` the test fails for the expected reason
+  (404, no app yet).
+- FR-22 now also asserts a positive sign-on marker: `banner.sign_out` in the user's own locale
+  (`Populate-UTF8.xml:110,139,168,197`).
+- `Pages.utf8Html` and the shared FR-20 test require exactly `text/html` (`equalsTypeAndSubtype`), with a new
+  `PageUtf8Tests` case for `text/*`.
+- The tautological `document(...).orderId()` checks now assert the document's `UserId`; `OrderApiContractTest` uses
+  `handedOff()`; the shared FR-20 Javadoc names the per-slice classes.
+- Open for the owner: FR-20 per slice leaves out `signoff`, `duplicate_account` and `mylist` (reviewer finding 2);
+  `BaseMessages` reads production `messages.properties`, so a later text change moves the expected value
+  (reviewer question 1); the reset's fail-fast message could name the publications (finding 8, optional).
+- `./mvnw clean verify` and `clean verify -Pe2e`: BUILD SUCCESS, Surefire 94 tests, 0 failures; Failsafe 0 run.
+
+## 2026-12-05 — Contract suite: last owner decisions before approval
+
+- **FR-20 per slice:** keep the representative subset. The `*Utf8ContractTest` classes cover the main screens of each
+  slice in ja_JP and zh_CN; `signoff`, `duplicate_account` and `mylist` are left out on purpose (their text is
+  covered by the FR-19 tests, and all of them render through the same layout and encoding).
+- **Field-error texts:** keep reading `messages.properties`. A wording change in an implementation task changes the
+  expected text, even after the lock; the key is the contract. Noted in design-spec §8.
+- **Reset failure message:** `FlywayResetExtension` now names the test class and each stuck publication (ID, event
+  type name, target identifier; no event contents). `FlywayResetWaitTests` has a new case; the message builder is
+  null-safe.
+- Next step chosen: fix and commit only; no third review.
+- `./mvnw clean verify` and `clean verify -Pe2e`: BUILD SUCCESS, Surefire 95 tests, 0 failures; Failsafe 0 run.
+
+## 2026-12-05 — T-CT-APPROVE: contract suite approved
+
+The owner approved the contract suite (`app/src/test/java/com/example/petstore/contract/**` and
+`app/src/test/resources/contract/**`) and asked for this commit. The owner then removes `.claude/TESTS_UNLOCKED`,
+which locks the folders (the marker is git-ignored).
+
+**Acceptance evidence**
+1. FR coverage: a scan of every `@DisplayName` (wrapped annotations included) finds all of FR-01–75, each under
+   its slice tag.
+2. Reviewer: two review rounds. The first found blockers B1–B4 (fixed in df7b00d). The second found one blocker, the
+   FR-48 regex, fixed in aa5a5cc. The reviewer did not re-check that fix or the later commit d27576f; the owner
+   accepted this and approved the suite.
+3. Commit: "test: approved contract suite".
+4. `./mvnw clean verify` and `clean verify -Pe2e` with all six slices pending: BUILD SUCCESS, Surefire 95 tests,
+   0 failures; Failsafe 0 run (d27576f).
+
+**From here:** slice tasks (T-SHARED onward) start by removing their tag from `contract.pending`. The contract folders
+are locked; a contract test that looks wrong is raised with the owner, never edited.

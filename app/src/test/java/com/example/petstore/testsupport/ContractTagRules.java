@@ -2,6 +2,9 @@ package com.example.petstore.testsupport;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -11,6 +14,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.platform.commons.annotation.Testable;
@@ -28,6 +32,10 @@ import org.junit.platform.commons.support.ReflectionSupport;
  *   <li>Parity: {@code [FR-nn] …}. Deviation: {@code [FR-nn][ADR-nnnn] …}, optionally followed by
  *       {@code [ADR-0004]} for a REST test ({@code [FR-nn][ADR-0004] …} alone is a REST test on a
  *       parity FR).
+ *   <li>A test factory (a test method that returns something) returns only {@code DynamicTest}s,
+ *       never a {@code DynamicContainer}: with the phrased-name reporter, a container's own name
+ *       would lead the JUnit XML name instead of the method's {@code [FR-nn]} display name
+ *       (ADR-0022 addendum, T-CT-BASE probe).
  * </ul>
  *
  * Whether the ADR matches the requirement row is checked by {@code scripts/equivalence_matrix.py}.
@@ -46,6 +54,9 @@ final class ContractTagRules {
   static final String PARITY_NAME = "parity display name '[FR-nn] <text>' with no ADR";
   static final String DEVIATION_NAME =
       "deviation display name '[FR-nn][ADR-nnnn] <text>' or '[FR-nn][ADR-nnnn][ADR-0004] <text>'";
+  static final String FLAT_FACTORY =
+      "a test factory returning only DynamicTest (Stream, Collection, Iterable, Iterator or array"
+          + " of DynamicTest), no DynamicContainer";
 
   private static final Pattern PARITY_PATTERN = Pattern.compile("^\\[FR-\\d{2}] \\S.*");
   private static final Pattern DEVIATION_PATTERN =
@@ -89,6 +100,10 @@ final class ContractTagRules {
       broken.add(ONE_SLICE);
     }
 
+    if (!returnsOnlyDynamicTests(method)) {
+      broken.add(FLAT_FACTORY);
+    }
+
     Optional<String> name =
         AnnotationSupport.findAnnotation(method, DisplayName.class).map(DisplayName::value);
     if (name.isEmpty()) {
@@ -101,6 +116,26 @@ final class ContractTagRules {
       }
     }
     return broken;
+  }
+
+  /** True for a void test, or a factory whose declared elements are {@code DynamicTest}. */
+  private static boolean returnsOnlyDynamicTests(Method method) {
+    Type type = method.getGenericReturnType();
+    if (type == void.class || type == DynamicTest.class) {
+      return true;
+    }
+    if (type instanceof Class<?> array && array.isArray()) {
+      return array.getComponentType() == DynamicTest.class;
+    }
+    if (type instanceof ParameterizedType generic && generic.getActualTypeArguments().length == 1) {
+      Type element = generic.getActualTypeArguments()[0];
+      if (element instanceof WildcardType wildcard) {
+        return wildcard.getUpperBounds().length == 1
+            && wildcard.getUpperBounds()[0] == DynamicTest.class;
+      }
+      return element == DynamicTest.class;
+    }
+    return false;
   }
 
   private static boolean isDeviationName(String name) {
