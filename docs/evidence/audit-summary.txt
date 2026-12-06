@@ -1,0 +1,13 @@
+# Audit dispositions by section, counted from docs/discovery/audit.md (AUD-1 to AUD-77).
+# Produced by: python3 docs/evidence/summarize.py . audit
+# Deviation = the disposition text contains the marker 'deviation)'.
+
+A finding whose disposition names several parts (e.g. Preserve X; Fix Y) counts once in each column it names.
+
+| Area | Findings | Fix in migration | Deviation (user-visible fix) | Preserve | Follow-up | Mixed | Unclassified |
+|---|---|---|---|---|---|---|---|
+| Security | 27 | 22 | 9 | 10 | 2 | 7 | 0 |
+| Data integrity and concurrency | 22 | 18 | 8 | 11 | 0 | 7 | 0 |
+| Operability | 19 | 15 | 3 | 10 | 1 | 7 | 0 |
+| Code health | 9 | 8 | 0 | 1 | 1 | 1 | 0 |
+| **Total** | 77 | 63 | 20 | 32 | 4 | 22 | 0 |

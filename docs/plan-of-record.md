@@ -1703,3 +1703,72 @@ addenda and in design-spec "As built (T-ORDER)". Findings 5 and 6 (nits): `-Pe2e
 option when nothing matches (states and countries); template label for that option. Tests (red first for both): `PurchaseOrderXmlTests`
 (illegal characters dropped, tab and emoji kept), `OrderOptionsTests`, `OrderFormFieldsTests`. No contract file touched.
 **Evidence:** `./mvnw spotless:apply && ./mvnw -q verify` green; `./mvnw -q verify -Pe2e` green (953 tests in both reports, 0 failures).
+
+## 2026-12-06 — T-CI (workflow written; owner steps open)
+**Changes:** `.github/workflows/ci.yml`: on push and pull request, JDK 21 (Temurin, Maven cache), `contract.pending` empty check,
+`./mvnw verify`, `./mvnw verify -Pe2e`, `scripts/equivalence_matrix.py` and upload of `docs/equivalence-matrix.md`
+(`if: !cancelled()`), and a separate Gitleaks job (`gitleaks/gitleaks-action@v2`, full history, uses `.gitleaks.toml`). Read-only token
+permissions; no deployment. No contract file touched.
+**Evidence (local):** `cd app && ./mvnw -q verify` green; workflow YAML parses; the pending check's `sed` yields empty on the current pom;
+`equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none. The workflow itself has not run on GitHub.
+**Open (owner):** (1) push and confirm a green run; (2) Gitleaks proof (acceptance 5): on a throwaway branch, add a fake secret in a file
+outside the allowlist, confirm the scan fails, delete the branch. `tasks.md` left unticked until then.
+**Note:** the action choice (`gitleaks-action@v2`) is not named in the docs. It needs no license for a personal repo; an organization repo
+would need `GITLEAKS_LICENSE`. Tell me if you prefer the plain binary.
+
+## 2026-12-06 — T-CI done (owner-run evidence)
+**Green run (owner push of `task/T-CI`, commit 972fda9):** Actions run 47709417814: `build` passed (contract.pending check, `verify`,
+`verify -Pe2e`, equivalence matrix, artifact upload) and `gitleaks` passed.
+**Gitleaks proof (acceptance 5):** throwaway branch `throwaway/gitleaks-proof` (commit 9a65772) added a fake GitHub-style token in
+`scripts/testdata-proof/fake-secret.env`, outside the `.gitleaks.toml` allowlist. Actions run 47709994916: `gitleaks` failed as expected,
+`build` passed. The branch is never merged and was deleted after the proof (owner).
+**Follow-up (not done):** Actions deprecation warnings (`setup-java@v4`, Node 20 actions); bump versions in a later change.
+
+## 2026-12-06 — T-CI: action versions bumped (Node 24)
+`ci.yml`: `checkout` v4→v7, `setup-java` v4→v6, `upload-artifact` v4→v7, `gitleaks-action` v2→v3. Each new major declares `using: node24`
+(read from its `action.yml`); the Gitleaks v3 notes say inputs and behavior are unchanged. Clears the setup-java and Node 20 warnings. The workflow
+steps are otherwise unchanged. Confirmed: Actions run 47710695113 (commit 2b4397e) green, build and gitleaks; the owner reports the warnings are gone.
+
+## 2026-12-06 — T-README: README completed
+**Changes (README.md only):** replaced the interim status block with an overview and the Boot 3.5 support note (past open-source support,
+no free security patches, OOS-16, ADR-0001); added a "Demo walkthrough" (browse, locale, cart, sign-on with the four demo users, account,
+sign-up, checkout, sign-off, REST API, reset); updated "Build and test" (`contract.pending` now empty, how to build the equivalence matrix);
+added "Continuous integration". Legacy-source note, `scripts/check-legacy.sh` and the image sections were already there and are unchanged.
+**Manual walkthrough (acceptance: a fresh clone follows it to a running app):** `git clone` of branch `task/T-CI` at f83f890 into an empty
+folder (no `legacy/`, no `app/data/`); `./mvnw -q package -DskipTests` then `java -jar target/petstore-0.1.0-SNAPSHOT.jar
+--spring.profiles.active=dev --server.port=18081` started with no environment variable. Checked by curl: landing page; FISH lists
+Angelfish and Goldfish; search `koi` finds EST-4 and EST-5; `/api/v1/items/EST-1?locale=ja_JP` returns 1951 JPY; add to cart; sign on as
+`j2ee`/`j2ee` (Sign out, Rattlesnake and Iguana shown); account shows `****6789`; the order form is pre-filled; submit shows "Your Order is
+Complete", ID 10011, `aaa@bbb.ccc`, empty cart, log line `Order 10011 handed off`. Not checked in a browser: sign-up, locale switch, cart
+quantity edits, sign-off, and the walkthrough text for them comes from the earlier task entries and the contract tests.
+**Note:** the order form's state options have values such as `California` with the label `CA`; my first scripted submit used `CA` and failed
+validation, so the README says to use the form, not hand-built requests.
+**Evidence:** `cd app && ./mvnw -q verify` green; `equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none.
+No code, test or contract file touched; `legacy/` untouched.
+
+## 2026-12-06 — T-EVIDENCE: owner decisions before the reports
+**Gap:** acceptance 3 said the contract diff since the approval commit `eb16626` is empty. It is not: three owner-approved edits
+(`AccountContractTest` demo card, ADR-0026 addendum; `SignonContractTest` banner in any locale, T-SIGNON entry; `SignUpAndLocaleJourneyContractTest`
+`page.title()`, T-ORDER entry). The docs also did not say where captured evidence lives.
+**Decisions (owner):** (1) acceptance 3 now reads "contains only the owner-approved edits recorded in the plan of record"; the executive
+summary shows the real diff and links each edit to its approval. (2) Evidence captures are committed under `docs/evidence/` (text outputs),
+with `docs/equivalence-matrix.md`; every number in `docs/executive-summary.md` cites one of them. No ADR: process decisions, no design change.
+**Files touched:** `docs/tasks.md` (T-EVIDENCE acceptance 1 and 3).
+
+## 2026-12-06 — T-EVIDENCE: reports and executive summary
+**What changed:** `docs/executive-summary.md` (new, from `docs/templates/executive-summary.md`); `docs/equivalence-matrix.md` (generated);
+`docs/evidence/` (new): `repeat-verify.txt`, `contract-diff.txt`, `check-legacy.txt`, `test-summary.txt`, `coverage.txt`,
+`equivalence-by-area.txt`, `audit-summary.txt`, `doc-counts.txt`, and `summarize.py`, the read-only helper that produced the four
+summaries from the matrix, `requirements.md`, `audit.md` and the JUnit/JaCoCo reports. No code, test or contract file touched.
+**Evidence (all at 39922c6):**
+- `scripts/repeat-verify.sh 5`: 5 of 5 runs green, 953 passed and 0 failed each, identical.
+- `./mvnw -q verify -Pe2e`: exit 0; 950 Surefire + 3 Failsafe tests, 0 failed, 0 skipped; 334 in the contract package. JaCoCo lines
+  1542/1572 = 98.1%, branches 398/441 = 90.2% (no gate).
+- `equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none (the task's test).
+- Contract diff since `eb16626` (tag `phase-5-contract-suite`): 3 files, +10 −3, the three owner-approved edits (acceptance 3 as amended).
+- `scripts/check-legacy.sh`: 747 files match the baseline.
+**Environment:** the first local `verify -Pe2e` errored in all 3 journeys ("Failed to create driver": Playwright's bundled Node needs
+`libatomic.so.1`, missing on this WSL machine). Owner decision: the owner installed `libatomic1`; the rerun was green. No code change.
+**Findings recorded in the summary:** the random test order uses one fixed seed (`20260115`), so the repeat runs prove repeatability for
+one order, not independence across orders (follow-up proposed); 22 audit findings have mixed dispositions and count in each column they
+name. The template's example ADR rows did not match the real ADRs and were replaced by the real ones.

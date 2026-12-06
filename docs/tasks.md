@@ -281,7 +281,7 @@ All T-CT tasks follow these rules:
 
 ## Harden and present (Phase 7)
 
-- [ ] **T-CI — GitHub Actions**
+- [x] **T-CI — GitHub Actions**
   - **Goal:** minimal CI (ADR-0023 + addendum).
   - **Acceptance:**
     1. One workflow on push and pull request, JDK 21: `./mvnw verify`, `./mvnw verify -Pe2e`, Gitleaks.
@@ -291,9 +291,11 @@ All T-CT tasks follow these rules:
     5. Gitleaks is proved once: a planted fake secret in a file outside the `.gitleaks.toml` allowlist fails the scan
        (on a throwaway branch, never merged; T-SCAFFOLD review).
   - **Tests:** a green run on the owner's push (the owner pushes).
+  - **Status (2026-12-06):** done. Green run on `task/T-CI` (run 47709417814: build and gitleaks passed). Gitleaks proof on the
+    throwaway branch (run 47709994916): gitleaks failed, build passed. See the plan of record.
   - **Depends on:** T-ORDER
 
-- [ ] **T-README — README**
+- [x] **T-README — README**
   - **Goal:** prerequisites, build, run, test, demo walkthrough, doc links, the legacy-source note (not
     redistributed; how to place it in `legacy/`; `scripts/check-legacy.sh`), and the Boot 3.5 support note
     (OOS-16).
@@ -304,12 +306,13 @@ All T-CT tasks follow these rules:
     local run, the `legacy/` setup, the `legacy-images` profile, build and test, the scripts and the doc links.
     T-README extends it (demo walkthrough, Boot 3.5 support note) rather than starting over.
 
-- [ ] **T-EVIDENCE — Reports and executive summary**
+- [x] **T-EVIDENCE — Reports and executive summary**
   - **Goal:** real numbers for the review.
   - **Acceptance:**
-    1. `scripts/repeat-verify.sh 5` output captured.
+    1. `scripts/repeat-verify.sh 5` output captured in `docs/evidence/`.
     2. `docs/equivalence-matrix.md` generated.
-    3. The contract-diff check since the approval commit is empty.
+    3. The contract-diff check since the approval commit contains only the owner-approved edits recorded in the plan of
+       record (owner decision 2026-12-06; was "is empty"). Output captured in `docs/evidence/`.
     4. `docs/executive-summary.md` filled from the template with every number cited from a report.
   - **Tests:** the matrix shows no gaps and no pending slices.
   - **Depends on:** T-CI, T-README

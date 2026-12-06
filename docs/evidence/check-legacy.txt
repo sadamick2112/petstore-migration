@@ -1,0 +1,4 @@
+# scripts/check-legacy.sh (T-EVIDENCE; PLAYBOOK Phase 7)
+# Run 2026-12-06 at 39922c6
+legacy/ unchanged (747 files match the baseline).
+exit=0

@@ -1,0 +1,5 @@
+# JaCoCo totals from app/target/site/jacoco/jacoco.csv after ./mvnw -q verify -Pe2e, 2026-12-06, at 39922c6
+# Produced by: python3 docs/evidence/summarize.py . coverage
+# The JaCoCo gate is configured with enforcement off (T-SCAFFOLD); these are measured values, not a threshold.
+line: 1542 / 1572 covered = 98.1%
+branch: 398 / 441 covered = 90.2%
