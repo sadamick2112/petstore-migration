@@ -164,7 +164,7 @@ All T-CT tasks follow these rules:
 - [x] **T-CT-CUSTOMER** — slice `customer` in the map. **Depends on:** T-CT-BASE
 - [x] **T-CT-ORDER** — slice `order` in the map, including the Playwright journeys in `contract.e2e` (browse → cart →
   sign on → checkout; sign-up; locale switch). **Depends on:** T-CT-BASE
-- [ ] **T-CT-APPROVE — Review and lock**
+- [x] **T-CT-APPROVE — Review and lock**
   - **Goal:** an approved, locked suite.
   - **Acceptance:**
     1. A grep over the suite shows every FR-01–75 in at least one display name, under its mapped slice tag.

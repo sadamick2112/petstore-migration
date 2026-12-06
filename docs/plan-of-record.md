@@ -1276,3 +1276,22 @@ The reviewer re-checked df7b00d: B1–B4, S1–S5, S7 and N2 resolved; one block
   null-safe.
 - Next step chosen: fix and commit only; no third review.
 - `./mvnw clean verify` and `clean verify -Pe2e`: BUILD SUCCESS, Surefire 95 tests, 0 failures; Failsafe 0 run.
+
+## 2026-12-05 — T-CT-APPROVE: contract suite approved
+
+The owner approved the contract suite (`app/src/test/java/com/example/petstore/contract/**` and
+`app/src/test/resources/contract/**`) and asked for this commit. The owner then removes `.claude/TESTS_UNLOCKED`,
+which locks the folders (the marker is git-ignored).
+
+**Acceptance evidence**
+1. FR coverage: a scan of every `@DisplayName` (wrapped annotations included) finds all of FR-01–75, each under
+   its slice tag.
+2. Reviewer: two review rounds. The first found blockers B1–B4 (fixed in df7b00d). The second found one blocker, the
+   FR-48 regex, fixed in aa5a5cc. The reviewer did not re-check that fix or the later commit d27576f; the owner
+   accepted this and approved the suite.
+3. Commit: "test: approved contract suite".
+4. `./mvnw clean verify` and `clean verify -Pe2e` with all six slices pending: BUILD SUCCESS, Surefire 95 tests,
+   0 failures; Failsafe 0 run (d27576f).
+
+**From here:** slice tasks (T-SHARED onward) start by removing their tag from `contract.pending`. The contract folders
+are locked; a contract test that looks wrong is raised with the owner, never edited.
