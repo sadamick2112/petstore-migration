@@ -202,8 +202,9 @@ otherwise `CustomerService.update` (an empty card number keeps the stored one) �
 302 `customer.screen`.
 
 **Locale change** (FR-14–17): `GET changelocale.do?locale=ja_JP` → an unknown value becomes `en_US` →
-`CurrentLocale.set` → redirect to `referring_screen` (parameter, else the `Referer` path) only if it is in
-`ScreenPaths` with the same context, else `main.screen`. The cart is re-priced on next view because prices are never
+`CurrentLocale.set` → redirect to `referring_screen` (parameter, else the `Referer` path **and query**) only if
+the path is in `ScreenPaths` with the same context, else `main.screen`. The query string is kept, so the user returns
+to the same page, e.g. `category.screen?category_id=FISH` (ADR-0018 addendum: FR-16 return). The cart is re-priced on next view because prices are never
 stored in the cart.
 
 **Errors** (FR-72–74): an exception goes to `@ControllerAdvice` (HTML) or `@RestControllerAdvice` (`/api/v1`), mapped
@@ -420,6 +421,9 @@ erDiagram
 
 Unknown paths raise `NoResourceFoundException` (Spring 6.1+) and reach the handler. The 404 page never includes the
 requested path.
+The `not_found` page uses the standard layout (banner, sidebar, footer) in the current locale, which is what makes it
+"localized": its own `not_found.*` texts are new and exist only in the base bundle (§7, OOS-12). Owner decision
+2026-12-05 (T-CT-SHARED).
 
 ## 11. Configuration (`application.yml`)
 
@@ -487,6 +491,17 @@ requested path.
   - `FixedTestBeans`: `Clock` fixed at `2026-01-15T10:00:00Z` in zone UTC, a fixed `NonceSource`, and
     `CorrelationIdSupplier` returning `test-correlation-id`;
   - helpers for `data-amount`/`data-currency`, the CSRF token, and waiting for the outbox.
+  - As built (T-CT-BASE): `ContractTestBase` takes `MockMvc` through its constructor and offers `get`/`post`
+    builders that add the `/petstore` context path (MockMvc ignores `server.servlet.context-path`). The reset is
+    `FlywayResetExtension`: before every top-level `@SpringBootTest` class whose context has the `test` profile,
+    contract or not, Flyway `clean` + `migrate`, then `PurchaseOrderOutbox.clear()` if that bean exists. It is
+    registered globally by JUnit extension autodetection (`META-INF/services`, limited by
+    `junit.jupiter.extensions.autodetection.include` to that class). Helpers: `Prices`/`Price`, `Csrf`
+    (hidden `_csrf` input; `X-CSRF-TOKEN`), `OutboxAwait` (Awaitility; `documents`, `staysEmpty`). HTML is read
+    with the JDK only. The fixed `NonceSource` returns bytes `0, 1, 2, …`. Their unit tests live in
+    `com.example.petstore.testsupport`, because any test under `contract` must carry contract tags.
+  - DTD fixtures: `contract/dtd/{PurchaseOrder,ContactInfo,Address,CreditCard,LineItem}.dtd`, byte copies of
+    `legacy/petstore1.3.1_02/src/components/<component>/src/com/sun/j2ee/blueprints/<component>/rsrc/schemas/`.
 
 ### Tags and names
 - Each test carries exactly one of `parity` or `deviation` and exactly one slice tag.
@@ -505,6 +520,8 @@ requested path.
   Failsafe includes it only in the `e2e` profile.
 - **Tag meta-test:** a unit test in `com.example.petstore.testsupport` (`ContractTagMetaTests` with
   `ContractTagRules`) enforces the tag and name rules.
+  It also requires a contract `@TestFactory` to return only `DynamicTest`s, no `DynamicContainer` (ADR-0022
+  addendum, S5 probe).
   `equivalence_matrix.py` reads parity vs deviation from the `[ADR-…]` prefix, and the FR → slice map below to
   report slices that are still pending.
 - **Display names in the JUnit XML:** Surefire and Failsafe use `JUnit5Xml30StatelessReporter` with

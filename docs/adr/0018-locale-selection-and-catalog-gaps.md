@@ -50,3 +50,14 @@ No ADR covered `category.screen`, `product.screen` or `item.screen` with an ID t
 unconfirmed. Options offered: (1) **localized 404 (chosen)**; (2) render an empty page with 200. Rule: any category,
 product or item ID with no row in the current locale (an unknown ID, or EST-15 in ja_JP) returns the localized 404
 page. Contract tests: **deviation** (ADR-0018).
+
+## Addendum (2026-12-05): FR-16 return keeps the query string
+Raised in T-CT-SHARED. design-spec §3 said the redirect goes to "the `Referer` path", which would drop the query
+(e.g. `category_id`) and leave the user on a different page. In legacy, `ClientStateTag` re-posted the page's request
+parameters as hidden fields and `ClientStateFlowHandler` forwarded to the referring screen in that same request, so
+the user came back to the same page with its parameters
+(`LS/waf/src/view/taglibs/com/sun/j2ee/blueprints/taglibs/smart/ClientStateTag.java:123-160`,
+`ClientStateFlowHandler.java:70-101`); AUD-12 says "Preserve: the user stays on the same page".
+Options offered: (1) **keep the `Referer` query string (chosen, owner)**; (2) path only; (3) leave it untested.
+Rule: if the `Referer` path is a known screen of this context, the redirect is that path plus its query string;
+otherwise `main.screen`. Nothing from the request is deserialized. Contract tests: **deviation** (ADR-0018).

@@ -141,7 +141,7 @@ All T-CT tasks follow these rules:
 1. Every FR (or bracketed part) listed for its slice in the map has at least one test.
 2. The task ends with an FR → test table, and lists any FR it could not test with the reason.
 
-- [ ] **T-CT-BASE — Contract support**
+- [x] **T-CT-BASE — Contract support**
   - **Goal:** shared contract infrastructure.
   - **Inputs:** design-spec §5, §13.
   - **Acceptance:**
@@ -157,7 +157,7 @@ All T-CT tasks follow these rules:
        contract result drops out of the equivalence report unnoticed.
   - **Tests:** the tag meta-test passes.
   - **Depends on:** T-TOOLING, T-BUNDLES
-- [ ] **T-CT-SHARED** — slice `shared` in the map. **Depends on:** T-CT-BASE
+- [x] **T-CT-SHARED** — slice `shared` in the map. **Depends on:** T-CT-BASE
 - [ ] **T-CT-CATALOG** — slice `catalog` in the map. **Depends on:** T-CT-BASE
 - [ ] **T-CT-CART** — slice `cart` in the map. **Depends on:** T-CT-BASE
 - [ ] **T-CT-SIGNON** — slice `signon` in the map. **Depends on:** T-CT-BASE

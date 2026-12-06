@@ -132,3 +132,19 @@ Raised in T-TOOLING. Owner decisions.
   test ran, it is a gap. This was chosen over keeping it "Pending" until all its slices are done.
 - **ADR prefix check.** The report fails a deviation row unless each of its tests carries the row's ADR first,
   optionally followed by `[ADR-0004]`. A parity row's tests may carry `[ADR-0004]` alone or no ADR.
+
+## Addendum (2026-12-05): parameterized and factory tests in the JUnit XML
+Raised by the Phase 4 review (finding S5); probed in T-CT-BASE step 1.
+- **Probe.** A throwaway class (deleted after the run) with a plain `@Test`, three `@ParameterizedTest`s (default
+  `name`, own `name=`, `{displayName}`) and two `@TestFactory`s (flat, and with a nested `DynamicContainer`) ran
+  through Surefire with `JUnit5Xml30StatelessReporter` and `usePhrasedTestCaseMethodName=true`.
+- **Result.** Each invocation's XML name is the method's `@DisplayName` followed by the invocation name, e.g.
+  `[FR-91] parameterized, default name[1] s=a` and `[FR-94] factory container dynamic one`. So a parameterized test
+  or a flat factory always starts with the method's `[FR-nn]…` prefix, which the tag meta-test already requires;
+  `name=` needs no prefix. The exception: a test inside a `DynamicContainer` gets the **container's** name first
+  (`[FR-95] inner container [FR-95] factory with nested container[FR-95] leaf`), so a container without the prefix
+  would drop its tests out of the equivalence report.
+- **Decision.** No `name=` rule. Instead the tag meta-test (`ContractTagRules`, rule `FLAT_FACTORY`) requires a
+  contract test factory to declare only `DynamicTest` elements (`Stream`, `Collection`, `Iterable`, `Iterator`
+  or array of `DynamicTest`, or one `DynamicTest`); `DynamicNode` and `DynamicContainer` fail. Tests:
+  `ContractFactoryRuleTests`.

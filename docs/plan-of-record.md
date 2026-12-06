@@ -931,3 +931,89 @@ Changing the T-IMG-LOCAL tests was part of the owner's Q2 and N2 decisions.
     `LegacyImagesConfigTests` cases went from 3 to 5).
   - `check_image_prompts.py --with-additions`: 42 + 1 match.
   - `scripts/check-legacy.sh`: unchanged.
+
+## 2026-12-05 — T-CT-BASE: contract support
+
+**What changed**
+- S5 probe first (tasks.md item 6). A throwaway class (deleted) showed that with the phrased-name reporter each
+  parameterized or dynamic invocation's XML name starts with the method's `@DisplayName`, except inside a nested
+  `DynamicContainer`, where the container's name leads. Recorded in an ADR-0022 addendum. `ContractTagRules` gained
+  rule `FLAT_FACTORY` (a contract factory returns only `DynamicTest`s); no `name=` rule is needed.
+- `contract/support/` (test sources):
+  - `ContractTestBase`: `@SpringBootTest`, `@AutoConfigureMockMvc`, the `test` profile, `@Import(FixedTestBeans)`,
+    MockMvc taken through the constructor, and `get`/`post` builders that add the `/petstore` context path.
+  - `FixedTestBeans`: `@Primary` `Clock` fixed at 2026-01-15T10:00:00Z UTC, a `NonceSource` returning bytes 0, 1, 2, …,
+    and a `CorrelationIdSupplier` returning `test-correlation-id`. The bean names differ from production's, so no
+    overriding is needed.
+  - `FlywayResetExtension`: Flyway clean + migrate, then the outbox is cleared, before every top-level
+    `@SpringBootTest` class on the `test` profile (criterion 4). It fails fast if a test-profile context has no
+    Flyway bean. It is registered globally by JUnit autodetection, limited to this one class
+    (`junit-platform.properties`, `META-INF/services/org.junit.jupiter.api.extension.Extension`).
+  - `Prices`/`Price` (`data-amount`/`data-currency`), `Csrf` (hidden `_csrf` input, `X-CSRF-TOKEN`), `OutboxAwait`
+    (Awaitility: `documents`, `staysEmpty`), and the package-private `HtmlTags`. Only the JDK is used; no new
+    dependency.
+- `contract/dtd/`: the five PurchaseOrder 1.1 DTDs (PurchaseOrder, ContactInfo, Address, CreditCard, LineItem), byte
+  copies (`cmp`-checked) of `legacy/petstore1.3.1_02/src/components/*/src/com/sun/j2ee/blueprints/*/rsrc/schemas/`,
+  with their Sun copyright header. The `main/resources/dtd/` copy for the adapter self-check is left to T-ORDER (production code).
+- No contract test was written: T-CT-BASE maps to no FR (design-spec §13 map).
+- design-spec §13 notes the as-built support and the factory rule. No technology-guide change: Awaitility and JUnit
+  autodetection come with the allowed test dependencies.
+
+**Files:** `app/src/test/java/com/example/petstore/contract/support/*` (8 files);
+`app/src/test/resources/contract/dtd/*.dtd` (5); `app/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension`;
+`app/src/test/resources/junit-platform.properties`; `testsupport/ContractTagRules.java`; new unit tests in
+`testsupport/`: `FlywayResetExtensionTests` (7), `ContractTestBaseTests` (7), `HtmlHelpersTests` (8),
+`OutboxAwaitTests` (6), `DtdFixturesTests` (5), `ContractFactoryRuleTests` (3) with `fixtures/FactoryFixtures`;
+`docs/adr/0022-test-strategy.md`, `docs/design-spec.md`, `docs/tasks.md`.
+
+The support unit tests live in `testsupport`, not next to the code: any `@Test` under `contract` must carry contract
+tags (meta-test). No T-TOOLING test was edited; the factory-rule tests are a new class.
+
+**Test evidence**
+- Red: `test-compile` failed on the missing `contract.support` package and `ContractTagRules.FLAT_FACTORY`.
+- Green: the `testsupport` tests ran 48 tests OK.
+- `./mvnw verify` with `contract.pending=shared,catalog,cart,signon,customer,order`: BUILD SUCCESS, Surefire 75 tests,
+  0 failures and 0 errors (39 before). Spotless check passed. The log shows the reset before `ContractTestBaseTests`,
+  `TestProfileContextTests` and `DefaultImagesTests`, and none for the dev, prod and legacy-images contexts.
+- `./mvnw verify -Pe2e` was not run in this task.
+
+## 2026-12-05 — T-CT-SHARED: owner decisions before writing the tests
+
+**Gaps found** (prime directive):
+- FR-16: design-spec §3 said "the `Referer` path", but legacy returned the user to the same page with its
+  parameters (`ClientStateTag.java:123-160`, `ClientStateFlowHandler.java:70-101`; AUD-12 Preserve).
+- FR-73: the `not_found` texts are new and exist only in the base bundle (OOS-12), so nothing in legacy shows what a
+  "localized" 404 page looks like.
+
+**Owner decisions**
+- FR-16: the redirect keeps the `Referer` query string. Recorded in an ADR-0018 addendum and in design-spec §3.
+- FR-73: the 404 page counts as localized because it renders the standard layout in the current locale. Its legacy
+  banner text comes from `contract/text/*.tsv`. The `not_found` message itself is not asserted. Recorded in
+  design-spec §10.
+
+## 2026-12-05 — T-CT-SHARED: contract tests for slice `shared`
+
+**What changed:** four classes in `app/src/test/java/com/example/petstore/contract/shared/`. Each is tagged `shared` +
+`deviation`, extends `ContractTestBase` and drives the app black-box through MockMvc. They import no production class.
+- `LocaleReturnContractTest` (FR-16, ADR-0018): 8 tests. The redirect returns to a known screen and keeps its query
+  (owner decision above). It goes to `main.screen` when there is no Referer, or the Referer is an unknown screen, an
+  action, another context or another site. Legacy client-state fields are ignored.
+- `Utf8ResponseContractTest` (FR-20, ADR-0018): the 404 page in en_US/ja_JP/zh_CN declares `text/html;charset=UTF-8`,
+  and its bytes decode as UTF-8 to the locale's legacy banner text.
+- `LandingContractTest` (FR-71, ADR-0027): `/petstore/` and `/petstore/index.jsp` → 302 to `/petstore/main.screen`.
+- `NotFoundContractTest` (FR-73, ADR-0015): an unknown `*.screen` or `*.do` gives 404 with the locale's legacy banner
+  text, in all three locales. The marker name is never echoed, and the check requires the real page body.
+- Expected texts come from `contract/text/*.tsv` (generated from the legacy JSPs), cited per row with the JSP line.
+- Not tested in this slice: the `referring_screen` parameter (its format is not specified; the banner link relies on
+  the Referer), UTF-8 request decoding (no shared endpoint echoes input), a POST to an unknown `*.do` (needs a CSRF
+  token from a signed-on page; covered with FR-26/FR-75 in `signon`), and UTF-8 on other slices' screens (FR-19 per
+  slice).
+
+**Test evidence**
+- Diagnostic run with `-Dcontract.pending=catalog,cart,signon,customer,order` (pom unchanged): 21 tests, 21 failures,
+  all because nothing is implemented yet (status 404 instead of 302, and no banner text on the bare 404). A first run
+  had `neverEchoesTheRequestedName` passing on an empty body, so it now also requires the real 404 page.
+- JUnit XML names start with `[FR-nn][ADR-nnnn]` for all 21 cases, parameterized ones included.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 75 tests, 0 failures. The meta-test checked
+  the new classes, and no contract test ran.
+- `equivalence_matrix.py` (output to a scratch file): Pending 75, no gaps; FR-16, 20, 71 and 73 are Pending.
