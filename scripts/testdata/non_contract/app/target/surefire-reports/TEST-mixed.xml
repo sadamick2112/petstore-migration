@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.petstore.contract.FixtureContractTest" tests="6">
+  <testcase name="[FR-01] shows a" classname="com.example.petstore.shared.SomeUnitTests" time="0.01"></testcase>
+  <testcase name="[FR-02][ADR-0019] does b" classname="com.example.petstore.contract.FixtureContractTest" time="0.01"></testcase>
+  <testcase name="[FR-02][ADR-0019][ADR-0004] does b over REST" classname="com.example.petstore.contract.FixtureContractTest" time="0.01"></testcase>
+  <testcase name="[FR-03] shows c" classname="com.example.petstore.contract.FixtureContractTest" time="0.01"></testcase>
+  <testcase name="[FR-03][ADR-0004] shows c over REST" classname="com.example.petstore.contract.FixtureContractTest" time="0.01"></testcase>
+  <testcase name="[FR-04] shows d" classname="com.example.petstore.contract.FixtureContractTest" time="0.01"></testcase>
+</testsuite>

@@ -129,6 +129,48 @@ class PendingGapCase(unittest.TestCase):
         self.assertEqual("Pending", result(rows, "FR-01"))
 
 
+class OnlyContractTestsCount(unittest.TestCase):
+    def test_a_unit_test_with_an_fr_display_name_is_not_evidence(self):
+        code, rows, text = run_case("non_contract")
+        self.assertEqual(1, code)
+        self.assertEqual("No test", result(rows, "FR-01"))
+        self.assertNotIn("SomeUnitTests", text)
+        self.assertEqual("Pass", result(rows, "FR-02"))
+
+
+class UnknownFrIds(unittest.TestCase):
+    def test_an_fr_id_not_in_the_requirements_fails_the_report(self):
+        code, rows, text = run_case("unknown_fr")
+        self.assertEqual(1, code)
+        self.assertIn("## Unknown FR IDs", text)
+        self.assertIn("- FR-99: FixtureContractTest: [FR-99] has a typo in its FR ID", text)
+        self.assertEqual("Pass", result(rows, "FR-01"))
+
+
+class GeneratedAt(unittest.TestCase):
+    def run_pass(self, extra_args=(), env_extra=None):
+        env = {k: v for k, v in os.environ.items() if k != "SOURCE_DATE_EPOCH"}
+        env.update(env_extra or {})
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "matrix.md")
+            subprocess.run(
+                [sys.executable, "-I", SCRIPT, "--root", os.path.join(TESTDATA, "pass"), "--out", out, *extra_args],
+                capture_output=True, text=True, check=False, env=env,
+            )
+            with open(out, encoding="utf-8") as f:
+                return f.read()
+
+    def test_generated_at_option_fixes_the_timestamp(self):
+        first = self.run_pass(["--generated-at", "2026-01-15 10:00 UTC"])
+        second = self.run_pass(["--generated-at", "2026-01-15 10:00 UTC"])
+        self.assertIn("_Generated 2026-01-15 10:00 UTC by", first)
+        self.assertEqual(first, second)
+
+    def test_source_date_epoch_fixes_the_timestamp(self):
+        text = self.run_pass(env_extra={"SOURCE_DATE_EPOCH": "1768471200"})
+        self.assertIn("_Generated 2026-01-15 10:00 UTC by", text)
+
+
 class AdrPrefixRule(unittest.TestCase):
     def test_parity_accepts_no_adr_or_adr_0004_alone(self):
         self.assertTrue(em.adr_prefix_ok(None, []))

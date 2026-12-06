@@ -15,8 +15,8 @@ zh_CN	signoff.again_link	absent in zh_CN; en_US has it at P/docroot/signoff.jsp:
 ja_JP	signoff.again_after	absent in ja_JP; en_US has it at P/docroot/signoff.jsp:50
 zh_CN	signoff.again_after	absent in zh_CN; en_US has it at P/docroot/signoff.jsp:50
 en_US	signoff.come_again	absent in en_US; present in ja_JP P/docroot/ja/signoff.jsp:49, zh_CN P/docroot/zh/signoff.jsp:49
-en_US	order_complete.order_id_after	absent in en_US; present in ja_JP P/docroot/ja/order_completed.jsp:51
-en_US	order_complete.email_after	absent in en_US; present in ja_JP P/docroot/ja/order_completed.jsp:55
+en_US	order_complete.order_id_after	absent in en_US; present in ja_JP P/docroot/ja/order_completed.jsp:51; also absent in zh_CN (falls back to this empty value)
+en_US	order_complete.email_after	absent in en_US; present in ja_JP P/docroot/ja/order_completed.jsp:55; also absent in zh_CN (falls back to this empty value)
 en_US	customer.expiry_month_label	absent in en_US; present in ja_JP P/docroot/ja/customer.jsp:143, zh_CN P/docroot/zh/customer.jsp:146
 en_US	customer.expiry_year_label	absent in en_US; present in ja_JP P/docroot/ja/customer.jsp:145, zh_CN P/docroot/zh/customer.jsp:145
 en_US	create_customer.expiry_month_label	absent in en_US; present in ja_JP P/docroot/ja/create_customer.jsp:148, zh_CN P/docroot/zh/create_customer.jsp:173
