@@ -148,3 +148,10 @@ Raised by the Phase 4 review (finding S5); probed in T-CT-BASE step 1.
   contract test factory to declare only `DynamicTest` elements (`Stream`, `Collection`, `Iterable`, `Iterator`
   or array of `DynamicTest`, or one `DynamicTest`); `DynamicNode` and `DynamicContainer` fail. Tests:
   `ContractFactoryRuleTests`.
+
+## Addendum (2026-12-05): compiling the browser journeys
+Raised in T-CT-ORDER. Playwright is a dependency of the `e2e` profile only (design-spec §12), but the default build
+compiled `contract.e2e`, so a journey importing Playwright would break `./mvnw verify`. Options offered: (1)
+**compile `contract.e2e` only in the `e2e` profile (chosen, owner)**; (2) defer the journeys. The default build has
+a `maven-compiler-plugin` `testExclude` for `**/contract/e2e/**`; the `e2e` profile overrides it to nothing. The
+tag meta-test checks the journeys whenever they are compiled (`-Pe2e`).

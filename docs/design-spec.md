@@ -531,8 +531,10 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
   All REST tests are tagged `deviation`.
 - **Pending gate:** the pom property `contract.pending` (Surefire/Failsafe `excludedGroups`) starts as
   `shared,catalog,cart,signon,customer,order`. It only shrinks: each slice task removes its own tag.
-- **E2E:** journeys live in package `contract.e2e` (tag `order`). The default build excludes the package, and
-  Failsafe includes it only in the `e2e` profile.
+- **E2E:** journeys live in package `contract.e2e` (tag `order`). The default build excludes the package from test
+  compilation (`maven-compiler-plugin` `testExcludes`) and from Surefire/Failsafe; the `e2e` profile compiles it and
+  Failsafe includes it only there (ADR-0022 addendum, T-CT-ORDER). Journeys extend `contract/e2e/JourneyContract`
+  (random port, Playwright headless Chromium).
 - **Tag meta-test:** a unit test in `com.example.petstore.testsupport` (`ContractTagMetaTests` with
   `ContractTagRules`) enforces the tag and name rules.
   It also requires a contract `@TestFactory` to return only `DynamicTest`s, no `DynamicContainer` (ADR-0022

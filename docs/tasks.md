@@ -162,7 +162,7 @@ All T-CT tasks follow these rules:
 - [x] **T-CT-CART** — slice `cart` in the map. **Depends on:** T-CT-BASE
 - [x] **T-CT-SIGNON** — slice `signon` in the map. **Depends on:** T-CT-BASE
 - [x] **T-CT-CUSTOMER** — slice `customer` in the map. **Depends on:** T-CT-BASE
-- [ ] **T-CT-ORDER** — slice `order` in the map, including the Playwright journeys in `contract.e2e` (browse → cart →
+- [x] **T-CT-ORDER** — slice `order` in the map, including the Playwright journeys in `contract.e2e` (browse → cart →
   sign on → checkout; sign-up; locale switch). **Depends on:** T-CT-BASE
 - [ ] **T-CT-APPROVE — Review and lock**
   - **Goal:** an approved, locked suite.

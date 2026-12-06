@@ -1161,3 +1161,45 @@ production imports are the contract-surface `UserRegistration` (FR-41 seam) and 
   error. The causes: 404 instead of 302/200/401 (no endpoints), and the seam context fails to load (no
   `UserRegistration` bean).
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, 0 failures.
+
+## 2026-12-05 — T-CT-ORDER: contract tests for slice `order` and the browser journeys
+
+**Owner decision:** `contract.e2e` is compiled only in the `e2e` profile. `app/pom.xml` has a compiler
+`testExclude` in the default build, which the profile overrides. Recorded in an ADR-0022 addendum and design-spec
+§13.
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/order/` and `contract/e2e/`, all tagged
+`order`. The only production imports are contract-surface types: `PurchaseOrderOutbox` and `PlacedOrderDocument`,
+plus `OrderEvents` and `OrderIdAllocator` as failure seams.
+- `OrderContract` (abstract): sign-on, cart, `order.do` with the legacy `_a`/`_b` names, and a PurchaseOrder reader
+  that validates against `contract/dtd/` (JDK JAXP, classpath-only entity resolver), with XPath helpers.
+- parity: `CheckoutContractTest` (FR-24 [enter_order_information.screen], FR-58, 59, 63),
+  `OrderIdContractTest` (FR-60, one method: 10011 then 10012), `RollbackHandOffContractTest` (FR-64, seam
+  `OrderEvents`), `CheckoutTextContractTest` (FR-19 checkout screens × 3 locales).
+- deviation: `EmptyCartOrderContractTest` (FR-61, ADR-0006, one method), `CheckoutRulesContractTest` (FR-25
+  [order.do] ADR-0010; FR-56 [empty checkout] ADR-0020; FR-57 [order and XML total] ADR-0017; FR-62 ADR-0016;
+  FR-65 and FR-67 ADR-0007; FR-68 ADR-0008), `CheckoutFailureContractTest` (FR-66, ADR-0007, seams
+  `OrderIdAllocator` and `OrderEvents`), `OrderApiContractTest` (FR-75 orders; ADR-0004).
+- e2e (`-Pe2e`): `CheckoutJourneyContractTest` (FR-59: browse → cart → sign on → checkout) and
+  `SignUpAndLocaleJourneyContractTest` (FR-39 sign-up; FR-16 locale switch).
+- Expected values: the seed (`Populate-UTF8.xml`, lines cited), the legacy JSPs and DTDs, ADR-0008's dummy card,
+  and the fixed clock. Totals were worked out by hand. Order IDs are asserted exactly only in the two
+  single-method classes, because each class starts from a fresh database and methods run in random order.
+
+**Not testable or left open**
+- FR-66 "cart read" failure and "listener failure after commit does not reach the user": §13 has no seam for
+  either (only `OrderIdAllocator` and `OrderEvents`). Not tested.
+- FR-68 "masked in the event": the event is not observable black-box, and seams are for failure injection only.
+  Only the XML is tested.
+- FR-67 zone: the configured zone is not varied (test profile UTC), so only the fixed-clock date is asserted.
+- FR-58 state/country pre-fill: legacy pre-filled only the text inputs (`enter_order_information.jsp:57-320`), so
+  the selects' pre-selection is not asserted. Their option values follow design-spec §8.
+- The journeys were not run in a browser: they are tag-excluded while `order` is pending, so no browser was
+  downloaded.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,cart,signon,customer` (pom unchanged): 47 MockMvc tests, 47 errors.
+  The causes: no `PurchaseOrderOutbox` bean (constructor parameter not resolved), and the seam contexts fail to
+  load. Journeys (`-Pe2e`, Failsafe): 3 errors for the same reason. The meta-test passed over the e2e classes.
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, 0 failures.
+- `./mvnw clean verify -Pe2e` with all six slices pending: BUILD SUCCESS, Surefire 83 tests, Failsafe 0 run.

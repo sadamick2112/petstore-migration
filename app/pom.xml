@@ -123,6 +123,14 @@
             and their presence raises a "processing" lint warning that -Werror turns into an error.
           -->
           <proc>none</proc>
+          <!--
+            Browser journeys (package contract.e2e) use Playwright, a dependency of the e2e profile only
+            (design-spec §12-13). The default build does not compile them; the e2e profile does (owner decision
+            2026-12-05, T-CT-ORDER).
+          -->
+          <testExcludes>
+            <testExclude>**/contract/e2e/**</testExclude>
+          </testExcludes>
           <compilerArgs>
             <arg>-Xlint:all</arg>
             <arg>-Werror</arg>
@@ -257,6 +265,13 @@
       </dependencies>
       <build>
         <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <configuration>
+              <testExcludes combine.self="override"/>
+            </configuration>
+          </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
