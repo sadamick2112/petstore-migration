@@ -179,7 +179,7 @@ class AccountContractTest extends CustomerContract {
         .containsEntry("postal_code_a", "10001")
         .containsEntry("telephone_number_a", "408-555-5555")
         .containsEntry("email_a", "aaa@bbb.ccc")
-        .containsEntry("credit_card_number", "0100-001-0001");
+        .containsEntry("credit_card_number", "0100-0010-0001");
   }
 
   @Test

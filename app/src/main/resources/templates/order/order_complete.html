@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!--/* Order confirmation (order_completed.jsp, FR-59). The order ID and e-mail are the user's own values, written with th:text. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{order_complete.title}">Order Placed</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:text="#{order_complete.heading}">Your Order is Complete</p>
+   <p class="petstore">
+    <span th:text="#{order_complete.order_id_before}">Your order Id is</span>
+    <b th:text="${orderId}">10011</b>
+    <span th:text="#{order_complete.order_id_after}"></span>
+   </p>
+   <p class="petstore">
+    <span th:text="#{order_complete.email_before}">You should receive a confirmation e-mail soon at</span>
+    <b th:text="${email}">aaa@bbb.ccc</b>
+    <span th:text="#{order_complete.email_after}"></span>
+   </p>
+   <p class="petstore" th:text="#{order_complete.thanks}">Thank you for shopping with the Java Pet Store Demo.</p>
+  </section>
+ </body>
+</html>

@@ -17,8 +17,18 @@ petstore:
   demo-prefill: false
 
 spring:
+  # Message bundles (design-spec §7): UTF-8, and a missing ja/zh key shows the base (en_US) text, not the
+  # JVM's system-locale text.
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   flyway:
     locations: classpath:db/migration
     clean-disabled: true
   jpa:
     open-in-view: false
+  modulith:
+    events:
+      # Incomplete OrderPlaced hand-offs are resubmitted when the application starts (design-spec §5, NFR-18).
+      republish-outstanding-events-on-restart: true

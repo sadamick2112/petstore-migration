@@ -175,7 +175,7 @@ All T-CT tasks follow these rules:
 
 ## Slices (Phase 6; one fresh session per task)
 
-- [ ] **T-SHARED — Cross-cutting web layer**
+- [x] **T-SHARED — Cross-cutting web layer**
   - **Goal:** locale, layout, errors and landing for all screens.
   - **Inputs:** design-spec §1, §2, §7, §10, §11; ADR-0003, 0015, 0017, 0018, 0027.
   - **Acceptance:**
@@ -193,7 +193,7 @@ All T-CT tasks follow these rules:
   - **Demo:** only the error and landing pages work; every screen link is dead until T-CATALOG.
   - **Depends on:** T-CT-APPROVE
 
-- [ ] **T-CATALOG — Browse, search, seed**
+- [x] **T-CATALOG — Browse, search, seed**
   - **Goal:** catalog screens and API on Flyway seed data.
   - **Inputs:** design-spec §2–4, §6; `catalog.md`; `Populate-UTF8.xml` (seed port); ADR-0005, 0019, 0025.
   - **Acceptance:**
@@ -210,7 +210,7 @@ All T-CT tasks follow these rules:
   - **Demo:** browse and search work. Cart, sign-in, account and checkout links are dead.
   - **Depends on:** T-SHARED, T-BUNDLES
 
-- [ ] **T-CART — Session cart**
+- [x] **T-CART — Session cart**
   - **Goal:** anonymous shopping.
   - **Inputs:** design-spec §2, §3, §7, §8; `cart.md`; ADR-0011, 0017, 0020.
   - **Acceptance:**
@@ -224,7 +224,7 @@ All T-CT tasks follow these rules:
   - **Demo:** browse, search and cart work. Check Out, sign-in and account are dead.
   - **Depends on:** T-CATALOG
 
-- [ ] **T-SIGNON — Sign-on, sign-off, sign-up step 1**
+- [x] **T-SIGNON — Sign-on, sign-off, sign-up step 1**
   - **Goal:** Spring Security on the legacy URLs.
   - **Inputs:** design-spec §2, §3, §6, §9; `signon.md`; ADR-0009–0012, 0014, 0026.
   - **Acceptance:**
@@ -242,7 +242,7 @@ All T-CT tasks follow these rules:
     and checkout are dead.
   - **Depends on:** T-CART
 
-- [ ] **T-CUSTOMER — Account and sign-up step 2**
+- [x] **T-CUSTOMER — Account and sign-up step 2**
   - **Goal:** account view and edit, atomic sign-up, encrypted card, my-list and banner.
   - **Inputs:** design-spec §1, §3, §6, §8; `customer.md`; ADR-0009, 0013, 0016.
   - **Acceptance:**
@@ -262,7 +262,7 @@ All T-CT tasks follow these rules:
   - **Demo:** everything but checkout works. Check Out leads to the order form, which is dead until T-ORDER.
   - **Depends on:** T-SIGNON
 
-- [ ] **T-ORDER — Checkout and hand-off**
+- [x] **T-ORDER — Checkout and hand-off**
   - **Goal:** checkout, IDs, event, PurchaseOrder 1.1 XML.
   - **Inputs:** design-spec §3, §5, §6; `purchaseorder.md`, `uidgen.md`, `asyncsender.md`, `xmldocuments.md`;
     ADR-0006–0008 + addendum, 0016.

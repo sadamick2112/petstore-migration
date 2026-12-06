@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--/* Sign-off confirmation (signoff.jsp, FR-33). Empty messages mean the element does not exist in that locale. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{signoff.title}">Sign Off</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:if="${!#strings.isEmpty(#messages.msg('signoff.heading'))}" th:text="#{signoff.heading}">You are signed out.</p>
+   <p class="petstore" th:text="#{signoff.thanks}">Thank you for shopping.</p>
+   <p class="petstore" th:if="${!#strings.isEmpty(#messages.msg('signoff.again_link'))}">
+    <span th:text="#{signoff.again_before}">You may</span>
+    <a th:href="@{/signon_welcome.screen}" th:text="#{signoff.again_link}">sign in</a>
+    <span th:text="#{signoff.again_after}">again.</span>
+   </p>
+   <p class="petstore" th:if="${!#strings.isEmpty(#messages.msg('signoff.come_again'))}" th:text="#{signoff.come_again}"></p>
+  </section>
+ </body>
+</html>

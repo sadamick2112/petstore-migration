@@ -57,3 +57,10 @@ to an existing cart line.
 
 ## Addendum (2026-12-05): which ADR the failed-checkout tests cite
 "Keeping the cart after a failed checkout" is shared with ADR-0007. The tests (FR-66) cite **ADR-0007**.
+
+## Addendum (2026-12-06): `CartLine` carries productId and categoryId (T-ORDER)
+Raised in T-ORDER: each order line needs `categoryId` and `productId` (design-spec §5), but `order` may depend only on
+`cart`, `customer` and `shared`, and `CartLine` held only `itemId`. Options offered: (1) **add `productId` and
+`categoryId` to the public `CartLine` (chosen by the owner)**; (2) allow `order` → `catalog`; (3) a second public
+view type on `CartService`. `DefaultCartService` already reads the `ItemView` that has both. The module map is
+unchanged. `CartTotalsTests` (T-CART, one `new CartLine(...)` helper) was updated with the owner's approval.

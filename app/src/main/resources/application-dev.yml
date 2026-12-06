@@ -3,6 +3,23 @@
 # it must never hold a real credential.
 petstore:
   demo-prefill: true
+  # DEMO KEY ONLY: Base64 of the 32 bytes "DEMO-ONLY-NOT-A-SECRET-KEY-32BYT" (ADR-0013 addendum). It protects
+  # only demo card numbers on a local or test database; prod reads PETSTORE_CARD_KEY from the environment.
+  card-key: REVNTy1PTkxZLU5PVC1BLVNFQ1JFVC1LRVktMzJCWVQ=
+  # The legacy sign-on form pre-fills the demo account (signon.jsp:91-109, ADR-0026). DEMO VALUES ONLY.
+  demo:
+    username: j2ee
+    password: j2ee
+    # The create-customer form is pre-filled with the legacy demo values (create_customer.jsp:56-134). DEMO VALUES ONLY.
+    account:
+      given-name: Duke
+      family-name: BluesPrints
+      street1: 1234 Moon Way
+      city: Sunville
+      zip: "10001"
+      phone: 408-555-5555
+      email: aaa@bbb.ccc
+      card-number: 0100-0010-0001
 
 spring:
   datasource:

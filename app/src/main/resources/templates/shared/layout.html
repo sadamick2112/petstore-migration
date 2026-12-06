@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!--
+  Standard page layout (design-spec §1, ADR-0003): banner, sidebar, body, footer. Replaces
+  template.jsp. Every piece of data is written with th:text (NFR-23). An empty message means the
+  element does not exist in that locale (design-spec §7).
+  Model attributes: signedOn and localeLinks (shared); sidebarCategories (catalog; optional); myList (a list of
+  products) and adviceBanner (an image file name), both from the customer module and absent unless the
+  signed-on user's profile asks for them (mylist.jsp, advice_banner.jsp).
+-->
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)" th:lang="${#locale.toLanguageTag()}">
+ <head>
+  <meta charset="UTF-8">
+  <style type="text/css">
+   .petstore { font-family: Helvetica, Arial, sans-serif; font-size: small; }
+   .petstore_title { font-family: Helvetica, Arial, sans-serif; font-weight: bold; }
+   .petstore_footer { font-family: Helvetica, Arial, sans-serif; font-size: x-small; }
+   .petstore_listing { font-family: Helvetica, Arial, sans-serif; font-size: x-small; }
+   .petstore_form { font-family: Helvetica, Arial, sans-serif; font-size: x-small; }
+   .linkbutton { background: none; border: 0; padding: 0; color: #0000EE; text-decoration: underline; cursor: pointer; font: inherit; }
+  </style>
+  <title th:replace="${title}">Pet Store</title>
+ </head>
+ <body bgcolor="#FFFFFF">
+  <table width="100%" height="100%" border="0" cellpadding="5" cellspacing="0">
+   <tr height="100" valign="top">
+    <td colspan="3" th:insert="~{shared/layout :: banner}">banner</td>
+   </tr>
+   <tr valign="top">
+    <td width="20%" valign="top" th:insert="~{shared/layout :: sidebar}">sidebar</td>
+    <td width="60%" valign="top" th:insert="${content}">content</td>
+    <td valign="top" th:insert="~{shared/layout :: myList}">my list</td>
+   </tr>
+   <tr valign="bottom">
+    <td colspan="3" th:insert="~{shared/layout :: adviceBanner}">advice banner</td>
+   </tr>
+   <tr>
+    <td colspan="3" th:insert="~{shared/layout :: footer}">footer</td>
+   </tr>
+  </table>
+ </body>
+</html>
+
+<!-- The fragments below are used through th:insert from the page fragment above. -->
+<th:block th:fragment="banner">
+ <table bgcolor="#FFFFFF" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+   <td align="left" valign="middle">
+    <a th:href="@{/main.screen}">
+     <img th:src="@{/images/banner_logo.gif}" th:alt="#{banner.logo_alt}" alt="logo" border="0">
+    </a>
+   </td>
+   <td class="petstore" align="right" valign="middle">
+    <form th:action="@{/search.screen}" method="get">
+     <input class="petstore_listing" type="text" name="keywords" size="8">
+     <input class="petstore_listing" type="submit" th:value="#{banner.search_button}" value="Search">
+    </form>
+    <br>
+    <a th:href="@{/customer.do}" th:text="#{banner.account_link}">Account</a> |
+    <a th:href="@{/cart.do}" th:text="#{banner.cart_link}">Cart</a> |
+    <form th:if="${signedOn}" th:action="@{/signoff.do}" method="post" style="display: inline">
+     <button type="submit" class="linkbutton petstore" th:text="#{banner.sign_out}">Sign out</button>
+    </form>
+    <a th:unless="${signedOn}" th:href="@{/signon_welcome.screen}" th:text="#{banner.sign_in}">Sign in</a>
+   </td>
+  </tr>
+  <tr>
+   <td align="right" colspan="3">
+    <table>
+     <tr>
+      <th:block th:each="link, stat : ${localeLinks}">
+       <td th:unless="${stat.first}">&nbsp;</td>
+       <td>
+        <a th:href="@{/changelocale.do(locale=${link.code})}">
+         <img th:src="@{/{image}(image=${link.image})}" th:alt="${#messages.msg(link.altKey)}" alt="locale" border="0">
+        </a>
+       </td>
+      </th:block>
+     </tr>
+    </table>
+   </td>
+  </tr>
+  <tr>
+   <td colspan="2"><hr noshade="noshade" size="1"></td>
+  </tr>
+ </table>
+</th:block>
+
+<th:block th:fragment="sidebar">
+ <table border="0" width="100%" cellpadding="1" cellspacing="0">
+  <tr>
+   <td bgcolor="#336666" class="petstore_title" align="center">
+    <font color="#FFFFFF" th:text="#{sidebar.heading}">Pets</font>
+   </td>
+  </tr>
+  <tr>
+   <td bgcolor="#336666">
+    <table border="0" width="100%" cellpadding="5" cellspacing="1">
+     <tr>
+      <td bgcolor="#FFFFFF" class="petstore">
+       <th:block th:each="category : ${sidebarCategories}">
+        <a th:href="@{/category.screen(category_id=${category.id})}" th:text="${category.name}">category</a>
+        <br>
+       </th:block>
+      </td>
+     </tr>
+    </table>
+   </td>
+  </tr>
+ </table>
+</th:block>
+
+<th:block th:fragment="myList">
+ <table th:if="${myList != null}" border="0" width="100%" cellpadding="1" cellspacing="0">
+  <tr>
+   <td bgcolor="#336666" class="petstore_title" align="center">
+    <font color="#FFFFFF" th:text="#{mylist.heading}">My List</font>
+    <th:block th:if="${!#strings.isEmpty(#messages.msg('mylist.subtitle'))}">
+     <br><font color="white" size="+0" th:text="#{mylist.subtitle}">subtitle</font>
+    </th:block>
+   </td>
+  </tr>
+  <tr>
+   <td bgcolor="#336666">
+    <table border="0" width="100%" cellpadding="5" cellspacing="1">
+     <tr>
+      <td bgcolor="#FFFFFF" class="petstore">
+       <th:block th:each="product : ${myList}">
+        <a th:href="@{/product.screen(product_id=${product.id})}" th:text="${product.name}">product</a><br>
+       </th:block>
+      </td>
+     </tr>
+    </table>
+   </td>
+  </tr>
+ </table>
+</th:block>
+
+<th:block th:fragment="adviceBanner">
+ <table th:if="${adviceBanner != null}" border="0" width="100%" bgcolor="#336666" cellpadding="1" cellspacing="0">
+  <tr>
+   <td align="center"><img th:src="@{/images/{banner}(banner=${adviceBanner})}" alt="" border="0"></td>
+  </tr>
+ </table>
+</th:block>
+
+<th:block th:fragment="footer">
+ <table bgcolor="#FFFFFF" cellspacing="0" cellpadding="0" width="100%">
+  <tr><td><hr noshade="noshade" size="1"></td></tr>
+  <tr>
+   <td align="center" class="petstore_footer">
+    <span th:text="#{footer.about}">about</span>
+    <a th:href="${#messages.msg('footer.url_text')}"><code th:text="#{footer.url_text}">url</code></a><span th:text="#{footer.about_end}">.</span><br>
+   </td>
+  </tr>
+  <tr><td><hr noshade="noshade" size="1"></td></tr>
+  <tr>
+   <td align="center" class="petstore_footer">
+    <a href="http://java.sun.com/blueprints/enterprise/" th:text="#{footer.blueprints_link}">BluePrints</a> |
+    <a href="http://java.sun.com" th:text="#{footer.java_software_link}">Java Software</a> |
+    <a href="http://sun.com" th:text="#{footer.sun_link}">Sun</a><br>
+    <span th:text="#{footer.copyright}">copyright</span>
+   </td>
+  </tr>
+ </table>
+</th:block>

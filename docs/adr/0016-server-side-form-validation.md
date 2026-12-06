@@ -65,3 +65,9 @@ messages are new keys (design-spec §8) with no legacy text. Options offered: (1
 text in en_US (chosen, owner)**; (2) a markup convention; (3) re-render only. The tests read the text from
 `messages.properties` by key, the only source for these new strings, and cite the key. ja_JP and zh_CN fall back
 to the same base text (OOS-12), so only en_US is asserted.
+
+## Addendum (2026-12-06): state and country on the order form (T-ORDER review)
+The order form offers only the §8 lists and, unlike the account forms, never adds a stored value as an option (the locked
+FR-58 test requires exactly three states). Raised by the reviewer: the demo state `CA` is not in the list, so the browser
+would silently submit California. Decision (owner: fix): the legacy codes `CA`, `NY`, `TX` select their option; any other
+stored state or country leaves an empty selected option. The state is required, so the user must choose; country is optional.

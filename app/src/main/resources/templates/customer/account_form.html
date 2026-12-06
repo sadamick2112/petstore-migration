@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!--/*
+  The account form shared by create_customer.jsp and edit_customer.jsp (design-spec §8: the same fields and
+  option lists). Texts come from the bundle keys of the screen prefix (create_customer or update_customer).
+  Every value is written with th:text or th:value (NFR-23). Model: screen, form, errorKeys, maskedCard and
+  the option lists (AccountPage). The card number is never put back in the form (ADR-0013).
+*/-->
+<html xmlns:th="http://www.thymeleaf.org">
+ <body>
+  <th:block th:fragment="form(action, hiddenAction, submitKey, showMask)">
+   <p class="petstore_title" th:text="#{${screen + '.heading'}}">Your Account Information</p>
+   <form method="post" th:action="@{${action}}">
+    <input type="hidden" name="action" th:value="${hiddenAction}">
+    <table cellpadding="5" cellspacing="0" width="100%" border="0">
+     <tr th:each="key : ${errorKeys}">
+      <td colspan="3" class="petstore_form"><font color="red" th:text="#{${key}}">error</font></td>
+     </tr>
+     <tr>
+      <td colspan="3"><p class="petstore_title" th:text="#{${screen + '.contact_heading'}}">Contact Information</p></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.given_name'}}">First Name</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="given_name_a" size="30" maxlength="30" th:value="${form.contact.givenName}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.family_name'}}">Last Name</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="family_name_a" size="30" maxlength="30" th:value="${form.contact.familyName}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.street'}}">Street Address</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="address_1_a" size="55" maxlength="70" th:value="${form.contact.street1}"></td>
+     </tr>
+     <tr>
+      <td>&nbsp;</td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="address_2_a" size="55" maxlength="70" th:value="${form.contact.street2}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.city'}}">City</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="city_a" size="55" maxlength="70" th:value="${form.contact.city}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.state'}}">State/Province</b></td>
+      <td class="petstore_form" align="left">
+       <select size="1" name="state_or_province_a">
+        <option th:each="o : ${states}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : o.value}">state</option>
+       </select>
+      </td>
+      <td class="petstore_form">
+       <b th:text="#{${screen + '.zip'}}">Postal Code</b>
+       <input class="petstore_form" type="text" name="postal_code_a" size="12" maxlength="12" th:value="${form.contact.zip}">
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.country'}}">Country</b></td>
+      <td class="petstore_form" align="left" colspan="2">
+       <select size="1" name="country_a">
+        <option th:each="o : ${countries}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : o.value}">country</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.phone'}}">Telephone Number</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="telephone_number_a" size="12" maxlength="70" th:value="${form.contact.phone}"></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.email'}}">E-Mail</b></td>
+      <td align="left" colspan="2"><input class="petstore_form" type="text" name="email_a" size="12" maxlength="70" th:value="${form.contact.email}"></td>
+     </tr>
+     <tr>
+      <td colspan="3"><p class="petstore_title" th:text="#{${screen + '.card_heading'}}">Credit Card Information</p></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.card_number'}}">Card Number</b></td>
+      <td align="left" colspan="2">
+       <input class="petstore_form" type="text" name="credit_card_number" size="30" maxlength="30" th:value="${form.cardNumber}">
+       <span class="petstore_form" th:if="${showMask}" th:text="${maskedCard}">****1234</span>
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.card_type'}}">Card Type</b></td>
+      <td class="petstore_form" align="left" colspan="2">
+       <select size="1" name="credit_card_type">
+        <option th:each="o : ${cardTypes}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.value}">type</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><b th:text="#{${screen + '.card_expiry'}}">Expiry Date</b></td>
+      <td class="petstore_form" align="left" colspan="2">
+       <span th:text="#{${screen + '.expiry_month_label'}}" th:if="${!#strings.isEmpty(#messages.msg(screen + '.expiry_month_label'))}">month</span>
+       <select size="1" name="credit_card_expiry_month">
+        <option th:each="o : ${months}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.value}">month</option>
+       </select>
+       /
+       <span th:text="#{${screen + '.expiry_year_label'}}" th:if="${!#strings.isEmpty(#messages.msg(screen + '.expiry_year_label'))}">year</span>
+       <select size="1" name="credit_card_expiry_year">
+        <option th:each="o : ${years}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.value}">year</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td colspan="3"><p class="petstore_title" th:text="#{${screen + '.profile_heading'}}">Profile Information</p></td>
+     </tr>
+     <tr>
+      <td>&nbsp;</td>
+      <td class="petstore_form" colspan="2">
+       <span th:text="#{${screen + '.language_question'}}">I want MyPetStore to be in</span>
+       <select name="language" size="1">
+        <option th:each="o : ${languages}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : o.value}">language</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td>&nbsp;</td>
+      <td class="petstore_form" colspan="2">
+       <span th:text="#{${screen + '.category_question'}}">My favorite category is</span>
+       <select name="favorite_category" size="1">
+        <option th:each="o : ${categories}" th:value="${o.value}" th:selected="${o.selected}" th:text="${o.labelKey != null ? #messages.msg(o.labelKey) : o.value}">category</option>
+       </select>
+      </td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><input type="checkbox" name="mylist_on" th:checked="${form.myList}"></td>
+      <td class="petstore_form" colspan="2"><span th:text="#{${screen + '.mylist_question'}}">MyList</span> <i th:text="#{${screen + '.mylist_description'}}">description</i></td>
+     </tr>
+     <tr>
+      <td class="petstore_form" align="right"><input type="checkbox" name="banners_on" th:checked="${form.banner}"></td>
+      <td class="petstore_form" colspan="2"><span th:text="#{${screen + '.banner_question'}}">Banners</span> <i th:text="#{${screen + '.banner_description'}}">description</i></td>
+     </tr>
+    </table>
+    <input class="petstore_form" type="submit" th:value="#{${submitKey}}" value="Submit">
+   </form>
+  </th:block>
+ </body>
+</html>

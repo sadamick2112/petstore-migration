@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!--/*
+  Sign-on and new-customer forms (signon.jsp, FR-21, FR-29, FR-31, FR-35, FR-37). Every value is written
+  with th:text or th:value (NFR-23). The demo pre-fill values arrive in the model only when
+  petstore.demo-prefill is on (ADR-0026). Field errors of the sign-up form are message keys.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{signon.title}">Sign On</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:text="#{signon.heading}">Sign In</p>
+   <p class="petstore"><b th:text="#{signon.returning_question}">Are you a returning customer?</b></p>
+   <table cellpadding="20" cellspacing="0" border="1">
+    <tr>
+     <td valign="top">
+      <form name="existingcustomer" th:action="@{/j_signon_check}" method="post">
+       <table cellpadding="5" cellspacing="0" border="0">
+        <tr>
+         <td class="petstore" align="center" colspan="2"><b th:text="#{signon.returning_yes}">Yes.</b></td>
+        </tr>
+        <tr>
+         <td class="petstore_form" align="right"><b th:text="#{signon.username}">User Name:</b></td>
+         <td class="petstore_form">
+          <input class="petstore_form" type="text" size="15" name="j_username" th:value="${signOnUsername}">
+         </td>
+        </tr>
+        <tr>
+         <td class="petstore_form" align="right"><b th:text="#{signon.password}">Password:</b></td>
+         <td class="petstore_form">
+          <input class="petstore_form" type="password" size="15" name="j_password" th:value="${signOnPassword}">
+         </td>
+        </tr>
+        <tr>
+         <td align="center" colspan="2">
+          <input class="petstore_form" name="submit" type="submit" th:value="#{signon.signin_button}" value="Sign In">
+         </td>
+        </tr>
+        <tr>
+         <td align="center" colspan="2">
+          <span th:text="#{signon.remember_username}">Remember My User Name</span>
+          <input type="checkbox" name="j_remember_username" th:checked="${rememberChecked}">
+         </td>
+        </tr>
+       </table>
+      </form>
+     </td>
+     <td valign="top">
+      <form name="newcustomer" th:action="@{/createuser.do}" method="post">
+       <table cellpadding="5" cellspacing="0" border="0">
+        <tr>
+         <td class="petstore" align="center" colspan="2"><b th:text="#{signon.signup_intro}">No. I would like to sign up for an account.</b></td>
+        </tr>
+        <tr th:each="key : ${signUpErrors}">
+         <td class="petstore_form" colspan="2"><font color="red" th:text="#{${key}}">error</font></td>
+        </tr>
+        <tr>
+         <td class="petstore_form" align="right"><b th:text="#{signon.signup_username}">User Name:</b></td>
+         <td class="petstore_form">
+          <input class="petstore_form" type="text" size="15" name="j_username" th:value="${signUpUsername}">
+         </td>
+        </tr>
+        <tr>
+         <td class="petstore_form" align="right"><b th:text="#{signon.signup_password}">Password:</b></td>
+         <td class="petstore_form">
+          <input class="petstore_form" type="password" size="15" name="j_password">
+         </td>
+        </tr>
+        <tr>
+         <td class="petstore_form" align="right"><b th:text="#{signon.signup_password_repeat}">Password (Repeat):</b></td>
+         <td class="petstore_form">
+          <input class="petstore_form" type="password" size="15" name="j_password_2">
+         </td>
+        </tr>
+        <tr>
+         <td align="center" colspan="2">
+          <input class="petstore_form" name="submit" type="submit" th:value="#{signon.signup_button}" value="Create New Account">
+         </td>
+        </tr>
+       </table>
+      </form>
+     </td>
+    </tr>
+   </table>
+  </section>
+ </body>
+</html>

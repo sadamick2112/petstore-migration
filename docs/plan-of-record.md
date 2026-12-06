@@ -1295,3 +1295,411 @@ which locks the folders (the marker is git-ignored).
 
 **From here:** slice tasks (T-SHARED onward) start by removing their tag from `contract.pending`. The contract folders
 are locked; a contract test that looks wrong is raised with the owner, never edited.
+
+## 2026-12-05 — T-SHARED: cross-cutting web layer
+
+**What changed**
+- `contract.pending` is now `catalog,cart,signon,customer,order` (`shared` removed first). JaCoCo enforcement is on
+  (`jacoco.haltOnFailure=true`, 80% line / 70% branch).
+- `shared` API: `Money` (scale per currency, `HALF_EVEN`, `plus` rejects mixed currencies), `Currencies`, `ScreenPaths`
+  (the 16 `*.screen` names), `CurrentLocale`.
+- `shared.internal`: `PetstoreLocaleResolver` (session locale, one-request `?locale=` override, no `Accept-Language`),
+  `RequestCurrentLocale`, `LocaleSettings` (`petstore.locales` / `default-locale`), `ReturnTarget` (allow-listed return
+  path), `LandingController`, `ChangeLocaleController`, `GeneralErrorController`, `HtmlExceptionHandler`,
+  `RestExceptionHandler`, `ErrorBody`, `CorrelationIdFilter` + `UuidCorrelationIdSupplier`, `LayoutAdvice`,
+  `MoneyDialect` (`#money.format`), `SharedWebConfig` (also the production `Clock`, from `petstore.time-zone`).
+- Templates `shared/layout`, `shared/not_found`, `shared/general_error`. `application.yml` gains `spring.messages.*`
+  (UTF-8, `fallback-to-system-locale: false`).
+- Docs: design-spec §10 "As built (T-SHARED)" (template folders, handler precedence, `CurrentLocale`, `referring_screen`).
+- No new dependency; no ADR needed (every choice is inside ADR-0003, 0015, 0017, 0018, 0027).
+
+**Decisions inside the existing design (flag if you disagree)**
+- `ChangeLocaleController` takes `ObjectProvider<CurrentLocale>`. Reason: the earlier `SecurityConfigTests` is a
+  `@WebMvcTest` that scans every controller but not `@Configuration`, so a plain dependency would have broken it, and
+  earlier unit tests are not to be edited.
+- REST validation `fields` carry the message key, read from the violation's template, because Boot's validator has
+  already resolved the text from `messages.properties`.
+- Spring MVC's own client errors (missing parameter, type mismatch, unsupported media type) return their own 4xx, not the
+  500 catch-all. Owner decision, taken on the condition that it contradicts nothing decided earlier; checked (no contract
+  test expects a 500 for such errors). Recorded as an addendum to ADR-0015 and a new row in design-spec §10. JSON `Error`
+  under `/api/`, empty body for HTML. Four new cases in `SharedWebTests` (red at 500, then green). Owner confirmed: no localized body for the HTML 400 or 415.
+
+**Handover to later slices**
+- T-CATALOG: its `sidebarCategories` advice does not run for error pages (see design-spec §10 as built); decide there.
+- Every module advice for its own exception must be `@Order(HIGHEST_PRECEDENCE)`.
+- The right column (MyList) and advice-banner row of the layout are empty slots for T-CUSTOMER.
+
+**Test evidence**
+- Before implementing: the four `contract.shared` classes (21 tests) all failed, 404 where a 302/404 page was expected
+  (no routes yet). After: 21 of 21 pass (`LandingContractTest` 2, `LocaleReturnContractTest` 8,
+  `NotFoundContractTest` 8, `Utf8ResponseContractTest` 3).
+- New unit tests, written first (they did not compile until the classes existed): `MoneyTests`, `CurrenciesTests`,
+  `ScreenPathsTests`, `ReturnTargetTests`, `LocaleSettingsTests`, `PetstoreLocaleResolverTests`,
+  `RequestCurrentLocaleTests`, `CorrelationIdFilterTests`, `UuidCorrelationIdSupplierTests`, `MoneyFormatTests`,
+  `MoneyDialectTests`, `ConfigurationValuesTests` (NFR-22), `TemplateScanTests` (NFR-23), `ClockConfigTests`, and
+  `SharedWebTests` (21 cases: handler order NFR-16, JSON errors, layout, landing, locale change).
+- `cd app && ./mvnw spotless:apply && ./mvnw -q verify`: BUILD SUCCESS. 243 tests, 0 failures, 0 errors, 0 skipped.
+  JaCoCo (gate now on): line 219/237 = 92.4%, branch 73/86 = 84.9%.
+- No file under `contract/` was touched.
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=test`
+from `app/`; checked with curl on port 18080)
+- Works: `GET /petstore/` and `/petstore/index.jsp` give 302 to `main.screen`. `GET changelocale.do?locale=ja_JP` with a
+  `Referer` of `cart.screen` gives 302 to `/petstore/cart.screen`. An unknown path (`/petstore/zz.screen`) shows the
+  localized 404 in the layout, UTF-8, in the session locale (ja: カート, 検索), without the path. `/petstore/general_error.screen`
+  shows the page with a reference ID. `/petstore/api/v1/nothing` gives the JSON `Error` with a correlation ID. A POST with
+  no CSRF token gives 403.
+- Still dead until their slice: `main.screen`, `category/product/item/search.screen` and the sidebar category list
+  (T-CATALOG, so the landing redirect ends in a 404 for now); `cart.do` / `cart.screen` (T-CART); `signon_welcome.screen`,
+  `signoff.do`, `createuser.do` (T-SIGNON); `customer.do` and the account screens (T-CUSTOMER);
+  `enter_order_information.screen`, `order.do` (T-ORDER). Every banner link points at one of these.
+
+## 2026-12-05 — T-CATALOG: browse, search, seed
+
+**What changed**
+- `contract.pending` is now `cart,signon,customer,order` (`catalog` removed first).
+- Flyway: `V10_0__catalog_schema.sql` (`db/migration`) and `V10_1__catalog_seed.sql` (`db/seed`, dev/test only), the seed
+  generated once from `Populate-UTF8.xml` (5/16/28 and 15/48/83 rows; EST-15 has no ja_JP row, as in legacy).
+- `catalog.internal`: entities and `CatalogRepository` (+ `ItemSearch`/`ItemSearchImpl`), `DefaultCatalogService`,
+  `PageParams`, `Keywords`, `OffsetLimit`, `PageNav`, `ItemRow`/`ItemMapper`, `SidebarAdvice`, `CatalogController`
+  (main, category, product, item, search), `CatalogApiController` (`/api/v1` categories, products, items, item, search)
+  with `PageBody`, `ItemBody`, `MoneyBody`.
+- Templates `catalog/{main,category,product,item,search,fragments}.html`. `main.screen` is one inline SVG with five
+  labeled regions linking to `category.screen?category_id=X` (ADR-0025). Add to Cart is a POST form (ADR-0011).
+- Docs: design-spec "As built (T-CATALOG)" (after §10); `tasks.md` ticked. No new dependency, no ADR (all inside
+  ADR-0005, 0019, 0025).
+
+**Decisions inside the existing design (flag if you disagree)**
+- Sidebar on error pages (left open by T-SHARED): `SidebarAdvice` also stores the list as a request attribute, so a
+  controller-raised 404 shows the sidebar. **Gap:** an unknown path or a 405 has no controller, so no sidebar there. §10
+  says the 404 uses the standard layout; the contract tests only check the banner. Say if you want that closed (an
+  interceptor would do it).
+- Items and search results are ordered by item ID; legacy had no `ORDER BY`.
+- `count=0` falls back to 2 (the design says "negative"); a start beyond the end of a known category/product is an empty
+  page, not a 404.
+- The legacy home map's sixth area (a second BIRDS region) is not reproduced.
+
+**Earlier unit tests touched (with owner approval, test-only, no assertion changed)**
+- `SharedWebTests` and `SecurityConfigTests` are `@WebMvcTest` slices; they now scan catalog's controllers and advice, which
+  need a `CatalogService` and a `CurrentLocale`. Both import the new `testsupport/CatalogSliceStubs` (an empty catalog).
+  Later slice tests will need the same import.
+
+**Test evidence**
+- Before implementing (`catalog` tag removed, seed and schema absent, clean build): 81 catalog contract tests ran,
+  74 failed and 1 errored. The other 6 passed without the catalog (not itemized). The failures were 404 where the
+  screens were expected.
+- After: 83 of 83 catalog contract tests pass (`BrowseContractTest`, `SearchContractTest`, `SearchRulesContractTest`,
+  `NotInLocaleContractTest`, `LocaleContractTest`, `CatalogTextContractTest`, `CatalogUtf8ContractTest`,
+  `EscapingContractTest`, `GeneralErrorContractTest`, `NoPopulateContractTest`, `CatalogApiContractTest`).
+- New unit tests, written before the production code (they did not compile until the types existed; I did not run them
+  red separately): `PageParamsTests`, `KeywordsTests`, `OffsetLimitTests`, `PageNavTests`, `ItemMapperTests` (NFR-21),
+  `DefaultCatalogServiceTests`, `SidebarAdviceTests`, `CatalogSeedTests` (counts, NFR-08), `CatalogNoSeedInProdTests`
+  (no demo data in prod, NFR-08). `open-in-view=false` (NFR-09) is covered by the existing `TestProfileContextTests`.
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS. 395 tests, 0 failures, 0 errors, 0 skipped. JaCoCo:
+  line 440/463 = 95.0%, branch 125/142 = 88.0%.
+- No file under `contract/` was touched. `./mvnw verify -Pe2e` was not run (no e2e journey is in this slice).
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from
+`app/`, then http://localhost:8080/petstore/). Checked by curl on port 18080: the landing redirect, the home map links, the FISH
+  listing, KOI search, the ja_JP JSON item, the NOPE item 404 with the sidebar, and `/Populate`. The rest of this list
+  is covered by the contract tests, not by hand. The app was not restarted after the final template-comment tweak.
+- Works: `/petstore/` redirects to `main.screen`, which shows the SVG map with Birds, Fish, Dogs, Reptiles and Cats
+  linking to `category.screen?category_id=…`, and the sidebar with the five categories by name. `category.screen?category_id=FISH`
+  lists Angelfish and Goldfish with a Next link (`start=2`); Next shows Koi and Tiger Shark with Previous.
+  A product page lists its items with list price and Add to Cart; an item page shows image, both prices (EST-1: 16.50 and
+  10.00 USD). `search.screen?keywords=KOI` finds EST-4 and EST-5 (case-insensitive, unit cost shown); `%` matches all 28.
+  The locale flags switch to ja_JP/zh_CN: names and prices change (EST-1 ja_JP: 1951 JPY). `item.screen?item_id=NOPE`
+  and ja_JP `EST-15` give the localized 404 with the sidebar. `/petstore/Populate` is 404.
+  `/petstore/api/v1/items/EST-1?locale=ja_JP` returns JSON with money as amount and currency.
+- Still dead until their slice: Add to Cart, Cart and `cart.do` (T-CART, so the button posts to a 404 page);
+  Sign in, `signon_welcome.screen`, `signoff.do` (T-SIGNON); Account and `customer.do` (T-CUSTOMER);
+  `enter_order_information.screen`, `order.do` (T-ORDER). The banner links to all of them.
+
+---
+
+## 2026-12-05 — T-CART: session cart
+
+**What changed**
+- `cart` module: public `CartService`, `CartView`, `CartLine`; internal `Cart` (serializable `LinkedHashMap`, one per
+  HTTP session through a `@SessionScope` proxy), `DefaultCartService`, `CartTotals` (the only total calculation),
+  `Quantity`/`QuantityUpdate` (parsing and the 999 cap), `CartController` (`cart.screen`, `cart.do`), `CartApiController`
+  (`/api/v1/cart`, `/items`, `/items/{itemId}`) and `templates/cart/cart.html`.
+- Cart actions are POST only. A GET on `cart.do` with an `action` throws `HttpRequestMethodNotSupportedException`, so it
+  answers 405 (design-spec §2 note). The Remove buttons are POST forms placed outside the update form.
+- Lines are priced at list price from `catalog` at view time. A line with no row in the locale falls back to the en_US
+  text, with no price, `purchasable=false`, and is left out of the total (ADR-0020 addendum). A failing lookup is not
+  caught, so it reaches the 500 page (FR-74).
+- Tag `cart` removed from `contract.pending` in `app/pom.xml` (now `signon,customer,order`).
+- Decisions within the written rules (no new ADR):
+  - On `update`, a quantity above 999 leaves that line unchanged and shows `cart.quantity.max` (200 re-render). Other
+    valid lines in the same request are applied.
+  - `update` or `PATCH` for an item that is not in the cart is ignored, so it cannot bypass the unknown-item 404 rule.
+  - Two new base-bundle keys, `cart.quantity.required` and `cart.itemId.required`, for API request validation (OOS-12).
+
+**Files touched**
+- Added: `app/src/main/java/com/example/petstore/cart/{CartService,CartView,CartLine}.java`;
+  `cart/internal/{Cart,CartApiController,CartBody,CartController,CartTotals,DefaultCartService,Quantity,QuantityUpdate,SessionCartConfig}.java`;
+  `templates/cart/cart.html`; unit tests `cart/internal/{CartTests,CartTotalsTests,DefaultCartServiceTests,QuantityTests,QuantityUpdateTests}`;
+  `testsupport/CartSliceStubs.java`.
+- Modified: `app/pom.xml` (`contract.pending`), `messages.properties` (2 keys), `docs/tasks.md`, this file.
+- **Earlier unit test touched (with owner approval, test-only, no assertion changed):** `SecurityConfigTests` now also
+  imports `CartSliceStubs`. `@WebMvcTest` slices scan every controller, so they need a `CartService`. Later slice tests
+  may need the same import.
+- Nothing under `contract/` changed. `legacy/` unchanged.
+
+**Test evidence**
+- Before implementing (`cart` tag removed): the cart contract classes failed on 404 (routes missing), for example
+  `CartContractTest` 12 of 12, `CartApiContractTest` 6 of 6, `CartRulesContractTest` 7 of 7.
+- After: all 41 cart contract tests pass. 32 new unit tests, written before the production code (they did not compile
+  until the types existed; not run red separately), all pass.
+- The first full `verify` had 5 errors in `SecurityConfigTests` (missing `CartService` bean in the web slice); fixed as
+  above.
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS, 469 tests, 0 failures, 0 errors, 0 skipped. JaCoCo
+  (`target/site/jacoco/jacoco.csv`): line 554/578 = 95.8%, branch 155/178 = 87.1%.
+- `./mvnw verify -Pe2e` not run (no e2e journey is in this slice).
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from
+`app/`, then http://localhost:8080/petstore/). Checked by curl on port 18080: add EST-1 (302), GET `cart.do?action=purchase`
+(405), add `NOPE` (404), `cart.screen` shows quantity field `itemQuantity_EST-1` and 16.50 twice (line and total), API
+PATCH quantity 1000 gives 400 with `fields.quantity=cart.quantity.max`. The rest is covered by the contract tests.
+- Works: Add to Cart on the item, product and search pages posts to `cart.do` and lands on `cart.screen`. The banner Cart
+  link shows the cart. There you can change quantities and press Update Cart (0, negative or text removes the line; above
+  999 shows a message), press Remove, and switch the locale to see lines re-priced (EST-15 stays in en_US text with no
+  price after switching to ja_JP). `/petstore/api/v1/cart` and its item endpoints share the session cart (send
+  `X-CSRF-TOKEN` on writes).
+- Still dead until their slice: Check Out (`enter_order_information.screen`, T-ORDER); Sign in, `signoff.do` (T-SIGNON);
+  Account and `customer.do` (T-CUSTOMER).
+
+---
+
+## 2026-12-06 — T-SIGNON: sign-on, sign-off, sign-up step 1
+
+**What changed**
+- `signon` module. Public API: `SignedOn` (event), `PendingRegistration` (session helpers, `toString` hides the hash),
+  `DuplicateUsernameException`, `SignOnUrls`; `UserRegistration` now implemented. Internal: `SecurityConfig` (form login on
+  `j_signon_check`, forward entry point to `signon.screen`, `HttpSessionRequestCache` without `continue`, protected paths of
+  ADR-0010, `changeSessionId`, CSRF with the session repository, 401 JSON entry point for `/api/**`), `SignOnSuccessHandler`
+  (publishes `SignedOn`, writes or deletes `bp_signon`), `BpSignonCookie`, `SignOnController` (`signon.screen`,
+  `signon_error.screen`, `signon_welcome.screen`, POST `signoff.do`, POST `createuser.do`), `SignUpForm` (Bean Validation, message
+  keys), `SignOnPrefill` (ADR-0026), `CsrfApiController` (`/api/v1/csrf`), `JdbcSignonUsers`/`SignonUsers`,
+  `DefaultUserRegistration`, `RepositoryUserDetailsService` (Boot no longer generates a password), `DemoAccounts`, `V30_1__DemoUsers`.
+- Flyway `V30_0__signon_schema.sql`; `db/seed/demo-accounts.yml` (labeled demo values); templates under `templates/signon/`.
+- Tag `signon` removed from `contract.pending` (now `customer,order`).
+
+**Decisions within the written rules (no new ADR)**
+- `createuser.do` on success saves the `PendingRegistration` and forwards, as a GET, to `/create_customer.screen` (404 until
+  T-CUSTOMER). **T-CUSTOMER must revisit this:** its contract tests expect `createuser.do` itself to return 200 with the
+  `create_customer` body (`CustomerContract.java:114`), and MockMvc does not follow forwards, so it should render the view directly.
+- `signon.screen` accepts GET and POST, because the forward for an anonymous POST (for example `order.do`) keeps its method.
+- Demo pre-fill keys: `petstore.demo.username` and `petstore.demo.password` in `application-dev.yml` and `application-test.yml`
+  (labeled demo values; design-spec §9 named the prefix only).
+- The Java seed class is `V30_1__DemoUsers` (Flyway's naming rule), not `DemoUsers`.
+- `bp_signon` sets no Path (legacy set none); Secure comes from `server.servlet.session.cookie.secure` (true in `prod`).
+- HSTS is Spring Security's default (sent on secure requests), checked in `prod` by `ProdHardeningIntegrationTests`.
+- `DuplicateUsernameException` has no exception advice yet: `createuser.do` returns the `duplicate_account` view directly. The
+  advice (HTML) and the 409 REST mapping belong to T-CUSTOMER, where `createcustomer.do` first throws it.
+- `catalog/main.html` got `th:fragment="map"` so `signon_welcome` reuses the home map (no behavior change).
+
+**Owner decision: contract-test change (unlocked by the owner)**
+- Finding: the two FR-22 cases for `j2ee-ja` and `j2ee-zh` asserted the banner in the user's own locale. That is FR-18, mapped to
+  the `customer` slice (design-spec §13), which `signon` cannot depend on. Option 1 chosen: in
+  `SignonContractTest.demoUsersSignOn` the banner assertion is now "Sign out in any of the three locales". The locale itself is
+  asserted by `AccountContractTest` "[FR-18] sign-on sets the locale from the profile's preferred language" (customer slice).
+  Only that one assertion changed; no test was disabled or removed.
+
+**Files touched**
+- Added: the files listed above under `app/src/main/java/com/example/petstore/signon/`, `db/migration/V30_0__signon_schema.sql`,
+  `db/seed/demo-accounts.yml`, `templates/signon/*`; unit and integration tests `signon/PendingRegistrationTests` and
+  `signon/internal/{ApiAuthenticationEntryPoint,BpSignonCookie,DemoAccounts,ProdHardeningIntegration,ProtectedPaths,SignOnPrefill,SignOnSuccessHandler,SignUpForm,SignonDataIntegration}Tests`.
+- Modified: `app/pom.xml`, `signon/internal/SecurityConfig.java`, `application-dev.yml`, `application-test.yml`,
+  `templates/catalog/main.html`, the one contract assertion above, `docs/tasks.md`, this file.
+- `SecurityConfigTests` (earlier task) unchanged and still passes. `legacy/` unchanged.
+
+**Test evidence**
+- Before implementing (`signon` tag removed): 56 of 61 signon contract tests failed, mostly 404 (routes missing) and missing forward.
+- After: all 61 signon contract tests pass. 63 new unit/integration tests (written before or with the code; the failing-first run
+  was the contract suite).
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS, 599 tests, 0 failures, 0 errors, 0 skipped. JaCoCo
+  (`target/site/jacoco/jacoco.csv`): line 737/771 = 95.6%, branch 193/222 = 86.9%.
+- `./mvnw verify -Pe2e` not run (no e2e journey in this slice).
+- Acceptance 7: `SignonDataIntegrationTests.ourUserStoreIsTheOnlyUserDetailsService...` checks the only `UserDetailsService` is
+  ours, so Boot's generated-password bean backs off. The startup log line itself was not read.
+
+**Demo walkthrough** (`PETSTORE_CARD_KEY=<any demo value> ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from `app/`, then
+http://localhost:8080/petstore/). Not run in a browser in this session; the steps are covered by the contract tests.
+- Click Sign in (or open `signon_welcome.screen`): the sign-on form shows at the same URL, pre-filled with the demo account
+  (dev profile). Sign In goes back to the page first requested, or to `main.screen`. A wrong password goes to
+  `signon_error.screen`. Tick "Remember My User Name" to get the `bp_signon` cookie (next visit pre-fills the user name only).
+- The banner then shows Sign out. Pressing it ends the session, keeps the locale, empties the cart and shows "You are signed out."
+- Items in the cart before sign-on are still there after it. `/petstore/api/v1/csrf` returns `{headerName, token}`.
+- Sign-up: the second form on the sign-on page rejects empty, too-long, `%`/`*` and mismatched input with a message; an existing
+  name (for example `j2ee`) shows the duplicate-account page. A good new name stops at `create_customer.screen`, which is a 404
+  page until T-CUSTOMER.
+- Still dead until their slice: Account (`customer.do`, T-CUSTOMER), Check Out (`enter_order_information.screen`, T-ORDER).
+  The ja/zh demo users sign on but the locale does not switch to their profile until T-CUSTOMER (FR-18).
+
+## 2026-12-06 — T-CUSTOMER: account, sign-up step 2, encrypted card, my list and banner
+
+**Owner decisions (prime directive stops)**
+- **Card key encoding and length (task AC2).** Options offered: Base64 256-bit, Base64 128-bit, hex 256-bit. **Owner chose
+  Base64, 256-bit.** Recorded as an addendum to ADR-0013 and in design-spec §11. Stored format: 12-byte nonce, then ciphertext
+  and 128-bit tag, one `varbinary` value.
+- **Earlier-task test literal.** The prod fail-fast makes `test-only-not-a-real-key` invalid. Owner approved changing only that
+  literal, in `ProdProfileContextTests`, `ProdHardeningIntegrationTests` and `CatalogNoSeedInProdTests`, to a labeled test-only
+  Base64 32-byte value (32 times the letter A). Nothing else in those tests changed.
+
+**What changed**
+- `contract.pending` is now `order`. The `customer` tag was removed first and the slice's tests were run red.
+- New module code (`customer`, `customer.internal`): `CardKey`, `CardCipher`, `CardNumberConverter`, `CardCipherConfig`,
+  `CustomerEntity`, `CustomerRepository`, `DefaultCustomerService`, `AccountValidator`, `LegacyFormFields`, `Options`,
+  `AccountPage`, `AccountErrors`, `CreateCustomerPrefill`, `NewUserSignOn`, `CustomerController`, `AccountApiController`,
+  `ProfileLocaleListener`, `ProfileLayoutAdvice`, `SignUpFormAdvice`, `BannerImages`, `DemoCustomers`, `V40_1__DemoCustomers`;
+  public `CustomerService`, `CustomerView`, `ProfileView`, `AccountForm`, `ContactInfo`. Design-spec §10 "As built (T-CUSTOMER)"
+  lists the choices.
+- Flyway `V40_0__customer_schema.sql`; the four demo customers added to `db/seed/demo-accounts.yml`; labeled demo card key in
+  `application-dev.yml` and `application-test.yml`; demo create-form values under `petstore.demo.account.*` (same files).
+- Templates `templates/customer/{account_form,create_customer,edit_customer,customer}.html`; `shared/layout.html` now renders
+  the `myList` and `adviceBanner` slots.
+- Touched earlier-task production code, because the task requires it: `shared.internal.SharedWebConfig` (production
+  `NonceSource`), `signon.internal.SignOnController` (`createuser.do` renders the view directly; the forward and its
+  GET wrapper are removed, as T-SIGNON asked T-CUSTOMER to revisit), `signon.SignOnUrls` (view name constant),
+  `signon.internal.SecurityConfig` (the saved-request cache is now a `RequestCache` bean, same configuration).
+
+**Decisions within the written rules (no new ADR)**
+- `createcustomer.do` and `create_customer.screen` without a pending registration: 302 to `signon.screen` (design-spec §2 rule
+  for the screen; FR-40 left the POST unspecified).
+- A name taken between step 1 and step 2: `duplicate_account` page, pending registration cleared. No REST mapping, because no
+  REST endpoint creates users.
+- Stored-value rule applied to state and country as well as to card type, month and year, so the seed account `j2ee`
+  (state `CA`) can be resubmitted unchanged, as `storedValuesAreKeptOnResubmit` requires.
+- My list uses the page's locale, as the `ja`/`zh` copies of `mylist.jsp` do (only the English copy sets `en_US`).
+- A failed create or edit never puts the typed card number back in the form (ADR-0013 spirit; no contract test depends on it).
+- The web classes use `ObjectProvider` (the `signon` precedent), and `ProfileLayoutAdvice` treats a missing `CustomerService`
+  as "no profile", so the earlier `@WebMvcTest` classes load unchanged. No earlier test needed stubs.
+- One flat `CustomerEntity` without `@Embeddable`s (DC-9's "one table" kept). No public `Address` type.
+
+**Findings and limits**
+- The legacy demo card on the create form, `0100-001-0001` (11 digits), fails the 12–19 digit rule. The locked FR-31 test
+  requires that value in the pre-filled form, so a demo user who presses Submit unchanged sees the card-number error and must
+  edit the number. Confirmed in a live run. Still open for the owner (raised in T-CT-CUSTOMER): change the rule, the contract
+  value, or accept the demo friction.
+- Text fields have no length rule beyond the 255-character columns; longer input is a 500 `general_error` with a correlation ID.
+- FR-13 "up to 10 products": no category has more than 6, so the limit is covered by a unit test on the call, not by a screen.
+- `./mvnw verify -Pe2e` not run: the E2E journeys are tagged `order`.
+
+**Test evidence**
+- Red, with `customer` removed from `contract.pending` (pom otherwise unchanged): `contract.customer.*Test`, 69 tests, 66
+  failures, all 404 or missing content because no account endpoint, template or table existed. The 3 that passed do not touch them.
+- Unit and integration tests, written before the code (they failed to compile first): `CardKeyTests`, `CardCipherTests`
+  (round trip, fixed nonce, tamper, wrong key), `CardNumbersTests`, `CardNumberConverterTests`, `CardCipherConfigTests`
+  (startup check, NFR-11), `DemoKeyConfigurationTests`, `SecureRandomNonceSourceTests`, `AccountFormTests` and
+  `CustomerEntityTests` (`toString` redaction, NFR-13), `AccountValidatorTests`, `LegacyFormFieldsTests`, `OptionsTests`,
+  `BannerImagesTests`, `AccountErrorsTests`, `AccountPageTests`, `CreateCustomerPrefillTests`, `NewUserSignOnTests`,
+  `ProfileLocaleListenerTests`, `ProfileLayoutAdviceTests`, `DemoCustomersTests`, `CustomerDataIntegrationTests` (encrypted
+  column NFR-11, atomic sign-up rollback, duplicate, keep-card), `CustomerWebIntegrationTests`.
+  Three test bugs of mine were fixed in the same task (an impossible zero-length key case, a lambda authority `toString`,
+  an en_US assumption about my list); no production assertion was weakened.
+- After: all 69 customer contract tests pass (17 + 5 + 12 + 28 + 6 + 1).
+- `cd app && ./mvnw spotless:apply && ./mvnw verify`: BUILD SUCCESS, 819 tests, 0 failures, 0 errors, 0 skipped. JaCoCo
+  (`target/site/jacoco/jacoco.csv`): line 1224/1251 = 97.8%, branch 327/363 = 90.1%.
+- Live check, `dev` profile, curl against `spring-boot:run`: startup without a generated password; j2ee sign-on, my list
+  (RP-SN-01, RP-LI-02, no banner), account page (`****6789`, `04 / 04`), `GET /api/v1/account` JSON; sign-up step 2 with the
+  demo card (error shown), then with a valid card (302 `main.screen`, ja_JP locale, FISH my list and banner).
+- `legacy/` unchanged.
+
+**Demo walkthrough** (`./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from `app/`, then http://localhost:8080/petstore/;
+the dev profile has the demo card key, so no environment variable is needed. If an older `./data/` fails Flyway validation,
+delete it.)
+- Sign in as `j2ee` / `j2ee` (the form is pre-filled). The home page shows My List with Rattlesnake and Iguana (favourite category
+  Reptiles) and no banner. Sign in as `j2ee-ja` or `j2ee-zh`: the page switches to Japanese or Chinese (FR-18).
+- Account: shows the contact data, card type, number as `****6789`, expiry `04 / 04`, the profile and an Edit link. Edit shows the
+  card number field empty with `****6789` beside it. Leave it empty and save to keep the card; type another to replace it. Clear
+  a required field or enter `1234` as the card to see the re-rendered form with the message. The stored `VISA` of `j2ee-ja` and
+  state `CA` of `j2ee` stay selected and can be saved unchanged. After a save the locale follows the chosen language.
+- Sign-up: on the sign-on page, fill the second form with a new name and password, Create New Account. The create-customer form
+  shows with the demo values, including the 11-digit demo card: Submit shows the card-number error (see Findings). Enter
+  `4111 1111 1111 1111`, pick a language, tick My List and banners, Submit: you are signed on as the new user and land on
+  `main.screen` (or the page you first asked for), with My List and the category banner. Opening `create_customer.screen` without
+  step 1 sends you to the sign-on page. Leaving after step 1 creates no user.
+- API: `GET /petstore/api/v1/account` (signed on) returns the account with the masked card; anonymous gets a JSON 401.
+  `PUT` needs the `X-CSRF-TOKEN` from `/petstore/api/v1/csrf`; an empty `cardNumber` keeps the card; invalid input is a 400 with `fields`.
+- Still dead until T-ORDER: Check Out (`enter_order_information.screen`) and `order.do`.
+
+## 2026-12-06 — T-CUSTOMER follow-up: 12-digit demo card on the create-customer form
+
+**Decision (owner):** change the pre-filled demo card from `0100-001-0001` (11 digits, fails the ADR-0016 rule) to
+`0100-0010-0001` (12 digits). Relaxing the rule and leaving it were the other options. The owner unlocked
+`AccountContractTest` for this one expected value. Recorded as an addendum to ADR-0026.
+- Files touched: `application-dev.yml`, `application-test.yml` (`petstore.demo.account.card-number`),
+  `contract/customer/AccountContractTest.java` (one expected string, line 182), `CreateCustomerPrefillTests` (unit test of this
+  task, same value), `docs/adr/0026-demo-credential-prefill.md`. The demo walkthrough step "Submit shows the card-number
+  error" no longer applies: Submit on the pre-filled form now signs up. This resolves the open finding of the entry above.
+- FR-31 stays Contract (parity); the single differing demo value is documented in the ADR instead of splitting the row.
+
+
+## 2026-12-06 — T-ORDER: checkout, order IDs, OrderPlaced event, PurchaseOrder 1.1 XML
+
+**What changed.** `order` slice built; `order` removed from `contract.pending` (now empty). Checkout, `/api/v1/orders`, the
+asynchronous OPC hand-off with hardened, DTD-checked XML, the order form with validation.
+
+**Decisions (owner)**
+- `CartLine` carries `productId` and `categoryId` (options: allow `order` → `catalog`; a second view type). ADR-0020
+  addendum, design-spec §1 cart row. `CartTotalsTests` helper updated with approval.
+- Locked journey `SignUpAndLocaleJourneyContractTest.switchLocaleStaysOnThePage` asserted that `main.title` is visible body
+  text; in legacy it is only the page `<title>` (`screendefinitions_ja_JP.xml:46`; `main.jsp` body is the image map). The owner
+  unlocked the file and approved one change: line 61 now checks `page.title()`. No other contract file was edited.
+
+**Files touched (main)**: `order/{CheckoutService,PlacedOrder,CartEmptyException,OrderIdAllocationException}`; `order/internal/*`
+(checkout, allocator, events, listener, `PurchaseOrderXml`, outbox, form/validator/options, both controllers, async config);
+`order` redacted `toString` on `OrderContact`, `OrderPlaced`, `PlacedOrderDocument`; `cart/CartLine`, `DefaultCartService`;
+`catalog/internal/DefaultCatalogService` (`noRollbackFor`); `V50_0__order_schema.sql`; `src/main/resources/dtd/*` (byte copies of
+the contract DTDs); `templates/order/*`; `application.yml` (Modulith republish); `pom.xml` (`contract.pending` empty).
+Docs: design-spec "As built (T-ORDER)" and §11, ADR-0020 addendum, tasks.md.
+
+**Findings**
+- Real bug found by the first checkout with an unpurchasable line: the catalog's transactional `NotFoundException`, which the cart
+  handles, marked the checkout transaction rollback-only (500). Fixed in `DefaultCatalogService`; test
+  `CatalogNotFoundInTransactionTests` written red first.
+- Order form lists are strict (no stored value added), so the seed state `CA` is not offered; a prefilled `j2ee` form shows
+  California. Required by the locked FR-58 test (exactly three options).
+- DEBUG logging of `org.hibernate` prints the stored `OrderPlaced` JSON (addresses, masked dummy card). Default INFO is clean (NFR-13 test).
+- Environment: `-Pe2e` here needed `PLAYWRIGHT_NODEJS_PATH` (bundled Playwright node lacks `libatomic.so.1`) and a one-time Chromium
+  download (build 1255). Not repo changes.
+
+**Test evidence**
+- Red: with `order` removed from `contract.pending`, all `contract.order.*` classes failed with `NoSuchBeanDefinitionException:
+  PurchaseOrderOutbox` (no order beans). The new unit tests were written before their production classes; for the pure classes
+  I did not run them red separately (they did not compile first). `CatalogNotFoundInTransactionTests` was run red.
+- After: all 55 `contract.order` tests pass; 3 E2E journeys pass with `-Pe2e`.
+- Unit/integration (new): `OrderRedactionTests`, `OrderIdsTests`, `InMemoryPurchaseOrderOutboxTests`, `PurchaseOrderXmlTests` (amount
+  format, masking, `StreetName` rule, XXE, DTD), `DefaultCheckoutServiceTests`, `OrderFormFieldsTests`, `OrderFormValidatorTests`,
+  `OrderOptionsTests`, `OrderControllerTests`, `OrderApiControllerTests`, `SequenceOrderIdAllocatorTests` (8×25 concurrent, NFR-17),
+  `OrderHandOffScenarioTests` (`Scenario`, failure and resubmission, NFR-18), `OrderLoggingTests` (NFR-13), `CartLineIdsTests`,
+  `CatalogNotFoundInTransactionTests`.
+- `cd app && ./mvnw spotless:apply && ./mvnw -q verify`: green (945 tests, 0 failures, 0 errors, 0 skipped, counted from the
+  Surefire/Failsafe XML, before the one-line test edit). JaCoCo: line 1527/1557 = 98.1%, branch 380/419 = 90.7%.
+  `./mvnw -q verify -Pe2e`: green after the test edit (3 journeys, 0 failures).
+- Live check, `dev` profile, curl: anonymous form shows sign-on; form prefilled; GET `order.do` 405; missing last name re-renders with
+  the message; valid order shows ID 10011 and `aaa@bbb.ccc`, cart then empty, log line `Order 10011 handed off`; empty checkout shows the
+  cart-empty error.
+- `legacy/` unchanged.
+
+**Demo walkthrough** (`./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from `app/`, then http://localhost:8080/petstore/)
+- Browse, add an item (for example a Fish item), open the cart, click Check Out. Sign in as `j2ee` / `j2ee`; you return to the order form.
+- The form has billing and shipping blocks pre-filled from the account, state and country lists, and no card fields. Clear a required
+  field and submit to see the error with your values kept. Submit valid values: "Your Order is Complete" with the order ID (the
+  first order on a new database is `10011`, then `10012`) and the billing e-mail. The cart is empty afterwards. The server log shows
+  `Order <id> handed off`; the PurchaseOrder 1.1 XML is held in the in-memory outbox (inspect in tests).
+- Open `enter_order_information.screen` with an empty cart and submit: the cart-empty error page, and the next order still gets the next ID.
+- API: `POST /petstore/api/v1/orders` with `X-CSRF-TOKEN` (from `/api/v1/csrf`) and `{billTo, shipTo}` returns 201 `{orderId, email}`;
+  empty cart 409; invalid input 400 with `fields`; anonymous 401.
+- No dead links remain.
+
+## 2026-12-06 — T-ORDER review follow-up (reviewer subagent)
+**Decisions (owner):** fix finding 2 (illegal XML characters) and finding 3 (state `CA`); accept finding 1 (order JSON with
+addresses stays in `event_publication`, no purge) and finding 4 (legacy DTD copies in `app/`). Recorded as ADR-0007 and ADR-0016
+addenda and in design-spec "As built (T-ORDER)". Findings 5 and 6 (nits): `-Pe2e` was run green by me; no change.
+**Changes:** `PurchaseOrderXml.xmlSafe` drops illegal XML 1.0 characters; `OrderOptions` maps `CA/NY/TX` and adds an empty selected
+option when nothing matches (states and countries); template label for that option. Tests (red first for both): `PurchaseOrderXmlTests`
+(illegal characters dropped, tab and emoji kept), `OrderOptionsTests`, `OrderFormFieldsTests`. No contract file touched.
+**Evidence:** `./mvnw spotless:apply && ./mvnw -q verify` green; `./mvnw -q verify -Pe2e` green (953 tests in both reports, 0 failures).

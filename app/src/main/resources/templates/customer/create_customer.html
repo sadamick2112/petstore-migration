@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!--/* Sign-up step 2 (create_customer.jsp, FR-31, FR-35, FR-39). Rendered by createuser.do and createcustomer.do. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{create_customer.title}">Create Customer</title>
+ </head>
+ <body>
+  <section>
+   <th:block th:replace="~{customer/account_form :: form('/createcustomer.do', 'create', 'create_customer.submit_button', false)}"></th:block>
+  </section>
+ </body>
+</html>

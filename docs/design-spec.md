@@ -28,7 +28,7 @@ flowchart LR
 | `catalog` | Browse, search, paging, seed catalog (FR-01–12, 69, 70) | `CatalogService`, `CategoryView`, `ProductView`, `ItemView`, `Page<T>` | One query API for screens, cart and REST (ADR-0019). |
 | `signon` | Sign-on and sign-off, cookie, protection, CSRF, sign-up step 1 (FR-21–34, 37–38) | `UserRegistration`, `PendingRegistration`, `SignedOn` (event), `SignOnUrls` | Owns the single `SecurityFilterChain` (ADR-0009–0011). The scaffold creates it permit-all with CSRF on; T-SIGNON adds login and protection. |
 | `customer` | Account, sign-up step 2, profile locale, my-list and advice banner (FR-13, 18, 35–36, 39–48) | `CustomerService`, `CustomerView`, `ProfileView`, `AccountForm`, `ContactInfo`, `Address` | Listens to `SignedOn` to set the locale. Reads products for my-list through `CatalogService`. |
-| `cart` | Session cart (FR-15, 49–57, 74) | `Cart` (session bean), `CartService`, `CartView`, `CartLine` | Prices are read from `catalog` at view time. |
+| `cart` | Session cart (FR-15, 49–57, 74) | `Cart` (session bean), `CartService`, `CartView`, `CartLine` (with `productId`, `categoryId` for `order`, ADR-0020 addendum 2026-12-06) | Prices are read from `catalog` at view time. |
 | `order` | Checkout, order ID, hand-off (FR-25, 57–68) | `CheckoutService`, `OrderPlaced`, `PurchaseOrderOutbox`, `PlacedOrderDocument` | Contains the OPC adapter (ADR-0007). |
 
 **Shared layout data.** The layout fragments in `shared` take their data from model attributes. Each owning module adds
@@ -433,6 +433,7 @@ erDiagram
 | `CartEmptyException` | `cart_empty_order_error` (200) | 409 `Error` |
 | `DuplicateUsernameException` | `duplicate_account` (200) | 409 `Error` |
 | `MethodArgumentNotValidException` / `BindException` | form re-render | 400 `Error` + `fields` |
+| a Spring MVC client error (missing parameter, unsupported media type, type mismatch: `ErrorResponse` with a 4xx status, `TypeMismatchException`) | its own 4xx (400, 415, …), empty body | its own 4xx `Error` |
 | any other `Exception` (including `OrderIdAllocationException`, `CatalogLookupException`) | 500 `general_error` with correlation ID | 500 `Error` |
 
 Unknown paths raise `NoResourceFoundException` (Spring 6.1+) and reach the handler. The 404 page never includes the
@@ -440,6 +441,108 @@ requested path.
 The `not_found` page uses the standard layout (banner, sidebar, footer) in the current locale, which is what makes it
 "localized": its own `not_found.*` texts are new and exist only in the base bundle (§7, OOS-12). Owner decision
 2026-12-05 (T-CT-SHARED).
+
+As built (T-SHARED, 2026-12-05):
+- Templates live in `templates/<module>/` and view names carry the folder, for example `shared/not_found`,
+  `shared/general_error`; the layout is `shared/layout :: page(title, content)`. Pages call it with
+  `th:replace="~{shared/layout :: page(~{::title}, ~{::section})}"`.
+- Handler precedence: the shared HTML and REST advices have the **lowest** precedence (`RestExceptionHandler` just
+  ahead of `HtmlExceptionHandler`). A module's own advice for its exceptions (`CartEmptyException`,
+  `DuplicateUsernameException`) must be `@Order(Ordered.HIGHEST_PRECEDENCE)`, or the shared catch-all for `Exception`
+  handles them first.
+- Error pages are built in the handler, so a module's `@ModelAttribute` advice does not run for them. The shared handler
+  adds `signedOn` and `localeLinks` itself; how `sidebarCategories` (catalog) reaches them is decided in T-CATALOG (see
+  "As built (T-CATALOG)" below).
+- `CurrentLocale` is an interface bean: `Locale get()` and `void set(String code)`; an unknown code stores `en_US`.
+- `changelocale.do` also accepts a `referring_screen` parameter: a known screen name with an optional query, never a
+  host or scheme; otherwise the `Referer` path and query.
+- Direct `GET general_error.screen` shows the page with HTTP 200 and the current correlation ID; errors show it with 500.
+- REST `fields` values are the constraint's message key, read from the violation's message template.
+
+As built (T-CATALOG, 2026-12-05):
+- Seed: `db/migration/V10_0__catalog_schema.sql` (every profile) and `db/seed/V10_1__catalog_seed.sql` (dev/test). The
+  seed was generated once from the `<Catalog>` section of `Populate-UTF8.xml` (`xml:lang` `en-US` becomes `en_US`);
+  5/16/28 rows and 15/48/83 detail rows. Category descriptions are null, as in legacy.
+- Persistence: read-only JPA entities for the six tables, with `@IdClass(DetailKey)` for the `*_details` tables, behind the
+  package-private `CatalogRepository` (JPQL; the keyword search is a Criteria fragment, `ItemSearchImpl`, one OR group per
+  keyword with every value bound). `OffsetLimit` is a `Pageable` with any offset. Every service call is one read-only
+  transaction.
+- Ordering: categories and products by name, then ID; items and search results by item ID (legacy had no `ORDER BY`
+  there, and paging needs a stable order).
+- Paging: `PageParams` (default 0/2, count 1..50). A non-numeric or negative `start` gives 0. A non-numeric, zero or
+  negative `count` gives 2. Previous links ask for `count=2`, next links for the number of items on the page, as legacy.
+  `CatalogService` reads `count + 1` rows for `hasNext`. A listing with no rows is `NotFoundException` only when the
+  parent (category or product) has no row in the locale; a start beyond the end of a known parent is an empty page.
+- Search: `Keywords.parse` splits on whitespace, lower-cases with `Locale.ROOT`, removes duplicates and keeps the first 10.
+  An empty query returns an empty page without a query.
+- Sidebar on error pages (decided here, as §10 left it to T-CATALOG): `catalog.internal.SidebarAdvice` is the
+  `@ModelAttribute` advice (strict: a catalog failure is a 500) and also stores the list as the request attribute
+  `sidebarCategories`. Thymeleaf reads request attributes, so a 404 raised by a controller after the advice ran shows the
+  sidebar. Not covered: an unknown path or a 405, where no controller ran, shows no sidebar.
+- REST bodies: `PageBody` adds `count` to the domain `Page`; money is `{amount: "16.50", currency: "USD"}`. The `locale`
+  parameter works through the shared one-request override.
+- Home map: `catalog/main.html`, one inline SVG with five labeled links; the legacy sixth area (a second BIRDS region)
+  is not reproduced.
+
+As built (T-CUSTOMER, 2026-12-06):
+- Card key: Base64 of 32 bytes, stored value `nonce(12) + ciphertext + tag(128 bit)` in `customer.card_number_enc` (ADR-0013
+  addendum). `CardCipherConfig` fails startup in every profile on a missing or malformed key. `shared.internal` now has the
+  production `NonceSource` (`SecureRandom`); the contract tests replace it with the fixed one.
+- Public API of `customer`: `CustomerService` (`register`, `find`, `update`), `CustomerView`, `ProfileView`, `AccountForm`
+  and a flat `ContactInfo` (the `Account`/`ContactInfo` shape of §4). There is no separate public `Address`. `AccountForm`
+  is both the request and the response body of `/api/v1/account` (the card number is masked on read).
+- Persistence: one flat `CustomerEntity` over the `customer` table (the "one table" of DC-9, without `@Embeddable`s), behind
+  the package-private `CustomerRepository`. `register` saves the `signon_user` row through `UserRegistration` and the
+  customer in one transaction, so a failure on either leaves neither.
+- Validation: Bean Validation on `AccountForm`/`ContactInfo` for required fields, e-mail, language and category, then
+  `AccountValidator` for the list rules. The stored-value rule (ADR-0016 addendum) also covers state and country, because
+  the seed account `j2ee` has state `CA` and must be resubmittable unchanged (`AccountFixesContractTest`). Errors map a
+  field path to a message key; the REST path throws them as a `BindException` (400 with `fields`).
+- Screens: one form fragment, `customer/account_form`, serves create and edit with the bundle prefix of the screen. The
+  card number is never put back into a form after a failed submit, and the edit form shows the masked number as text.
+  `customer.screen` shows the language and category lists disabled with every option, as legacy did.
+- `createuser.do` now renders `customer/create_customer` itself (the forward is gone); `customer.internal.SignUpFormAdvice`
+  gives `signon` controllers its model. `create_customer.screen` and `createcustomer.do` with no pending registration
+  answer 302 `signon.screen`. A name taken between the two steps shows `duplicate_account` and clears the pending
+  registration; there is no REST sign-up, so the 409 mapping of §10 has no REST path yet.
+- After step 2 the new user is signed on by `NewUserSignOn` (same `UserDetailsService` as form login, new session ID,
+  `SignedOn` published, pending cleared) and returned to the saved request through the `RequestCache` bean that
+  `signon.internal.SecurityConfig` now exposes.
+- My list and banner: `ProfileLayoutAdvice` adds `myList` (first 10 products of the favourite category in the page's
+  locale, as `mylist.jsp` and its `ja`/`zh` copies) and `adviceBanner` (`BannerHelper` mapping). The layout renders both.
+- The web classes take their service beans through `ObjectProvider`, as `signon` does, so the earlier `@WebMvcTest` slices
+  still load without stubs for this module.
+- Limits kept open: text fields have no length rule beyond the 255-character columns; a longer value is a 500 with a
+  correlation ID, as any database failure (follow-up, not in scope).
+
+As built (T-ORDER, 2026-12-06):
+- Public API of `order`: `CheckoutService.checkout(userId, billTo, shipTo)` returning `PlacedOrder(orderId, email)`, and the
+  exceptions `CartEmptyException` and `OrderIdAllocationException`. Billing and shipping use the flat `customer.ContactInfo`.
+  `CartLine` gained `productId` and `categoryId` for the order lines (ADR-0020 addendum).
+- `DefaultCheckoutService` (`@Transactional`) reads the cart, checks for purchasable lines, then allocates the ID, publishes
+  `OrderPlaced` and registers the `afterCommit` cart clear. Lines are numbered `"0"`… over the purchasable lines only.
+  `OrderPlaced.locale` is the session locale; `orderDate` is `LocalDate.now(clock)` (zone `petstore.time-zone`).
+- `V50_0__order_schema.sql`: `order_id_seq` and `event_publication` with the columns of `JpaEventPublication`. `serialized_event`
+  is `VARCHAR(100000)`, not the reference script's 4000, because the JSON grows with the number of lines.
+- `OpcHandoffListener` (`@ApplicationModuleListener`, `@EnableAsync` in `OrderAsyncConfig`) writes the document through
+  `PurchaseOrderXml`: build a DOM, serialize with the DOCTYPE, then parse with the DTD (classpath copies in
+  `src/main/resources/dtd/`, a whitelist of five system IDs, no declared entities, external general entities off). A failure
+  leaves the publication incomplete; `spring.modulith.events.republish-outstanding-events-on-restart=true` resubmits at start.
+- Order form: `OrderFormValidator` applies the §8 contact rules to both blocks, then the lists: state one of three; country one
+  of four (billing) or three (shipping). Unlike the account forms, no stored value outside a list is accepted or added as an
+  option. The legacy codes `CA`, `NY`, `TX` select their option (so `j2ee` shows California); any other stored value leaves an
+  empty selected option, so nothing is chosen silently and a required field then needs a choice (ADR-0016 addendum).
+- XML text: characters XML 1.0 cannot carry (control characters, lone surrogates, U+FFFE/U+FFFF) are dropped when the document is
+  written, so a stored order can never fail the DTD check (ADR-0007 addendum).
+- Accepted (owner, 2026-12-06): the stored `OrderPlaced` JSON in `event_publication` holds both addresses, the e-mail and the
+  phone in plaintext, and completed publications are not purged (OOS follow-up: retention); the five legacy DTDs are copied
+  into `app/src/main/resources/dtd/` with their Sun copyright header (design-spec §5).
+- REST: `POST /api/v1/orders` validates with the same class: 201 `{orderId, email}`, 400 `fields` via `BindException`, 409 for an
+  empty cart (body built in `OrderApiController`, because the shared handler cannot depend on `order`).
+- `DefaultCatalogService` is `noRollbackFor = NotFoundException`: the cart handles that exception inside the checkout
+  transaction, which it would otherwise mark rollback-only.
+- Limit: Hibernate's `EntityPrinter` prints entities at DEBUG, and the stored `OrderPlaced` JSON holds both addresses. Keep
+  `org.hibernate` at INFO outside local debugging (NFR-13).
 
 ## 11. Configuration (`application.yml`)
 
@@ -456,6 +559,7 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
 | `spring.flyway.locations` | `classpath:db/migration` | + `classpath:db/seed` | + `classpath:db/seed` | default |
 | `spring.flyway.clean-disabled` | `true` | | `false` | |
 | `spring.jpa.open-in-view` | `false` | | | |
+| `spring.modulith.events.republish-outstanding-events-on-restart` | `true` | | | |
 
 - **Local demo profile `legacy-images`** (ADR-0025 addendum; `application-legacy-images.yml`). It is not one of the
   environment profiles above; add it to `dev`: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`.
@@ -465,8 +569,9 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
   - `shared.internal.LegacyImagesConfig` (`@Profile("legacy-images & dev & !prod")`: only together with `dev`) serves `/images/**` from that
     folder first, then from `classpath:/static/images/`.
   - Startup fails if the folder does not exist, and a WARN line names the folder.
-- The dev/test demo card key is added by T-CUSTOMER, together with the converter that reads it and the decision on
-  its encoding (owner decision 2026-12-05). Until then the key is read only from `PETSTORE_CARD_KEY`.
+- The card key is standard Base64 of exactly 32 bytes (AES-256); anything else, or a missing key, stops startup
+  (owner decision 2026-12-06, ADR-0013 addendum). The labeled demo key is in `application-dev.yml` and
+  `application-test.yml`; `prod` reads `PETSTORE_CARD_KEY` only.
 - The demo card key and the demo account values live only in `application-dev.yml`, `application-test.yml` and
   `db/seed/demo-accounts.yml`. Each is labeled demo, and these files are on the Gitleaks allowlist (`.gitleaks.toml`).
 - The prod context-load test supplies `PETSTORE_CARD_KEY` and `PETSTORE_DB_URL` (an H2 in-memory URL) as test

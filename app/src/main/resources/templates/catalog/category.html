@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
+ <head>
+  <title th:text="#{category.title}">Items</title>
+ </head>
+ <body>
+  <section>
+   <p class="petstore_title" th:text="#{category.heading}">Products for this Category</p>
+   <table border="0" width="100%" cellpadding="1" cellspacing="0">
+    <tr>
+     <td bgcolor="#808080">
+      <table width="100%" cellspacing="0" cellpadding="2" border="0" bgcolor="#FFFFFF">
+       <tr th:each="product : ${products}">
+        <td class="petstore_listing">
+         <a th:href="@{/product.screen(product_id=${product.id})}" th:text="${product.name}">product</a>
+         <br>
+         <span th:text="${product.description}">description</span>
+        </td>
+       </tr>
+      </table>
+     </td>
+    </tr>
+   </table>
+   <div align="right">
+    <p class="petstore_listing">
+     <a th:if="${nav.hasPrevious}"
+        th:href="@{/category.screen(category_id=${categoryId},start=${nav.previousStart},count=${nav.previousCount})}"
+        th:text="#{category.previous}">Previous</a>
+     <a th:if="${nav.hasNext}"
+        th:href="@{/category.screen(category_id=${categoryId},start=${nav.nextStart},count=${nav.nextCount})}"
+        th:text="#{category.next}">Next</a>
+    </p>
+   </div>
+  </section>
+ </body>
+</html>

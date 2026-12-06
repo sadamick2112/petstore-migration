@@ -71,3 +71,10 @@ Raised by the Phase 3 design review (finding 3). Options offered: (1) **asynchro
   does not reach the user. The publication stays incomplete and is resubmitted on restart.
 - Tests for the XML amount format (FR-65) and for keeping the cart after a failed checkout (FR-66) cite this ADR,
   not ADR-0017 or ADR-0020.
+
+## Addendum (2026-12-06): illegal XML characters (T-ORDER review)
+Free text with a character XML 1.0 cannot carry (a control character, a lone surrogate) would fail the DTD check in the
+listener after the user has the confirmation, and the resubmission on restart would fail again. Decision (owner: fix): the
+writer drops those characters from every text value. Tab, line feed, carriage return and supplementary characters are kept.
+Also accepted by the owner: the stored event JSON keeps the addresses in plaintext and is not purged; the legacy DTDs are
+copied into `app/src/main/resources/dtd/`.

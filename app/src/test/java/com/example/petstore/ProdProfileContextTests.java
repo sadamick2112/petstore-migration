@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(
     properties = {
-      "PETSTORE_CARD_KEY=test-only-not-a-real-key",
+      "PETSTORE_CARD_KEY=QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=",
       "PETSTORE_DB_URL=jdbc:h2:mem:petstore-prod-check"
     })
 @ActiveProfiles("prod")
@@ -28,7 +28,8 @@ class ProdProfileContextTests {
 
   @Test
   void prodProfileReadsSecretsAndDatabaseFromTheEnvironment() {
-    assertThat(env.getProperty("petstore.card-key")).isEqualTo("test-only-not-a-real-key");
+    assertThat(env.getProperty("petstore.card-key"))
+        .isEqualTo("QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=");
     assertThat(env.getProperty("spring.datasource.url"))
         .isEqualTo("jdbc:h2:mem:petstore-prod-check");
   }

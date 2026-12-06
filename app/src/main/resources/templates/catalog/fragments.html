@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!--/*
+  Small pieces shared by the catalog screens. Every value is written with th:text (NFR-23).
+*/-->
+<html xmlns:th="http://www.thymeleaf.org">
+ <body>
+  <!-- A money value: tests read data-amount and data-currency (design-spec §7). -->
+  <span th:fragment="price(m)" class="price"
+        th:attr="data-amount=${m.amount.toPlainString()},data-currency=${m.currency}"
+        th:text="${#money.format(m)}">$16.50</span>
+
+  <!-- Add to Cart: a POST because cart actions change state (ADR-0011, FR-34). -->
+  <form th:fragment="addToCart(itemId, label)" th:action="@{/cart.do}" method="post" style="display: inline">
+   <input type="hidden" name="action" value="purchase">
+   <input type="hidden" name="itemId" th:value="${itemId}">
+   <button type="submit" class="linkbutton petstore_listing" th:text="${label}">Add to Cart</button>
+  </form>
+ </body>
+</html>

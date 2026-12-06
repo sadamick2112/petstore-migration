@@ -33,3 +33,16 @@ input value (AUD-18). Petstore never sends the customer's card on an order (ADR-
   nonce source with a fixed-value test bean, so ciphertext is deterministic in tests. Tests still assert on decrypted
   values and masked output, not on ciphertext. A fixed nonce is never allowed outside the `test` profile.
 - Seed card numbers are encrypted when loaded (ADR-0005). Key rotation is a follow-up.
+
+## Addendum (2026-12-06): key encoding, stored format (T-CUSTOMER)
+The card key's encoding and length were left open by the T-SCAFFOLD review (owner decision 2026-12-05: decide in
+T-CUSTOMER). Options offered: Base64 256-bit, Base64 128-bit, hex 256-bit. **Owner chose Base64, 256-bit.**
+- `PETSTORE_CARD_KEY` (and the labeled demo key in `application-dev.yml` and `application-test.yml`) is standard Base64
+  of exactly 32 bytes (AES-256). Generate one with `openssl rand -base64 32`.
+- A missing, blank, non-Base64 or wrong-length key stops startup in every profile. The message names the rule and never
+  prints the value.
+- Stored format of `customer.card_number_enc`: 12-byte nonce from `NonceSource`, then the AES-GCM ciphertext with its
+  128-bit tag, as one `varbinary` value. The nonce is not secret and is not reused with the same key in production
+  (`SecureRandom`-backed `NonceSource`).
+- Consequence for earlier tests (owner approved 2026-12-06): the prod context tests supply a labeled test-only valid
+  key instead of the literal `test-only-not-a-real-key`.
