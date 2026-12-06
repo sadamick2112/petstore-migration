@@ -69,3 +69,53 @@ still reproduce them in part.
 - The image tool is outside the build and is not a project dependency.
 - Image work moves into its own task in `tasks.md`: write the prompt list, the owner generates the images, Claude
   checks them.
+
+## Addendum (2026-12-05): house style and owner-supplied subjects
+Raised in T-IMG-PROMPTS. Owner decisions:
+- **House style:** a friendly flat vector illustration (simple shapes, clean outlines, a limited flat palette, a
+  plain white background, a centered subject). This was chosen over watercolor and photo-realistic styles because it
+  reads well at the small sizes and in the 256-color GIF palette. The exact wording is in `docs/image-prompts.md`.
+- **Subjects the seed and code do not settle** (14 paths, listed in `docs/image-prompts.md`). The owner may look at
+  the legacy image and supply **only the subject's name**. Claude does not open the images, and the list records no
+  pose, colors or layout, so the "originals are not a reference" rule above stands.
+- `scripts/check_image_prompts.py` checks that the list has exactly the legacy paths and their GIF header sizes. It
+  reads file names and the 10-byte header only.
+- Not decided here: the seed names `fish1.jpg` (Angelfish), which does not exist among the 42 legacy files. Adding
+  an image at that path would be a scope change, so it waits for the owner.
+
+## Addendum (2026-12-05): interim generated placeholders
+Owner request. Until the owner's AI-generated images exist, `scripts/make_placeholder_images.py` (Python + Pillow, a
+script-only tool) writes an **interim** placeholder GIF at every path in `docs/image-prompts.md`, into
+`app/src/main/resources/static/images/`. Each placeholder:
+- has the listed pixel size;
+- is a flat tile in a per-category color (gray for non-category images);
+- shows the list's Subject text and, where there is room, the word "placeholder";
+- carries a GIF comment "Generated placeholder, not the legacy artwork".
+
+The legacy images are never opened. The owner's images replace the placeholders file by file. The script never
+overwrites a file that lacks its comment. Chosen over making the placeholders final (which would retire the AI-image
+step). T-IMG-CHECK still checks the owner's images, and fails while any placeholder remains.
+
+## Addendum (2026-12-05): `images/fish1.jpg` added; correction
+**Correction to the "house style and owner-supplied subjects" addendum above.** It treats `fish1.jpg` as a gap
+behind a broken image. In fact no legacy screen renders a product image: only `item.jsp:65` renders one, the item's
+image, and the Angelfish items use `fish3.gif`. Legacy never requested `fish1.jpg`.
+
+**Context.** The seed names `fish1.jpg` as the Angelfish product's image (`Populate-UTF8.xml:281,286,291`). No such
+file exists among the 42 legacy images. The JSON API exposes product images (`ProductView.image`), so a client could
+request it and get a 404.
+
+**Options offered.**
+1. Leave it as legacy.
+2. **Add a new image at `images/fish1.jpg` (chosen by the owner).**
+3. Point the seed at an existing image (an FR-12 deviation).
+
+**Decision.**
+- A new angelfish image is added at `images/fish1.jpg`: a JPEG (the seed's extension), 120×90 (the pet size), with
+  the same house style and rules.
+- The seed is unchanged, so FR-12 parity holds.
+- It is listed in a separate "Additions (not legacy files)" table in `docs/image-prompts.md`.
+- `scripts/check_image_prompts.py` keeps the additions apart:
+  - they must be absent from the legacy folder;
+  - with `--with-additions`, they must be present in the app's folder.
+- `scripts/make_placeholder_images.py` writes an interim JPEG placeholder for it.

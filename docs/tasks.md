@@ -79,7 +79,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     is empty by design; the allowed keys are listed with evidence in `i18n/empty-keys.tsv`.)
   - **Depends on:** T-SCAFFOLD
 
-- [ ] **T-IMG-PROMPTS — Image prompt list**
+- [x] **T-IMG-PROMPTS — Image prompt list**
   - **Goal:** prompts for new same-subject images (ADR-0025 addendum).
   - **Inputs:** image file names in `P/docroot/images` (names and GIF header sizes only); seed `image` columns.
   - **Acceptance:** `docs/image-prompts.md` lists path, pixel size, subject (from seed text or the file name) and the
@@ -87,11 +87,28 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** a script check that the list's paths equal the legacy file names.
   - **Depends on:** —
 
+- [x] **T-IMG-PLACEHOLDERS — Interim placeholder images** (owner request 2026-12-05, ADR-0025 addendum)
+  - **Goal:** pages render real files at the 42 image paths before the owner's images exist.
+  - **Acceptance:** `scripts/make_placeholder_images.py` writes a labeled placeholder GIF at every listed path and
+    size into `app/src/main/resources/static/images/`, never opening a legacy image and never overwriting an owner
+    image; `scripts/check_image_prompts.py --images` passes on the output.
+  - **Tests:** `scripts/test_make_placeholder_images.py`.
+  - **Depends on:** T-IMG-PROMPTS; Pillow installed by the owner.
+
+- [x] **T-IMG-FISH1 — Angelfish image at the seed path** (owner decision 2026-12-05, ADR-0025 addendum)
+  - **Goal:** the seed's `images/fish1.jpg` (Angelfish product) resolves to a real file.
+  - **Acceptance:** an "Additions" row in `docs/image-prompts.md` (JPEG, 120x90, house style); the check script keeps
+    additions apart from the legacy list; an interim JPEG placeholder; the seed is unchanged (FR-12).
+  - **Tests:** `scripts/test_check_image_prompts.py`, `scripts/test_make_placeholder_images.py`.
+  - **Depends on:** T-IMG-PLACEHOLDERS
+
 - [ ] **T-IMG-CHECK — Verify owner-generated images**
   - **Goal:** the images the owner generated sit at the legacy paths.
   - **Inputs:** owner-added files under `app/src/main/resources/static/images/`.
   - **Acceptance:**
-    1. Every path in the list exists, is a GIF, and has the listed size.
+    1. Every path in the list and in its Additions table exists, has the listed format (GIF; JPEG for
+       `fish1.jpg`) and size, and none is still an interim placeholder (no "Generated placeholder" comment):
+       `check_image_prompts.py --images app/src/main/resources/static/images --with-additions`.
     2. The labeling note "generated replacements" is in place.
     3. The SVG home map is in place.
   - **Tests:** a unit test that compares the files against the list.

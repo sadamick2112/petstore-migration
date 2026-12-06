@@ -521,3 +521,223 @@ Now fixed (below).
 - Templates: render an element only when its message is non-empty.
 - FR-33 ("You are signed out."): ja/zh legacy `signoff.jsp` has no such line (`signoff.heading` is empty there).
   T-CT-SIGNON should assert that text in en_US only, or by the text table.
+
+---
+
+## 2026-12-05 — T-IMG-PROMPTS: image prompt list (waiting on owner subjects)
+
+**Branch:** `task/T-IMG` (from `main`).
+
+**Owner decisions** (this session; recorded in an ADR-0025 addendum)
+1. **House style:** flat vector illustration (wording in `docs/image-prompts.md`).
+2. **Subjects for 14 paths:**
+   - 13 paths have no seed or code reference: `bird2/3/5/6`, `cat2/4`, `dog3`, `frog1`, `jrat1`, `lizard1`,
+     `logo-topbar`, `search`, `separator`.
+   - `dog5.gif` is shared by the Dalmatian and the Labrador Retriever in the seed.
+   - The owner asked to have Claude identify `jrat1.gif` from the image. Claude pointed out that ADR-0025 says image
+     contents are never opened.
+   - Instead, the owner will look at those images and write the subject's name only, in the "Subjects to confirm"
+     table. Claude did not open any image.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - the house style and production notes;
+   - the prompt list for all 42 paths (path, size from the GIF header, subject, subject source, prompt);
+   - the "Subjects to confirm" table, 14 rows with a blank owner column; their prompts are marked provisional;
+   - the open point about `fish1.jpg`.
+2. `scripts/check_image_prompts.py`, with `scripts/test_check_image_prompts.py` (8 tests; fixtures are header-only
+   GIFs built in a temp directory).
+3. Docs: an ADR-0025 addendum, and a technology-guide row.
+
+**Facts found** (file names, GIF headers and the seed only)
+- Sizes:
+  - pets 120x90;
+  - category icons 74x74 to 83x81;
+  - category banners 298x60;
+  - `banner_logo` 377x72;
+  - `logo-topbar` 287x59;
+  - flags 22x15;
+  - `search` 42x18;
+  - `separator` 1x18;
+  - `splash` 357x347.
+- The seed names `lizard3.gif` for the Rattlesnake product (the subject comes from the seed, not the file name).
+- `fish3.gif` is used by product Koi and by items EST-1 and EST-2 of the Angelfish product.
+- The seed names `fish1.jpg` for the Angelfish product. No such file exists among the 42 (open point, owner).
+
+**Test evidence**
+- TDD red: `test_check_image_prompts` failed with an import error before the script existed.
+- Green: 8 tests OK.
+- `python3 scripts/check_image_prompts.py`: "42 paths match the legacy file names and GIF header sizes", exit 0.
+
+**Status:** T-IMG-PROMPTS is not ticked yet. Once the owner fills the 14 subjects, Claude finalizes those prompts,
+re-runs the check and ticks the task.
+
+---
+
+## 2026-12-05 — T-IMG-PROMPTS: owner subjects applied, task done
+
+**Input:** the owner edited the prompt table in `docs/image-prompts.md` directly. Claude checked the edits and
+interviewed the owner on each issue.
+
+**Owner decisions**
+1. **`bird1.gif` stays "Finch".**
+   - The edit had changed it to a parakeet, with the source cell "seed: … "Parakeet"".
+   - But `Populate-UTF8.xml:533-536` names product AV-SB-02 "Finch", and there is no Parakeet in the seed.
+2. **`lizard3.gif` stays "Rattlesnake".**
+   - The edit had changed it to a gecko.
+   - But `Populate-UTF8.xml:448-451` uses it for product RP-SN-01 "Rattlesnake".
+3. **`dog5.gif` is a Labrador Retriever**, knowing that the Dalmation product (K9-DL-01) shares the image. The
+   source cell now names both products.
+4. **Colors dropped.** bird3 and bird5 are "parrot", cat4 is "cat", frog1 is "tree frog", lizard1 is "lizard".
+   This keeps ADR-0025's rule that the list records the subject name only, with nothing of the original's look.
+5. **The remaining subjects:**
+   - `logo-topbar.gif`: wordmark, confirmed;
+   - `separator.gif`: hand-drawn gray line, confirmed;
+   - `search.gif`: changed to a magnifying-glass icon with no text.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - the 16 affected rows rewritten in the common prompt form;
+   - subject source `owner` for owner-supplied names;
+   - the "Subjects to confirm" table renamed "Owner-supplied subjects" and filled;
+   - no prompt is provisional now.
+2. `tasks.md`: T-IMG-PROMPTS ticked.
+
+No ADR change is needed: these decisions follow ADR-0025 and its addenda.
+
+**Test evidence**
+- `python3 scripts/check_image_prompts.py`: "42 paths match the legacy file names and GIF header sizes", exit 0.
+
+**Next:** the owner generates the images (owner action), then T-IMG-CHECK. The `fish1.jpg` scope question is still
+open.
+
+---
+
+## 2026-12-05 — T-IMG-PLACEHOLDERS: interim placeholder images
+
+**Input:** an owner request: a script (Python + Pillow, or ask) that writes a GIF at every legacy image path and size
+from the list. Each GIF is a flat tile in a per-category color with the subject name, labeled as a generated
+placeholder, made with no use of the original images.
+
+**Owner decisions** (this session; recorded in an ADR-0025 addendum)
+1. **Pillow:** not installed and no pip, so Claude asked. The owner installed Pillow 13.0.0 in a local `.venv/`.
+   `.venv/` is added to `.gitignore`.
+2. **Interim role:** the placeholders fill the 42 paths until the owner's AI images replace them file by file. The
+   AI-image step stays.
+3. **Tile text:** the Subject column of `docs/image-prompts.md` (seed, code and owner subjects in one place), not the
+   raw file name.
+
+**Changes**
+1. `scripts/make_placeholder_images.py`:
+   - It reads only the `docs/image-prompts.md` prompt list and never opens `legacy/`.
+   - It writes each GIF at the listed size to `app/src/main/resources/static/images/`:
+     - a flat tile in a category color, chosen by file name (birds, cats, dogs, fish, reptiles; gray otherwise);
+     - a 1-pixel darker border;
+     - the Subject text and "placeholder" where they fit;
+     - the GIF comment "Generated placeholder, not the legacy artwork (ADR-0025). Subject: …".
+   - It never overwrites a file without that comment (an owner image).
+   - Its output is deterministic.
+2. `scripts/test_make_placeholder_images.py`, 6 tests:
+   - all 42 paths at their sizes;
+   - the label comment;
+   - the category colors;
+   - an owner image is kept;
+   - identical bytes on a rerun;
+   - the category mapping.
+3. `app/src/main/resources/static/images/`: 42 generated GIFs, 172 KB.
+4. Docs:
+   - an ADR-0025 addendum (interim placeholders);
+   - a technology-guide row (the script; Pillow as a script-only tool);
+   - `tasks.md`: new T-IMG-PLACEHOLDERS, ticked;
+   - T-IMG-CHECK AC1 now also requires that no placeholder remains.
+
+**Test evidence**
+- TDD red: before Pillow was installed, the new test module failed on `import PIL`. That was the only error.
+- Green:
+  - `.venv/bin/python3 -m unittest discover -s scripts`: 14 tests OK.
+  - The script output: "42 placeholders written …; 0 owner images kept".
+  - `check_image_prompts.py --images app/src/main/resources/static/images`: "42 paths match …".
+- A contact sheet of sample tiles was viewed. The text is legible on the pet, icon, banner, logo and map tiles. The
+  flags (22x15), `search.gif` (42x18) and `separator.gif` (1x18) are too small for text and are plain tiles; their
+  GIF comment still labels them.
+- `./mvnw -q verify`: exit 0.
+- `scripts/check-legacy.sh`: `legacy/` unchanged.
+
+**Notes**
+- Run the scripts with `.venv/bin/python3` (Pillow lives there).
+- `main.screen` still gets its SVG map in the catalog slice (ADR-0025). `splash.gif` is a placeholder only for path
+  parity.
+
+---
+
+## 2026-12-05 — T-IMG-FISH1: Angelfish image at `images/fish1.jpg`
+
+**Input:** the owner asked about the open `fish1.jpg` point.
+- The seed names `fish1.jpg` as the Angelfish product's image (`Populate-UTF8.xml:281,286,291`).
+- No such file exists among the 42 legacy images.
+- On re-checking, Claude found that its earlier wording ("the legacy page shows a broken image") was wrong. Only
+  `item.jsp:65` renders an image, the item's, and the Angelfish items use `fish3.gif`.
+- The new JSON API exposes product images, so a client could request the missing path.
+
+**Owner decisions**
+1. **Add a new image at `images/fish1.jpg`** (option 2 of 3; recorded in an ADR-0025 addendum, which also corrects
+   the wording). The seed is unchanged.
+2. **Claude may change the earlier tasks' unit tests** (asked first, per CLAUDE.md): the 42-file counts become
+   42 + 1, and new tests are added. No existing assertion was loosened.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - a new "Additions (not legacy files)" table with the Angelfish row (JPEG, 120x90, seed subject, prompt);
+   - the open point replaced by a corrected note.
+2. `scripts/check_image_prompts.py`:
+   - It reads the additions table and a JPEG's size from its SOF segment (header only).
+   - Default mode (the legacy folder): additions must be absent.
+   - `--with-additions` (the app folder): additions must be present at their size.
+   - A path in both tables is an error.
+3. `scripts/make_placeholder_images.py`: reads both tables and writes a JPEG placeholder (with the same comment
+   label) for a `.jpg` path.
+4. Tests:
+   - `test_check_image_prompts.py`: new `Additions` tests (5) and a JPEG-size test.
+   - `test_make_placeholder_images.py`:
+     - counts 42 → 43 (the owner image test: 41 → 42);
+     - the size check covers both tables;
+     - a new JPEG placeholder test.
+5. `app/src/main/resources/static/images/fish1.jpg`: the interim placeholder.
+6. Docs:
+   - an ADR-0025 addendum;
+   - the technology guide (the check-script row);
+   - `tasks.md`: new T-IMG-FISH1, ticked; T-IMG-CHECK AC1 now covers the additions and the `--with-additions`
+     command.
+
+**Test evidence**
+- TDD red: 4 failures and 5 errors (the missing functions and the missing doc table).
+- One new test had a wrong expected string ("header says" instead of "JPEG header says"). It was a test written in
+  this task, and it was fixed to the script's actual wording, which matches the existing GIF message.
+- Green: 21 tests OK.
+- The generator wrote 43 files. The 42 existing GIFs are byte-identical to before (`diff -r`); only `fish1.jpg`
+  is new.
+- `check_image_prompts.py` (legacy folder): "42 paths match …", exit 0.
+- `check_image_prompts.py --images app/… --with-additions`: "42 paths match …; 1 addition matches", exit 0.
+
+---
+
+## 2026-12-05 — Merge `task/T-IMG` into `task/T-TOOLING-BUNDLES`
+
+**Input:** an owner request.
+- An uncommitted `.gitignore` change on `task/T-TOOLING-BUNDLES` blocked the merge. It added 1,252 lines, each a
+  single file under `.venv/`.
+- At the owner's choice it was discarded. The single `.venv/` rule from `task/T-IMG` covers those files.
+
+**Conflicts, all resolved by keeping both sides:**
+- `.gitignore`: the testdata re-include and `.venv/`;
+- `docs/technology-guide.md`: the tooling rows, keeping the updated `equivalence_matrix.py` row;
+- `docs/plan-of-record.md`: the T-TOOLING/T-BUNDLES entries, then the T-IMG entries.
+
+`docs/tasks.md` merged cleanly. T-TOOLING, T-BUNDLES, T-IMG-PROMPTS, T-IMG-PLACEHOLDERS and T-IMG-FISH1 are ticked.
+
+**Evidence after the merge**
+- `./mvnw -q verify` and `./mvnw verify -Pe2e`: green, Surefire 31 tests, 0 failures.
+- `.venv/bin/python3 -m unittest discover -s scripts`: OK.
+- `check_image_prompts.py --with-additions` on the app images: 42 paths plus 1 addition match.
+- `extract_bundles.py` regenerates identical bundles.
+- `scripts/check-legacy.sh`: `legacy/` unchanged.

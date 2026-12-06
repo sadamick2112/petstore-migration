@@ -759,3 +759,5 @@ ModFac Developer Candidate Challenge.pdf
 app/data/
 # Fixture JUnit reports for the equivalence-matrix tests (T-TOOLING)
 !scripts/testdata/*/app/target/
+# Local Python venv for script tools (Pillow; ADR-0025 addendum)
+.venv/
