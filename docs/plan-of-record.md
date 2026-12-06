@@ -1723,3 +1723,8 @@ would need `GITLEAKS_LICENSE`. Tell me if you prefer the plain binary.
 `scripts/testdata-proof/fake-secret.env`, outside the `.gitleaks.toml` allowlist. Actions run 47709994916: `gitleaks` failed as expected,
 `build` passed. The branch is never merged and was deleted after the proof (owner).
 **Follow-up (not done):** Actions deprecation warnings (`setup-java@v4`, Node 20 actions); bump versions in a later change.
+
+## 2026-12-06 — T-CI: action versions bumped (Node 24)
+`ci.yml`: `checkout` v4→v7, `setup-java` v4→v6, `upload-artifact` v4→v7, `gitleaks-action` v2→v3. Each new major declares `using: node24`
+(read from its `action.yml`); the Gitleaks v3 notes say inputs and behavior are unchanged. Clears the setup-java and Node 20 warnings. The workflow
+steps are otherwise unchanged. Not yet run: confirm green on the owner's push.
