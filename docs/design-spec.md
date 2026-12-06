@@ -386,7 +386,9 @@ erDiagram
   China}; order billing the same; order shipping without China.
 - Message keys are `<form>.<field>.<rule>` (for example `contact.familyName.required`), English in the base bundle.
   Contract tests assert a field error by its English base-bundle text in en_US (owner decision 2026-12-05, contract
-  review S3; ADR-0016 addendum). These texts are new in the migration, so `messages.properties` is their only
+  review S3; ADR-0016 addendum).
+  Trade-off accepted (owner, 2026-12-05): the tests read `messages.properties` itself, so a wording change in an
+  implementation task moves the expected text, even after the suite is locked; the key stays the contract. These texts are new in the migration, so `messages.properties` is their only
   source; the tests cite the key.
   The keys in the base bundle (T-BUNDLES):
   - `signup.username.{required,size,chars}`, `signup.password.{required,size}`, `signup.password2.match`;
@@ -525,7 +527,8 @@ The `not_found` page uses the standard layout (banner, sidebar, footer) in the c
     "nothing handed off" with the count before the action); `FlywayResetExtension` waits (up to 10 s) until the
     Modulith `EventPublicationRegistry` has no incomplete publication before it cleans, when the context has an
     outbox, and fails if hand-offs stay incomplete. Unit tests: `BaseMessagesTests`, `OutboxAwaitByIdTests`,
-    `FlywayResetWaitTests`. A slice may add a package-private abstract base
+    `FlywayResetWaitTests`. The failure message names the test class and each stuck publication (ID, event type name,
+    target identifier; never the event's contents). A slice may add a package-private abstract base
     (e.g. `contract/catalog/CatalogContract`) for browser-like steps; the tag meta-test skips abstract classes.
   - DTD fixtures: `contract/dtd/{PurchaseOrder,ContactInfo,Address,CreditCard,LineItem}.dtd`, byte copies of
     `legacy/petstore1.3.1_02/src/components/<component>/src/com/sun/j2ee/blueprints/<component>/rsrc/schemas/`.

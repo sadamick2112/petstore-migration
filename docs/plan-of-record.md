@@ -1263,3 +1263,16 @@ The reviewer re-checked df7b00d: B1–B4, S1–S5, S7 and N2 resolved; one block
   `BaseMessages` reads production `messages.properties`, so a later text change moves the expected value
   (reviewer question 1); the reset's fail-fast message could name the publications (finding 8, optional).
 - `./mvnw clean verify` and `clean verify -Pe2e`: BUILD SUCCESS, Surefire 94 tests, 0 failures; Failsafe 0 run.
+
+## 2026-12-05 — Contract suite: last owner decisions before approval
+
+- **FR-20 per slice:** keep the representative subset. The `*Utf8ContractTest` classes cover the main screens of each
+  slice in ja_JP and zh_CN; `signoff`, `duplicate_account` and `mylist` are left out on purpose (their text is
+  covered by the FR-19 tests, and all of them render through the same layout and encoding).
+- **Field-error texts:** keep reading `messages.properties`. A wording change in an implementation task changes the
+  expected text, even after the lock; the key is the contract. Noted in design-spec §8.
+- **Reset failure message:** `FlywayResetExtension` now names the test class and each stuck publication (ID, event
+  type name, target identifier; no event contents). `FlywayResetWaitTests` has a new case; the message builder is
+  null-safe.
+- Next step chosen: fix and commit only; no third review.
+- `./mvnw clean verify` and `clean verify -Pe2e`: BUILD SUCCESS, Surefire 95 tests, 0 failures; Failsafe 0 run.

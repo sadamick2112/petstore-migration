@@ -14,11 +14,13 @@ import com.example.petstore.order.PurchaseOrderOutbox;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.modulith.events.core.EventPublicationRegistry;
+import org.springframework.modulith.events.core.PublicationTargetIdentifier;
 import org.springframework.modulith.events.core.TargetEventPublication;
 
 /**
@@ -97,6 +99,34 @@ class FlywayResetWaitTests {
 
     verify(flyway, never()).clean();
   }
+
+  @Test
+  void theFailureNamesTheTestClassAndTheStuckPublications() {
+    Flyway flyway = mock(Flyway.class);
+    EventPublicationRegistry registry = mock(EventPublicationRegistry.class);
+    TargetEventPublication stuck = mock(TargetEventPublication.class);
+    UUID id = UUID.fromString("00000000-0000-0000-0000-000000000042");
+    when(stuck.getIdentifier()).thenReturn(id);
+    when(stuck.getEvent()).thenReturn(new SampleEvent("secret-card-detail"));
+    when(stuck.getTargetIdentifier())
+        .thenReturn(PublicationTargetIdentifier.of("order.internal.OpcHandoffListener.on"));
+    when(registry.findIncompletePublications()).thenReturn(List.of(stuck));
+
+    try (GenericApplicationContext context = testContext(flyway, new Outbox(), registry)) {
+      assertThatIllegalStateException()
+          .isThrownBy(() ->
+              FlywayResetExtension.reset(
+                  context, Duration.ofMillis(200), "com.example.SomeOrderTest"))
+          .withMessageContaining("com.example.SomeOrderTest")
+          .withMessageContaining(id.toString())
+          .withMessageContaining("SampleEvent")
+          .withMessageContaining("order.internal.OpcHandoffListener.on")
+          .withMessageNotContaining("secret-card-detail");
+    }
+  }
+
+  /** A stand-in event; its contents must never reach the message. */
+  record SampleEvent(String detail) {}
 
   @Test
   void doesNotConsultTheRegistryWithoutAnOutbox() {

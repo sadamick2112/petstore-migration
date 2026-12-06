@@ -2,6 +2,7 @@ package com.example.petstore.contract.support;
 
 import com.example.petstore.order.PurchaseOrderOutbox;
 import java.time.Duration;
+import java.util.stream.Collectors;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
 import org.flywaydb.core.Flyway;
@@ -14,6 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.modulith.events.core.EventPublicationRegistry;
+import org.springframework.modulith.events.core.PublicationTargetIdentifier;
+import org.springframework.modulith.events.core.TargetEventPublication;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
@@ -40,7 +43,11 @@ public final class FlywayResetExtension implements BeforeAllCallback {
   @Override
   public void beforeAll(ExtensionContext extensionContext) {
     Class<?> testClass = extensionContext.getRequiredTestClass();
-    if (appliesTo(testClass) && reset(SpringExtension.getApplicationContext(extensionContext))) {
+    if (appliesTo(testClass)
+        && reset(
+            SpringExtension.getApplicationContext(extensionContext),
+            HAND_OFF_TIMEOUT,
+            testClass.getName())) {
       LOG.info("Reset database (Flyway clean + migrate) and outbox before {}", testClass.getName());
     }
   }
@@ -67,6 +74,15 @@ public final class FlywayResetExtension implements BeforeAllCallback {
    *     bean, or if hand-offs are still incomplete after {@code handOffTimeout}
    */
   public static boolean reset(ApplicationContext context, Duration handOffTimeout) {
+    return reset(context, handOffTimeout, null);
+  }
+
+  /**
+   * As {@link #reset(ApplicationContext, Duration)}; {@code testClass} (may be null) is named in
+   * the failure message, so the first failing class shows the root cause.
+   */
+  public static boolean reset(
+      ApplicationContext context, Duration handOffTimeout, String testClass) {
     if (!context.getEnvironment().matchesProfiles(TEST_PROFILE)) {
       return false;
     }
@@ -78,7 +94,7 @@ public final class FlywayResetExtension implements BeforeAllCallback {
     if (context.getBeanProvider(PurchaseOrderOutbox.class).getIfAvailable() != null) {
       context
           .getBeanProvider(EventPublicationRegistry.class)
-          .ifAvailable(registry -> awaitHandOffs(registry, handOffTimeout));
+          .ifAvailable(registry -> awaitHandOffs(registry, handOffTimeout, testClass));
     }
     flyway.clean();
     flyway.migrate();
@@ -86,7 +102,8 @@ public final class FlywayResetExtension implements BeforeAllCallback {
     return true;
   }
 
-  private static void awaitHandOffs(EventPublicationRegistry registry, Duration timeout) {
+  private static void awaitHandOffs(
+      EventPublicationRegistry registry, Duration timeout, String testClass) {
     try {
       Awaitility.await("no incomplete event publications")
           .atMost(timeout)
@@ -94,13 +111,29 @@ public final class FlywayResetExtension implements BeforeAllCallback {
           .pollInterval(Duration.ofMillis(25))
           .until(() -> registry.findIncompletePublications().isEmpty());
     } catch (ConditionTimeoutException e) {
+      // Identifiers only: the event's contents (addresses, card) never go into a message.
+      String stuck =
+          registry.findIncompletePublications().stream()
+              .map(FlywayResetExtension::describe)
+              .collect(Collectors.joining("; "));
       throw new IllegalStateException(
           "Order hand-offs still incomplete after "
               + timeout
-              + ": "
-              + registry.findIncompletePublications().size()
-              + " publication(s); the database is not reset",
+              + " before "
+              + (testClass == null ? "the reset" : testClass)
+              + ", so the database is not reset: "
+              + stuck,
           e);
     }
+  }
+
+  private static String describe(TargetEventPublication publication) {
+    Object event = publication.getEvent();
+    PublicationTargetIdentifier target = publication.getTargetIdentifier();
+    return publication.getIdentifier()
+        + " "
+        + (event == null ? "?" : event.getClass().getSimpleName())
+        + " -> "
+        + (target == null ? "?" : target.getValue());
   }
 }
