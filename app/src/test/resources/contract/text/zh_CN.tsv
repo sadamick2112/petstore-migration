@@ -1,0 +1,229 @@
+key	text	source
+main.title	欢迎您	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:46
+cart.title	购物筐	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:56
+category.title	宠物种类	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:75
+product.title	产品系列	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:66
+item.title	详细产品	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:84
+update_customer.title	更新顾客信息	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:102
+search.title	检索	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:111
+create_customer.title	创建用户	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:120
+order_complete.title	订购完成	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:129
+customer.title	顾客信息	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:93
+enter_order_information.title	输入订购信息	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:138
+signoff.title	登出	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:146
+signon_welcome.title	欢迎	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:154
+signon.title	登入	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:163
+duplicate_account.title	重复帐户	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:171
+signon_error.title	登入错误	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:187
+cart_empty_order_error.title	错误：购物筐为空	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:195
+general_error.title	一般错误	P/docroot/WEB-INF/screendefinitions_zh_CN.xml:203
+banner.logo_alt	Java 样板宠物商店标志	P/docroot/zh/banner.jsp:53
+banner.search_button	检索	P/docroot/zh/banner.jsp:59
+banner.account_link	顾客情报	P/docroot/zh/banner.jsp:62
+banner.cart_link	购物筐	P/docroot/zh/banner.jsp:63
+banner.sign_out	登录出	P/docroot/zh/banner.jsp:67
+banner.sign_in	登录进入	P/docroot/zh/banner.jsp:68
+banner.locale_en_alt	Change the Language to English	P/docroot/zh/banner.jsp:77
+banner.locale_ja_alt	日本語のJava ペット屋さんデモへ	P/docroot/zh/banner.jsp:88
+banner.locale_zh_alt	中文版的Java 宠物商店样板	P/docroot/zh/banner.jsp:99
+sidebar.heading	宠物	P/docroot/zh/sidebar.jsp:63
+mylist.heading	我喜欢的商品列表	P/docroot/zh/mylist.jsp:80
+mylist.subtitle	在这里您可以购买您喜欢的商品	P/docroot/zh/mylist.jsp:81
+footer.about	Java Pet Store Demo是 Java BluePrints for the Enterprise 中的一个虚构样板程序。详细情况请访问 Java BluePrints for the Enterprise的Web地址	P/docroot/zh/footer.jsp:51
+footer.url_text	http://java.sun.com/j2ee/blueprints/	P/docroot/zh/footer.jsp:54
+footer.blueprints_link	Java BluePrints for the Enterprise	P/docroot/zh/footer.jsp:61
+footer.java_software_link	Java Software	P/docroot/zh/footer.jsp:62
+footer.sun_link	Sun Microsystems	P/docroot/zh/footer.jsp:63
+footer.copyright	© 2002 Sun Microsystems Inc. All rights reserved. Use is subject to license terms.	P/docroot/zh/footer.jsp:63
+main.map.birds	Birds	P/docroot/main.jsp:45
+main.map.fish	Fish	P/docroot/main.jsp:48
+main.map.dogs	Dogs	P/docroot/main.jsp:51
+main.map.reptiles	Reptiles	P/docroot/main.jsp:54
+main.map.cats	Cats	P/docroot/main.jsp:57
+main.map.alt	Pet Selection Map	P/docroot/main.jsp:65
+category.heading	这个种类的商品	P/docroot/zh/category.jsp:77
+category.previous	前一个	P/docroot/zh/category.jsp:122
+category.next	下一个	P/docroot/zh/category.jsp:133
+product.heading	该商品对应的栏目	P/docroot/zh/product.jsp:80
+product.add_to_cart	加入购物筐	P/docroot/zh/product.jsp:114
+product.previous	前一页	P/docroot/zh/product.jsp:137
+product.next	后一页	P/docroot/zh/product.jsp:147
+item.list_price	价格表价格：	P/docroot/zh/item.jsp:70
+item.your_price	给您的价格：	P/docroot/zh/item.jsp:73
+item.add_to_cart	加入购物筐	P/docroot/zh/item.jsp:80
+search.no_results	没有发现您所搜索的商品！	P/docroot/zh/search.jsp:81
+search.results_heading	搜索的结果：	P/docroot/zh/search.jsp:88
+search.add_to_cart	加入购物筐	P/docroot/zh/search.jsp:123
+search.previous	前一页	P/docroot/zh/search.jsp:144
+search.next	后一页	P/docroot/zh/search.jsp:155
+search.matching_after	所有匹配的结果：	P/docroot/zh/search.jsp:91
+cart.empty	购物筐是空的。	P/docroot/zh/cart.jsp:45
+cart.heading	购物筐	P/docroot/zh/cart.jsp:47
+cart.remove	删除	P/docroot/zh/cart.jsp:75
+cart.update_button	更新购物筐	P/docroot/zh/cart.jsp:91
+cart.total	总计：	P/docroot/zh/cart.jsp:94
+cart.checkout	付款	P/docroot/zh/cart.jsp:108
+cart_empty_order_error.heading	订购错误！	P/docroot/zh/cart_empty_order_error.jsp:38
+cart_empty_order_error.message	您的货物筐是空的，无法完成订购。	P/docroot/zh/cart_empty_order_error.jsp:42
+cart_empty_order_error.resubmit_note	产生这个错误的原因有可能是你重复发送了同一个订购信息，如果是这个原因你会很快收到 订购商品的确认消息。	P/docroot/zh/cart_empty_order_error.jsp:45
+signon.heading	登录进入	P/docroot/zh/signon.jsp:48
+signon.returning_question	您曾经光临过本店吗？	P/docroot/zh/signon.jsp:49
+signon.returning_yes	再次光临请从这里登录	P/docroot/zh/signon.jsp:58
+signon.username	用户 ID ：	P/docroot/zh/signon.jsp:63
+signon.password	密码：	P/docroot/zh/signon.jsp:79
+signon.signin_button	登录进入	P/docroot/zh/signon.jsp:117
+signon.remember_username	保存我的用户名	P/docroot/zh/signon.jsp:122
+signon.signup_intro	首次光临请从这里登录进入	P/docroot/zh/signon.jsp:136
+signon.signup_username	用户 ID：	P/docroot/zh/signon.jsp:141
+signon.signup_password	密码：	P/docroot/zh/signon.jsp:153
+signon.signup_password_repeat	密码：（确认〕	P/docroot/zh/signon.jsp:165
+signon.signup_button	新用户登录	P/docroot/zh/signon.jsp:177
+signon_error.heading	登录错误！	P/docroot/zh/signon_failed.jsp:47
+signon_error.message	登录进入时发生错误！	P/docroot/zh/signon_failed.jsp:49
+signon_error.message_2	您输入的用户名和密码不正确！请再次输入！	P/docroot/zh/signon_failed.jsp:50
+signon_error.back_link	返回登录页	P/docroot/zh/signon_failed.jsp:52
+signoff.thanks	谢谢光临PetStore！	P/docroot/zh/signoff.jsp:47
+signoff.come_again	欢迎再次登录进入PetStore!	P/docroot/zh/signoff.jsp:49
+duplicate_account.heading	创建用户出错！	P/docroot/zh/duplicate_account.jsp:45
+duplicate_account.message	你选用的用户帐户已经被使用，请按浏览器上的后退按钮回到前一个画面， 重新输入另一个用户名。	P/docroot/zh/duplicate_account.jsp:49
+general_error.heading	服务器错误	P/docroot/zh/general_error.jsp:60
+general_error.message	你的请求无法完成！服务器端发生以下错误！	P/docroot/zh/general_error.jsp:65
+general_error.notify	请与管理员联系，谢谢！	P/docroot/zh/general_error.jsp:73
+order_complete.heading	订购完成！	P/docroot/zh/order_completed.jsp:47
+order_complete.order_id_before	您订购的ID是	P/docroot/zh/order_completed.jsp:51
+order_complete.email_before	您将很快收到确认E-Mail	P/docroot/zh/order_completed.jsp:54
+order_complete.thanks	谢谢您光临 Java Pet Store Demo!	P/docroot/zh/order_completed.jsp:57
+customer.heading	顾客信息	P/docroot/zh/customer.jsp:48
+customer.contact_heading	联系信息	P/docroot/zh/customer.jsp:52
+customer.given_name	名	P/docroot/zh/customer.jsp:59
+customer.family_name	姓	P/docroot/zh/customer.jsp:55
+customer.street	详细街道地址	P/docroot/zh/customer.jsp:84
+customer.city	所在城市	P/docroot/zh/customer.jsp:77
+customer.state	所在省份	P/docroot/zh/customer.jsp:66
+customer.zip	邮政编码	P/docroot/zh/customer.jsp:71
+customer.country	国家	P/docroot/zh/customer.jsp:99
+customer.phone	电话号码	P/docroot/zh/customer.jsp:107
+customer.email	E-Mail 地址	P/docroot/zh/customer.jsp:116
+customer.card_heading	信用卡信息	P/docroot/zh/customer.jsp:124
+customer.card_type	信用卡种类	P/docroot/zh/customer.jsp:127
+customer.card_number	卡号	P/docroot/zh/customer.jsp:134
+customer.card_expiry	有效期限	P/docroot/zh/customer.jsp:142
+customer.profile_heading	概要信息	P/docroot/zh/customer.jsp:151
+customer.language_question	我希望我的PetStore使用以下的语言：	P/docroot/zh/customer.jsp:156
+customer.language.english	英语	P/docroot/zh/customer.jsp:160
+customer.language.japanese	日文	P/docroot/zh/customer.jsp:161
+customer.language.chinese	中文	P/docroot/zh/customer.jsp:162
+customer.category_question	我喜欢的宠物种类是：	P/docroot/zh/customer.jsp:170
+customer.category.birds	鸟	P/docroot/zh/customer.jsp:174
+customer.category.cats	猫	P/docroot/zh/customer.jsp:175
+customer.category.dogs	狗	P/docroot/zh/customer.jsp:176
+customer.category.fish	鱼	P/docroot/zh/customer.jsp:177
+customer.category.reptiles	爬虫类	P/docroot/zh/customer.jsp:178
+customer.yes	是	P/docroot/zh/customer.jsp:189
+customer.no	不是	P/docroot/zh/customer.jsp:192
+customer.mylist_question	是的，我希望使用MyList功能。	P/docroot/zh/customer.jsp:198
+customer.mylist_description	MyList将在你每次购物时更明显地提供给你喜欢的商品的信息	P/docroot/zh/customer.jsp:199
+customer.banner_question	是的，我希望使用Pet Banner的提示功能。	P/docroot/zh/customer.jsp:217
+customer.banner_description	它将在你每次购物时显示你喜欢的商品或种类的提示信息	P/docroot/zh/customer.jsp:219
+customer.edit_link	更改顾客信息	P/docroot/zh/customer.jsp:225
+customer.expiry_month_label	月	P/docroot/zh/customer.jsp:146
+customer.expiry_year_label	年	P/docroot/zh/customer.jsp:145
+create_customer.heading	顾客信息	P/docroot/zh/create_customer.jsp:46
+create_customer.contact_heading	联系信息	P/docroot/zh/create_customer.jsp:53
+create_customer.given_name	名	P/docroot/zh/create_customer.jsp:63
+create_customer.family_name	姓	P/docroot/zh/create_customer.jsp:56
+create_customer.street	详细街道地址	P/docroot/zh/create_customer.jsp:90
+create_customer.city	所在城市	P/docroot/zh/create_customer.jsp:83
+create_customer.state	所在省份	P/docroot/zh/create_customer.jsp:70
+create_customer.zip	邮政编码	P/docroot/zh/create_customer.jsp:79
+create_customer.country	国家	P/docroot/zh/create_customer.jsp:104
+create_customer.country.usa	美国	P/docroot/zh/create_customer.jsp:108
+create_customer.country.canada	加拿大	P/docroot/zh/create_customer.jsp:109
+create_customer.country.japan	日本	P/docroot/zh/create_customer.jsp:110
+create_customer.country.china	中国	P/docroot/zh/create_customer.jsp:111
+create_customer.phone	电话号码	P/docroot/zh/create_customer.jsp:116
+create_customer.email	E-Mail 地址	P/docroot/zh/create_customer.jsp:123
+create_customer.card_heading	信用卡信息	P/docroot/zh/create_customer.jsp:131
+create_customer.card_number	卡号	P/docroot/zh/create_customer.jsp:145
+create_customer.card_type	信用卡种类	P/docroot/zh/create_customer.jsp:135
+create_customer.card_expiry	有效期限	P/docroot/zh/create_customer.jsp:150
+create_customer.profile_heading	概要信息	P/docroot/zh/create_customer.jsp:178
+create_customer.language_question	我喜欢的 PetStore 语言界面是	P/docroot/zh/create_customer.jsp:185
+create_customer.language.english	英语	P/docroot/zh/create_customer.jsp:187
+create_customer.language.japanese	日文	P/docroot/zh/create_customer.jsp:188
+create_customer.language.chinese	中文	P/docroot/zh/create_customer.jsp:189
+create_customer.category_question	我喜欢的宠物种类是	P/docroot/zh/create_customer.jsp:196
+create_customer.category.birds	鸟	P/docroot/zh/create_customer.jsp:198
+create_customer.category.cats	猫	P/docroot/zh/create_customer.jsp:199
+create_customer.category.dogs	狗	P/docroot/zh/create_customer.jsp:200
+create_customer.category.fish	鱼	P/docroot/zh/create_customer.jsp:201
+create_customer.category.reptiles	爬虫类	P/docroot/zh/create_customer.jsp:202
+create_customer.mylist_question	是的，我希望使用MyList功能。	P/docroot/zh/create_customer.jsp:213
+create_customer.mylist_description	MyList将在你 每次购物时更明显地提供给你喜欢的商品的信息	P/docroot/zh/create_customer.jsp:213
+create_customer.banner_question	是的，我希望使用Pet Banner的提示功能。	P/docroot/zh/create_customer.jsp:223
+create_customer.banner_description	它将在你每次购物时显示你喜欢的商品或种类 的提示信息	P/docroot/zh/create_customer.jsp:223
+create_customer.submit_button	提交	P/docroot/zh/create_customer.jsp:230
+create_customer.expiry_month_label	月	P/docroot/zh/create_customer.jsp:173
+create_customer.expiry_year_label	年	P/docroot/zh/create_customer.jsp:158
+update_customer.heading	顾客信息	P/docroot/zh/edit_customer.jsp:48
+update_customer.contact_heading	联系地址	P/docroot/zh/edit_customer.jsp:56
+update_customer.given_name	名	P/docroot/zh/edit_customer.jsp:76
+update_customer.family_name	姓	P/docroot/zh/edit_customer.jsp:62
+update_customer.street	详细街道地址	P/docroot/zh/edit_customer.jsp:133
+update_customer.city	所在县市	P/docroot/zh/edit_customer.jsp:118
+update_customer.state	所在省份	P/docroot/zh/edit_customer.jsp:91
+update_customer.zip	邮政编码	P/docroot/zh/edit_customer.jsp:104
+update_customer.country	国家	P/docroot/zh/edit_customer.jsp:160
+update_customer.country.usa	美国	P/docroot/zh/edit_customer.jsp:166
+update_customer.country.canada	加拿大	P/docroot/zh/edit_customer.jsp:167
+update_customer.country.japan	日本	P/docroot/zh/edit_customer.jsp:168
+update_customer.country.china	中国	P/docroot/zh/edit_customer.jsp:169
+update_customer.phone	电话号码	P/docroot/zh/edit_customer.jsp:175
+update_customer.email	E-Mail 地址	P/docroot/zh/edit_customer.jsp:190
+update_customer.card_heading	信用卡信息	P/docroot/zh/edit_customer.jsp:206
+update_customer.card_number	信用卡卡号	P/docroot/zh/edit_customer.jsp:225
+update_customer.card_type	信用卡种类	P/docroot/zh/edit_customer.jsp:212
+update_customer.card_expiry	有效期限	P/docroot/zh/edit_customer.jsp:240
+update_customer.profile_heading	概要信息	P/docroot/zh/edit_customer.jsp:273
+update_customer.language_question	我希望我的PetStore使用以下的语言：	P/docroot/zh/edit_customer.jsp:279
+update_customer.language.english	英語	P/docroot/zh/edit_customer.jsp:283
+update_customer.language.japanese	日文	P/docroot/zh/edit_customer.jsp:284
+update_customer.language.chinese	中文	P/docroot/zh/edit_customer.jsp:285
+update_customer.category_question	我喜欢的宠物种类是：	P/docroot/zh/edit_customer.jsp:292
+update_customer.category.birds	鸟	P/docroot/zh/edit_customer.jsp:296
+update_customer.category.cats	猫	P/docroot/zh/edit_customer.jsp:297
+update_customer.category.dogs	狗	P/docroot/zh/edit_customer.jsp:298
+update_customer.category.fish	鱼	P/docroot/zh/edit_customer.jsp:299
+update_customer.category.reptiles	爬虫类	P/docroot/zh/edit_customer.jsp:300
+update_customer.mylist_question	是的，我希望使用MyList功能。	P/docroot/zh/edit_customer.jsp:311
+update_customer.mylist_description	MyList将在你每次购物时更明显地提供给你喜欢的商品的信息	P/docroot/zh/edit_customer.jsp:311
+update_customer.banner_question	是的，我希望使用Pet Banner的提示功能。	P/docroot/zh/edit_customer.jsp:321
+update_customer.banner_description	它将在你每次购物时显示你喜欢的商品或种类的提示信息	P/docroot/zh/edit_customer.jsp:321
+update_customer.update_button	更新	P/docroot/zh/edit_customer.jsp:325
+update_customer.expiry_month_label	月	P/docroot/zh/edit_customer.jsp:268
+update_customer.expiry_year_label	年	P/docroot/zh/edit_customer.jsp:251
+enter_order_information.billing_heading	账单发送信息	P/docroot/zh/enter_order_information.jsp:49
+enter_order_information.billing.given_name	名	P/docroot/zh/enter_order_information.jsp:70
+enter_order_information.billing.family_name	姓	P/docroot/zh/enter_order_information.jsp:55
+enter_order_information.billing.street	详细街道地址	P/docroot/zh/enter_order_information.jsp:126
+enter_order_information.billing.city	所在县市	P/docroot/zh/enter_order_information.jsp:111
+enter_order_information.billing.state	所在省市	P/docroot/zh/enter_order_information.jsp:86
+enter_order_information.billing.zip	邮政编码	P/docroot/zh/enter_order_information.jsp:98
+enter_order_information.billing.country	国家	P/docroot/zh/enter_order_information.jsp:153
+enter_order_information.country.usa	美国	P/docroot/zh/enter_order_information.jsp:158
+enter_order_information.country.canada	加拿大	P/docroot/zh/enter_order_information.jsp:159
+enter_order_information.country.japan	日本	P/docroot/zh/enter_order_information.jsp:160
+enter_order_information.country.china	中国	P/docroot/zh/enter_order_information.jsp:161
+enter_order_information.billing.phone	电话号码	P/docroot/zh/enter_order_information.jsp:167
+enter_order_information.billing.email	E-Mail地址	P/docroot/zh/enter_order_information.jsp:182
+enter_order_information.shipping_heading	商品配送信息	P/docroot/zh/enter_order_information.jsp:198
+enter_order_information.shipping.given_name	名	P/docroot/zh/enter_order_information.jsp:218
+enter_order_information.shipping.family_name	姓	P/docroot/zh/enter_order_information.jsp:203
+enter_order_information.shipping.street	详细街道地址	P/docroot/zh/enter_order_information.jsp:275
+enter_order_information.shipping.city	所在城市	P/docroot/zh/enter_order_information.jsp:261
+enter_order_information.shipping.state	所在省市	P/docroot/zh/enter_order_information.jsp:234
+enter_order_information.shipping.zip	邮政编码	P/docroot/zh/enter_order_information.jsp:248
+enter_order_information.shipping.country	国家	P/docroot/zh/enter_order_information.jsp:302
+enter_order_information.shipping.phone	电话号码	P/docroot/zh/enter_order_information.jsp:316
+enter_order_information.shipping.email	E-Mail地址	P/docroot/zh/enter_order_information.jsp:331
+enter_order_information.submit_button	发送信息	P/docroot/zh/enter_order_information.jsp:345

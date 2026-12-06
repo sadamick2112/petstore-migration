@@ -1,0 +1,233 @@
+key	text	source
+main.title	Welcome to the BluePrints Petstore	P/docroot/WEB-INF/screendefinitions_en_US.xml:46
+cart.title	Cart	P/docroot/WEB-INF/screendefinitions_en_US.xml:56
+category.title	Items	P/docroot/WEB-INF/screendefinitions_en_US.xml:66
+product.title	Product	P/docroot/WEB-INF/screendefinitions_en_US.xml:75
+item.title	Item	P/docroot/WEB-INF/screendefinitions_en_US.xml:84
+update_customer.title	Update Account	P/docroot/WEB-INF/screendefinitions_en_US.xml:93
+search.title	Search	P/docroot/WEB-INF/screendefinitions_en_US.xml:102
+create_customer.title	Create Customer	P/docroot/WEB-INF/screendefinitions_en_US.xml:111
+order_complete.title	Order Placed	P/docroot/WEB-INF/screendefinitions_en_US.xml:120
+customer.title	Customer	P/docroot/WEB-INF/screendefinitions_en_US.xml:129
+enter_order_information.title	Enter Order Information	P/docroot/WEB-INF/screendefinitions_en_US.xml:138
+signoff.title	Sign Off	P/docroot/WEB-INF/screendefinitions_en_US.xml:146
+signon_welcome.title	Welcome	P/docroot/WEB-INF/screendefinitions_en_US.xml:154
+signon.title	Sign On	P/docroot/WEB-INF/screendefinitions_en_US.xml:163
+duplicate_account.title	Duplicate Account	P/docroot/WEB-INF/screendefinitions_en_US.xml:171
+signon_error.title	Sign On Error	P/docroot/WEB-INF/screendefinitions_en_US.xml:187
+cart_empty_order_error.title	Cart Empty Error	P/docroot/WEB-INF/screendefinitions_en_US.xml:195
+general_error.title	General Error	P/docroot/WEB-INF/screendefinitions_en_US.xml:203
+banner.logo_alt	Java Pet Store Demo logo	P/docroot/banner.jsp:52
+banner.search_button	Search	P/docroot/banner.jsp:58
+banner.account_link	Account	P/docroot/banner.jsp:61
+banner.cart_link	Cart	P/docroot/banner.jsp:62
+banner.sign_out	Sign out	P/docroot/banner.jsp:66
+banner.sign_in	Sign in	P/docroot/banner.jsp:67
+banner.locale_en_alt	Change the Language to English	P/docroot/banner.jsp:76
+banner.locale_ja_alt	Change the Language to Japanese	P/docroot/banner.jsp:87
+banner.locale_zh_alt	Change the Language to Chinese	P/docroot/banner.jsp:98
+sidebar.heading	Pets	P/docroot/sidebar.jsp:63
+mylist.heading	My List	P/docroot/mylist.jsp:79
+footer.about	The Java Pet Store Demo is a fictional sample application from the Java BluePrints for the Enterprise. For more information, visit the Java BluePrints for the Enterprise Web site at	P/docroot/footer.jsp:49
+footer.url_text	http://java.sun.com/blueprints/enterprise/	P/docroot/footer.jsp:52
+footer.about_end	.	P/docroot/footer.jsp:52
+footer.blueprints_link	Java BluePrints for the Enterprise	P/docroot/footer.jsp:59
+footer.java_software_link	Java Software	P/docroot/footer.jsp:60
+footer.sun_link	Sun Microsystems	P/docroot/footer.jsp:61
+footer.copyright	© 2001 Sun Microsystems Inc. All rights reserved. Use is subject to license terms.	P/docroot/footer.jsp:61
+main.map.birds	Birds	P/docroot/main.jsp:45
+main.map.fish	Fish	P/docroot/main.jsp:48
+main.map.dogs	Dogs	P/docroot/main.jsp:51
+main.map.reptiles	Reptiles	P/docroot/main.jsp:54
+main.map.cats	Cats	P/docroot/main.jsp:57
+main.map.alt	Pet Selection Map	P/docroot/main.jsp:65
+category.heading	Products for this Category	P/docroot/category.jsp:79
+category.previous	Previous	P/docroot/category.jsp:124
+category.next	Next	P/docroot/category.jsp:135
+product.heading	Items for this Product	P/docroot/product.jsp:79
+product.add_to_cart	Add to Cart	P/docroot/product.jsp:113
+product.previous	Previous	P/docroot/product.jsp:136
+product.next	Next	P/docroot/product.jsp:146
+item.list_price	List Price:	P/docroot/item.jsp:66
+item.your_price	Your Price:	P/docroot/item.jsp:69
+item.add_to_cart	Add to Cart	P/docroot/item.jsp:76
+search.no_results	No results were found for your search.	P/docroot/search.jsp:81
+search.results_heading	Search Results:	P/docroot/search.jsp:86
+search.matching_before	Items matching any of:	P/docroot/search.jsp:89
+search.add_to_cart	Add to Cart	P/docroot/search.jsp:122
+search.previous	Previous	P/docroot/search.jsp:143
+search.next	Next	P/docroot/search.jsp:153
+cart.empty	Your Shopping Cart is Empty.	P/docroot/cart.jsp:44
+cart.heading	Shopping Cart	P/docroot/cart.jsp:48
+cart.remove	Remove	P/docroot/cart.jsp:75
+cart.update_button	Update Cart	P/docroot/cart.jsp:91
+cart.total	Total:	P/docroot/cart.jsp:94
+cart.checkout	Check Out	P/docroot/cart.jsp:107
+cart_empty_order_error.heading	Order Error	P/docroot/cart_empty_order_error.jsp:44
+cart_empty_order_error.message	The Shopping Cart is Empty and the order could not be placed.	P/docroot/cart_empty_order_error.jsp:48
+cart_empty_order_error.resubmit_note	You may have arrived at this page as a result of re-submitting the same order. If this is the case your order has been placed and you should receive conformation of your order shortly.	P/docroot/cart_empty_order_error.jsp:51
+signon.heading	Sign In	P/docroot/signon.jsp:47
+signon.returning_question	Are you a returning customer?	P/docroot/signon.jsp:48
+signon.returning_yes	Yes.	P/docroot/signon.jsp:57
+signon.username	User Name:	P/docroot/signon.jsp:62
+signon.password	Password:	P/docroot/signon.jsp:78
+signon.signin_button	Sign In	P/docroot/signon.jsp:116
+signon.remember_username	Remember My User Name	P/docroot/signon.jsp:121
+signon.signup_intro	No. I would like to sign up for an account.	P/docroot/signon.jsp:135
+signon.signup_username	User Name:	P/docroot/signon.jsp:140
+signon.signup_password	Password:	P/docroot/signon.jsp:152
+signon.signup_password_repeat	Password (Repeat):	P/docroot/signon.jsp:164
+signon.signup_button	Create New Account	P/docroot/signon.jsp:176
+signon_error.heading	Sign-in Error	P/docroot/signon_failed.jsp:44
+signon_error.message	There were errors signing you in. The user name and password you entered were not found in our records. Please try again.	P/docroot/signon_failed.jsp:46
+signoff.heading	You are signed out.	P/docroot/signoff.jsp:45
+signoff.thanks	Thank you for shopping.	P/docroot/signoff.jsp:47
+signoff.again_before	You may	P/docroot/signoff.jsp:49
+signoff.again_link	sign in	P/docroot/signoff.jsp:49
+signoff.again_after	again.	P/docroot/signoff.jsp:50
+duplicate_account.heading	User Creation Error!	P/docroot/duplicate_account.jsp:44
+duplicate_account.message	The User name you have chosen is in use. Please choose another username.	P/docroot/duplicate_account.jsp:48
+general_error.heading	Server Error	P/docroot/general_error.jsp:62
+general_error.message	Oops! Your request cannot be completed. The server got the following error.	P/docroot/general_error.jsp:67
+general_error.notify	Please notify the administrator. Thank you.	P/docroot/general_error.jsp:76
+order_complete.heading	Your Order is Complete	P/docroot/order_completed.jsp:45
+order_complete.order_id_before	Your order Id is	P/docroot/order_completed.jsp:49
+order_complete.email_before	You should receive a confirmation e-mail soon at	P/docroot/order_completed.jsp:52
+order_complete.thanks	Thank you for shopping with the Java Pet Store Demo.	P/docroot/order_completed.jsp:55
+customer.heading	Your Account Information	P/docroot/customer.jsp:47
+customer.contact_heading	Contact Information	P/docroot/customer.jsp:52
+customer.given_name	First Name	P/docroot/customer.jsp:55
+customer.family_name	Last Name	P/docroot/customer.jsp:62
+customer.street	Street Address	P/docroot/customer.jsp:68
+customer.city	City	P/docroot/customer.jsp:83
+customer.state	State/Province	P/docroot/customer.jsp:91
+customer.zip	Postal Code	P/docroot/customer.jsp:95
+customer.country	Country	P/docroot/customer.jsp:99
+customer.phone	Telephone Number	P/docroot/customer.jsp:107
+customer.email	E-Mail	P/docroot/customer.jsp:114
+customer.card_heading	Credit Card Information	P/docroot/customer.jsp:120
+customer.card_type	Card Type	P/docroot/customer.jsp:124
+customer.card_number	Card Number	P/docroot/customer.jsp:130
+customer.card_expiry	Card Expiry Date	P/docroot/customer.jsp:138
+customer.profile_heading	Profile Information	P/docroot/customer.jsp:146
+customer.language_question	I want MyPetStore to be in	P/docroot/customer.jsp:151
+customer.language.english	English	P/docroot/customer.jsp:154
+customer.language.japanese	Japanese	P/docroot/customer.jsp:155
+customer.language.chinese	Chinese	P/docroot/customer.jsp:156
+customer.category_question	My favorite category is	P/docroot/customer.jsp:163
+customer.category.birds	Birds	P/docroot/customer.jsp:167
+customer.category.cats	Cats	P/docroot/customer.jsp:168
+customer.category.dogs	Dogs	P/docroot/customer.jsp:169
+customer.category.fish	Fish	P/docroot/customer.jsp:170
+customer.category.reptiles	Reptiles	P/docroot/customer.jsp:171
+customer.yes	Yes	P/docroot/customer.jsp:182
+customer.no	No	P/docroot/customer.jsp:185
+customer.mylist_question	I want to enable the MyList feature.	P/docroot/customer.jsp:189
+customer.mylist_description	MyList makes your favorite items and categories more prominent as you shop.	P/docroot/customer.jsp:190
+customer.banner_question	I want to enable the Pet Tips banners.	P/docroot/customer.jsp:205
+customer.banner_description	Java Pet Store will display pet tips as you shop, which are based on your favorite items and categories.	P/docroot/customer.jsp:206
+customer.edit_link	Edit Your Account Information	P/docroot/customer.jsp:213
+create_customer.heading	Your Account Information	P/docroot/create_customer.jsp:44
+create_customer.contact_heading	Contact Information	P/docroot/create_customer.jsp:51
+create_customer.given_name	First Name	P/docroot/create_customer.jsp:54
+create_customer.family_name	Last Name	P/docroot/create_customer.jsp:61
+create_customer.street	Street Address	P/docroot/create_customer.jsp:68
+create_customer.city	City	P/docroot/create_customer.jsp:82
+create_customer.state	State/Province	P/docroot/create_customer.jsp:89
+create_customer.state.california	California	P/docroot/create_customer.jsp:93
+create_customer.state.new_york	New York	P/docroot/create_customer.jsp:93
+create_customer.state.texas	Texas	P/docroot/create_customer.jsp:94
+create_customer.zip	Postal Code	P/docroot/create_customer.jsp:96
+create_customer.country	Country	P/docroot/create_customer.jsp:102
+create_customer.country.usa	United States	P/docroot/create_customer.jsp:105
+create_customer.country.canada	Canada	P/docroot/create_customer.jsp:106
+create_customer.country.japan	Japan	P/docroot/create_customer.jsp:106
+create_customer.country.china	China	P/docroot/create_customer.jsp:107
+create_customer.phone	Telephone Number	P/docroot/create_customer.jsp:112
+create_customer.email	E-Mail	P/docroot/create_customer.jsp:119
+create_customer.card_heading	Credit Card Information	P/docroot/create_customer.jsp:127
+create_customer.card_number	Credit Card Number	P/docroot/create_customer.jsp:132
+create_customer.card_type	Card Type	P/docroot/create_customer.jsp:140
+create_customer.card_expiry	Expiry Date	P/docroot/create_customer.jsp:151
+create_customer.profile_heading	Profile Information	P/docroot/create_customer.jsp:177
+create_customer.language_question	I want MyPetStore to be in	P/docroot/create_customer.jsp:183
+create_customer.language.english	English	P/docroot/create_customer.jsp:185
+create_customer.language.japanese	Japanese	P/docroot/create_customer.jsp:186
+create_customer.language.chinese	Chinese	P/docroot/create_customer.jsp:187
+create_customer.category_question	My favorite category is	P/docroot/create_customer.jsp:195
+create_customer.category.birds	Birds	P/docroot/create_customer.jsp:197
+create_customer.category.cats	Cats	P/docroot/create_customer.jsp:198
+create_customer.category.dogs	Dogs	P/docroot/create_customer.jsp:199
+create_customer.category.fish	Fish	P/docroot/create_customer.jsp:200
+create_customer.category.reptiles	Reptiles	P/docroot/create_customer.jsp:201
+create_customer.mylist_question	Yes, I want to enable the MyList feature.	P/docroot/create_customer.jsp:210
+create_customer.mylist_description	MyList makes your favorite items and categories more prominent as you shop.	P/docroot/create_customer.jsp:211
+create_customer.banner_question	Yes, I want to enable the pet tips banners.	P/docroot/create_customer.jsp:219
+create_customer.banner_description	Java Pet Store will display pet tips as you shop, which are based on your favorite items and categories.	P/docroot/create_customer.jsp:220
+create_customer.submit_button	Submit	P/docroot/create_customer.jsp:228
+update_customer.heading	Your Account Information	P/docroot/edit_customer.jsp:47
+update_customer.contact_heading	Contact Information	P/docroot/edit_customer.jsp:55
+update_customer.given_name	First Name	P/docroot/edit_customer.jsp:61
+update_customer.family_name	Last Name	P/docroot/edit_customer.jsp:76
+update_customer.street	Street Address	P/docroot/edit_customer.jsp:90
+update_customer.city	City	P/docroot/edit_customer.jsp:117
+update_customer.state	State/Province	P/docroot/edit_customer.jsp:132
+update_customer.state.california	California	P/docroot/edit_customer.jsp:138
+update_customer.state.new_york	New York	P/docroot/edit_customer.jsp:139
+update_customer.state.texas	Texas	P/docroot/edit_customer.jsp:140
+update_customer.zip	Postal Code	P/docroot/edit_customer.jsp:144
+update_customer.country	Country	P/docroot/edit_customer.jsp:157
+update_customer.country.usa	United States	P/docroot/edit_customer.jsp:163
+update_customer.country.canada	Canada	P/docroot/edit_customer.jsp:164
+update_customer.country.japan	Japan	P/docroot/edit_customer.jsp:165
+update_customer.country.china	China	P/docroot/edit_customer.jsp:166
+update_customer.phone	Telephone Number	P/docroot/edit_customer.jsp:172
+update_customer.email	E-Mail	P/docroot/edit_customer.jsp:187
+update_customer.card_heading	Credit Card Information	P/docroot/edit_customer.jsp:203
+update_customer.card_number	Card Number	P/docroot/edit_customer.jsp:209
+update_customer.card_type	Card Type	P/docroot/edit_customer.jsp:224
+update_customer.card_expiry	Card Expiry Date	P/docroot/edit_customer.jsp:237
+update_customer.profile_heading	Profile Information	P/docroot/edit_customer.jsp:269
+update_customer.language_question	I want MyPetStore to be in	P/docroot/edit_customer.jsp:274
+update_customer.language.english	English	P/docroot/edit_customer.jsp:278
+update_customer.language.japanese	Japanese	P/docroot/edit_customer.jsp:279
+update_customer.language.chinese	Chinese	P/docroot/edit_customer.jsp:280
+update_customer.category_question	My favorite category is	P/docroot/edit_customer.jsp:287
+update_customer.category.birds	Birds	P/docroot/edit_customer.jsp:291
+update_customer.category.cats	Cats	P/docroot/edit_customer.jsp:292
+update_customer.category.dogs	Dogs	P/docroot/edit_customer.jsp:293
+update_customer.category.fish	Fish	P/docroot/edit_customer.jsp:294
+update_customer.category.reptiles	Reptiles	P/docroot/edit_customer.jsp:295
+update_customer.mylist_question	Yes, I want to enable the MyList feature.	P/docroot/edit_customer.jsp:306
+update_customer.mylist_description	MyList makes your favorite items and categories more prominent as you shop.	P/docroot/edit_customer.jsp:307
+update_customer.banner_question	Yes, I want to enable the pet tips banners.	P/docroot/edit_customer.jsp:318
+update_customer.banner_description	Java Pet Store will display pet tips as you shop, which are based on your favorite items and categories.	P/docroot/edit_customer.jsp:319
+update_customer.update_button	Update	P/docroot/edit_customer.jsp:324
+enter_order_information.billing_heading	Billing Information	P/docroot/enter_order_information.jsp:48
+enter_order_information.billing.given_name	First Name	P/docroot/enter_order_information.jsp:54
+enter_order_information.billing.family_name	Last Name	P/docroot/enter_order_information.jsp:69
+enter_order_information.billing.street	Street Address	P/docroot/enter_order_information.jsp:83
+enter_order_information.billing.city	City	P/docroot/enter_order_information.jsp:109
+enter_order_information.billing.state	State/Province	P/docroot/enter_order_information.jsp:124
+enter_order_information.state.california	CA	P/docroot/enter_order_information.jsp:130
+enter_order_information.state.new_york	NY	P/docroot/enter_order_information.jsp:131
+enter_order_information.state.texas	TX	P/docroot/enter_order_information.jsp:132
+enter_order_information.billing.zip	Zip Code	P/docroot/enter_order_information.jsp:135
+enter_order_information.billing.country	Country	P/docroot/enter_order_information.jsp:147
+enter_order_information.country.usa	United States	P/docroot/enter_order_information.jsp:152
+enter_order_information.country.canada	Canada	P/docroot/enter_order_information.jsp:153
+enter_order_information.country.japan	Japan	P/docroot/enter_order_information.jsp:154
+enter_order_information.country.china	China	P/docroot/enter_order_information.jsp:155
+enter_order_information.billing.phone	Telephone	P/docroot/enter_order_information.jsp:161
+enter_order_information.billing.email	E-Mail	P/docroot/enter_order_information.jsp:176
+enter_order_information.shipping_heading	Shipping Information	P/docroot/enter_order_information.jsp:191
+enter_order_information.shipping.given_name	First Name	P/docroot/enter_order_information.jsp:196
+enter_order_information.shipping.family_name	Last Name	P/docroot/enter_order_information.jsp:211
+enter_order_information.shipping.street	Street Address	P/docroot/enter_order_information.jsp:225
+enter_order_information.shipping.city	City	P/docroot/enter_order_information.jsp:251
+enter_order_information.shipping.state	State/Province	P/docroot/enter_order_information.jsp:266
+enter_order_information.shipping.zip	Zip Code	P/docroot/enter_order_information.jsp:277
+enter_order_information.shipping.country	Country	P/docroot/enter_order_information.jsp:289
+enter_order_information.shipping.phone	Telephone	P/docroot/enter_order_information.jsp:302
+enter_order_information.shipping.email	E-Mail	P/docroot/enter_order_information.jsp:317
+enter_order_information.submit_button	Submit	P/docroot/enter_order_information.jsp:331

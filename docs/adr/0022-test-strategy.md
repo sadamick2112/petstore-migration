@@ -120,3 +120,15 @@ Raised by the T-SCAFFOLD review.
   classes take beans through their constructor. `spring.test.constructor.autowire.mode=all` is set in
   `junit-platform.properties`, so the constructor needs no `@Autowired`. This applies to the contract support in
   T-CT-BASE as well. CLAUDE.md was updated to say so.
+
+## Addendum (2026-12-05): display names in the JUnit XML; partly pending FRs
+Raised in T-TOOLING. Owner decisions.
+- **Display names in the XML.** By default Surefire writes the method name, not the `@DisplayName`, into the JUnit
+  XML, so the report could not see `[FR-nn][ADR-nnnn]`. Surefire and Failsafe now use their built-in
+  `JUnit5Xml30StatelessReporter` with `usePhrasedTestCaseMethodName=true`. No new dependency. This was chosen over
+  repeating the FR and ADR tokens in method names.
+- **Partly pending FRs.** An FR whose mapped slices are all in `contract.pending` is reported "Pending" (not a gap).
+  An FR with only some slices pending is judged on the tests that ran, with a note naming the pending slices. If no
+  test ran, it is a gap. This was chosen over keeping it "Pending" until all its slices are done.
+- **ADR prefix check.** The report fails a deviation row unless each of its tests carries the row's ADR first,
+  optionally followed by `[ADR-0004]`. A parity row's tests may carry `[ADR-0004]` alone or no ADR.

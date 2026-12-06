@@ -37,3 +37,31 @@ Localized templates:
 - The bundle extraction is a mechanical, reviewable step. Missing strings fall back per Spring `MessageSource` rules,
   which must be configured so that a missing ja/zh key shows the legacy text rather than a key name.
 - A state-changing link that becomes a POST (ADR-0011) keeps its path; only the method changes.
+
+## Addendum (2026-12-05): structural drift, field order, text tables
+Raised in T-BUNDLES. The ja/zh JSP copies differ from English in structure as well as wording. For example:
+- `ja/signon_failed.jsp:52` adds a link back to the sign-on page;
+- `ja/mylist.jsp:81` adds a subtitle;
+- `ja/signoff.jsp` drops English's "You may sign in again" link;
+- the ja/zh account forms add 月/年 labels;
+- ja and zh reorder the address fields.
+
+Owner decisions:
+- **Empty = absent.** Every element has one key. A template renders an element only when its message in the
+  current locale is non-empty. An element English lacks has an empty base value. An element a ja/zh copy lacks has
+  an empty value in that bundle, so the English text does not show through. Only the keys in
+  `app/src/test/resources/i18n/empty-keys.tsv` (each with legacy file:line evidence) may be empty. A unit test
+  enforces this. This was chosen over normalizing to the English structure (which loses ja/zh text) and over
+  per-locale fragments (which break one template set).
+- **English field order.** One template set uses the English field order in every locale. Each label key is bound
+  to its field (for example `customer.zip` = 郵便番号 in ja_JP), so labels stay paired with their values. FR-19
+  checks text, not order. This was chosen over per-locale field order.
+- **Shared English JSPs.** Where a ja/zh screen definition uses the shared English JSP (`main.jsp`,
+  `advice_banner.jsp`), the ja/zh bundles have no entry, and the base text shows, as in legacy.
+- **Keys** are `<screen>.<element>`: the `screendefinitions_*.xml` screen name, or the fragment name (`banner`,
+  `sidebar`, `footer`, `mylist`). Titles are `<screen>.title`. `signon_create` is left out: its JSP does not exist
+  and it has no URL (design-spec §2).
+- **Text tables.** `app/src/test/resources/contract/text/<locale>.tsv` (UTF-8, columns `key`, `text`, `source`)
+  records what each locale's legacy screen shows, with `P/docroot/<file>:<line>` evidence. The FR-19 contract tests
+  read them. Both the tables and the bundles are generated from the legacy files by `scripts/extract_bundles.py`
+  through `scripts/bundles/map.txt`, so the tables do not depend on the bundles.

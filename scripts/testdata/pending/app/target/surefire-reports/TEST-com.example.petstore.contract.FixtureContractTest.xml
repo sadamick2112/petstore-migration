@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.petstore.contract.FixtureContractTest" tests="1">
+  <testcase name="[FR-04] shows d" classname="com.example.petstore.contract.FixtureContractTest" time="0.01"></testcase>
+</testsuite>

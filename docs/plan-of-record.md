@@ -390,3 +390,494 @@ Now fixed (below).
   With the real config they pass.
 - `./mvnw verify` (JDK 21.0.13): BUILD SUCCESS, 14 tests, 0 failures. `./mvnw verify -Pe2e`: BUILD SUCCESS, Failsafe
   "No tests to run".
+
+---
+
+## 2026-12-05 — T-TOOLING: equivalence report and tag rules
+
+**Branch:** `task/T-TOOLING-BUNDLES` (the owner's branch, on top of e3ca1d0).
+
+**Owner decisions** (this session; recorded in an ADR-0022 addendum)
+1. **Display names in the JUnit XML.** Surefire wrote method names, not display names. For example, the
+   `SecurityConfigTests` XML had `name="csrfTokenIsNotIssuedAsACookie"`. Surefire and Failsafe now use the built-in
+   `JUnit5Xml30StatelessReporter` with `usePhrasedTestCaseMethodName=true`. No new dependency.
+2. **Partly pending FRs** are judged on the tests that ran, with a "pending: …" note. If no test ran, the FR is a
+   gap. An FR is "Pending" only when all its slices are pending.
+
+**Changes**
+1. `app/pom.xml`: the reporter configuration in Surefire and Failsafe. `contract.pending` is unchanged.
+2. `scripts/equivalence_matrix.py`, rewritten:
+   - The row kind (parity or deviation plus its ADR) comes from the verification level.
+   - The FR and ADRs come from the leading display-name prefix only.
+   - The ADR prefix rule (AC2), with "Fail (ADR prefix)" when it is broken.
+   - Pending comes from `contract.pending` in `app/pom.xml` and the design-spec §13 map: en-dash ranges are
+     expanded, bracketed parts dropped, and "E2E journeys" is ignored.
+   - Summary: parity and deviation rows passing, and the Pending count.
+   - NFR rows are never read.
+3. `scripts/test_equivalence_matrix.py` (stdlib `unittest`, 21 tests) with fixture roots:
+   `scripts/testdata/{pass,fail,missing_adr,pending,pending_gap}/`. `.gitignore` re-includes
+   `scripts/testdata/*/app/target/`.
+4. Test sources, `com.example.petstore.testsupport`:
+   - `ContractTagRules`: the rules.
+   - `ContractTagRulesTests`: 11 tests over `fixtures/ContractTagFixtures`. The fixtures use `@FixtureCase`, which
+     is `@Testable` only, so Jupiter never runs them.
+   - `ContractTagMetaTests`: scans `com.example.petstore.contract`.
+5. Docs:
+   - an ADR-0022 addendum;
+   - design-spec §13 (meta-test classes, XML display names, report outcomes);
+   - the technology guide (a Surefire/Failsafe entry, and the `equivalence_matrix.py` row);
+   - `tasks.md` (T-TOOLING ticked).
+
+**Test evidence**
+- Probe (throwaway, deleted): `@DisplayName("[FR-99][ADR-0004] probe")`.
+  - Surefire XML before the change: `name="probe"`.
+  - After the change: `name="[FR-99][ADR-0004] probe"` in Surefire, and the same in Failsafe (as `ReporterProbeIT`).
+- TDD red:
+  - The Python suite had 8 failures and 9 errors against the old script.
+  - The Java tests did not compile without `ContractTagRules`.
+- Green:
+  - `python3 -m unittest discover -s scripts`: 21 tests OK.
+  - `./mvnw -q verify`: exit 0.
+  - `./mvnw verify -Pe2e`: BUILD SUCCESS, Surefire 26 tests, 0 failures (14 before plus 12 new).
+- On the real reports, `python3 scripts/equivalence_matrix.py` gives: parity 0 / 37, deviation 0 / 38, Pending 75,
+  no gaps, exit 0.
+
+**Notes for later tasks**
+- The meta-test checks only the tag and name rules (AC5). It does not check that a test's slice tag matches the
+  §13 map, or that its ADR matches the requirement row (the script checks the ADR).
+- `contract.e2e` classes import Playwright, which is only on the `e2e` profile's classpath. Test compilation in
+  the default build would then fail. T-CT-BASE or T-CT-ORDER must settle this before the first journey is written.
+  That is a "never assume" stop for that task.
+
+---
+
+## 2026-12-05 — T-BUNDLES: message bundles from legacy text
+
+**Branch:** `task/T-TOOLING-BUNDLES`.
+
+**Owner decisions** (this session; recorded in addenda to ADR-0003 and ADR-0016)
+1. **Empty = absent.** The ja/zh copies differ from English in structure. Some elements exist in one locale only:
+   - ja/zh `signon_failed.jsp` has a back link and a second message line;
+   - `mylist.jsp` has a subtitle;
+   - `signoff.jsp` has different lines;
+   - the account forms have 月/年 labels;
+   - `order_completed.jsp` and `search.jsp` have text after the dynamic value.
+
+   Each element has one key, and an empty value marks a locale that does not have it. The allowed empties
+   (24) are listed with evidence in `i18n/empty-keys.tsv`. This refines the T-BUNDLES AC "no value is empty";
+   tasks.md is annotated.
+2. **English field order** in one template set. Labels are bound to their fields.
+3. **TSV text tables** (`key`, `text`, `source`), generated from the legacy files, not from the bundles.
+4. **The §8 option lists apply in every locale.** The ja/zh state lists and the other ja/zh option values are
+   dropped. State labels fall back to English. Country, language and category labels are translated where legacy
+   has them.
+
+**Changes**
+1. `scripts/extract_bundles.py`: the generator, read-only on `legacy/`.
+   - It extracts the visible text nodes of each JSP: text, `alt`, button values, value-only `<waf:option/>` labels.
+   - It aligns them to keys through `scripts/bundles/map.txt` and fails on any count or text mismatch.
+   - The output is idempotent: two runs give identical files.
+2. Generated files:
+   - `app/src/main/resources/messages.properties`: 245 legacy keys plus 27 new keys;
+   - `messages_ja_JP.properties`: 230 entries;
+   - `messages_zh_CN.properties`: 228 entries;
+   - `app/src/test/resources/contract/text/{en_US,ja_JP,zh_CN}.tsv`: 232, 231 and 228 rows;
+   - `app/src/test/resources/i18n/empty-keys.tsv`.
+3. New strings, base only (AC4):
+   - the design-spec §8 validation keys (now listed in §8);
+   - `not_found.title`, `not_found.message`, `general_error.correlation_id` (§10).
+
+   Their English wording is new and is open to owner review.
+4. `MessageBundlesTests` (unit, `com.example.petstore.shared`) checks that:
+   - every ja/zh key is in the base bundle;
+   - the empty values are exactly the allowed ones;
+   - the files are strict UTF-8 with no duplicate keys;
+   - the new strings are in the base bundle only;
+   - every screen has a title.
+5. Docs:
+   - addenda to ADR-0003 and ADR-0016;
+   - design-spec §7 (bundle rules, the empty-message rendering rule), §8 (validation keys), §13 (text-table
+     format);
+   - the technology guide (a generator row);
+   - `tasks.md` (T-BUNDLES ticked, with the AC note).
+
+**Left out, with reasons**
+- `signon_create`: its JSP `create_user.jsp` does not exist, and it has no URL.
+- `index.jsp` and `populating.jsp`: replaced by the redirect and the seed (FR-70, FR-71).
+- The `template.jsp` CSS.
+- The `<head>` title inside `general_error.jsp`: not visible, and it echoed the exception message.
+- Punctuation residue (`|`, `/`, `@`) and the hidden `itemQuantity_` name.
+
+**Test evidence**
+- TDD red: `MessageBundlesTests` failed 5 of 5 (no bundle resources) before the generator ran.
+- Green:
+  - `./mvnw -q verify`: exit 0.
+  - `./mvnw verify -Pe2e`: BUILD SUCCESS, Surefire 31 tests, 0 failures (26 before plus 5 new).
+  - `python3 -m unittest discover -s scripts`: OK.
+  - `scripts/check-legacy.sh`: `legacy/` unchanged (747 files match the baseline).
+
+**Notes for later tasks**
+- T-SHARED: configure the `MessageSource` as in design-spec §7.
+- Templates: render an element only when its message is non-empty.
+- FR-33 ("You are signed out."): ja/zh legacy `signoff.jsp` has no such line (`signoff.heading` is empty there).
+  T-CT-SIGNON should assert that text in en_US only, or by the text table.
+
+---
+
+## 2026-12-05 — T-IMG-PROMPTS: image prompt list (waiting on owner subjects)
+
+**Branch:** `task/T-IMG` (from `main`).
+
+**Owner decisions** (this session; recorded in an ADR-0025 addendum)
+1. **House style:** flat vector illustration (wording in `docs/image-prompts.md`).
+2. **Subjects for 14 paths:**
+   - 13 paths have no seed or code reference: `bird2/3/5/6`, `cat2/4`, `dog3`, `frog1`, `jrat1`, `lizard1`,
+     `logo-topbar`, `search`, `separator`.
+   - `dog5.gif` is shared by the Dalmatian and the Labrador Retriever in the seed.
+   - The owner asked to have Claude identify `jrat1.gif` from the image. Claude pointed out that ADR-0025 says image
+     contents are never opened.
+   - Instead, the owner will look at those images and write the subject's name only, in the "Subjects to confirm"
+     table. Claude did not open any image.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - the house style and production notes;
+   - the prompt list for all 42 paths (path, size from the GIF header, subject, subject source, prompt);
+   - the "Subjects to confirm" table, 14 rows with a blank owner column; their prompts are marked provisional;
+   - the open point about `fish1.jpg`.
+2. `scripts/check_image_prompts.py`, with `scripts/test_check_image_prompts.py` (8 tests; fixtures are header-only
+   GIFs built in a temp directory).
+3. Docs: an ADR-0025 addendum, and a technology-guide row.
+
+**Facts found** (file names, GIF headers and the seed only)
+- Sizes:
+  - pets 120x90;
+  - category icons 74x74 to 83x81;
+  - category banners 298x60;
+  - `banner_logo` 377x72;
+  - `logo-topbar` 287x59;
+  - flags 22x15;
+  - `search` 42x18;
+  - `separator` 1x18;
+  - `splash` 357x347.
+- The seed names `lizard3.gif` for the Rattlesnake product (the subject comes from the seed, not the file name).
+- `fish3.gif` is used by product Koi and by items EST-1 and EST-2 of the Angelfish product.
+- The seed names `fish1.jpg` for the Angelfish product. No such file exists among the 42 (open point, owner).
+
+**Test evidence**
+- TDD red: `test_check_image_prompts` failed with an import error before the script existed.
+- Green: 8 tests OK.
+- `python3 scripts/check_image_prompts.py`: "42 paths match the legacy file names and GIF header sizes", exit 0.
+
+**Status:** T-IMG-PROMPTS is not ticked yet. Once the owner fills the 14 subjects, Claude finalizes those prompts,
+re-runs the check and ticks the task.
+
+---
+
+## 2026-12-05 — T-IMG-PROMPTS: owner subjects applied, task done
+
+**Input:** the owner edited the prompt table in `docs/image-prompts.md` directly. Claude checked the edits and
+interviewed the owner on each issue.
+
+**Owner decisions**
+1. **`bird1.gif` stays "Finch".**
+   - The edit had changed it to a parakeet, with the source cell "seed: … "Parakeet"".
+   - But `Populate-UTF8.xml:533-536` names product AV-SB-02 "Finch", and there is no Parakeet in the seed.
+2. **`lizard3.gif` stays "Rattlesnake".**
+   - The edit had changed it to a gecko.
+   - But `Populate-UTF8.xml:448-451` uses it for product RP-SN-01 "Rattlesnake".
+3. **`dog5.gif` is a Labrador Retriever**, knowing that the Dalmation product (K9-DL-01) shares the image. The
+   source cell now names both products.
+4. **Colors dropped.** bird3 and bird5 are "parrot", cat4 is "cat", frog1 is "tree frog", lizard1 is "lizard".
+   This keeps ADR-0025's rule that the list records the subject name only, with nothing of the original's look.
+5. **The remaining subjects:**
+   - `logo-topbar.gif`: wordmark, confirmed;
+   - `separator.gif`: hand-drawn gray line, confirmed;
+   - `search.gif`: changed to a magnifying-glass icon with no text.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - the 16 affected rows rewritten in the common prompt form;
+   - subject source `owner` for owner-supplied names;
+   - the "Subjects to confirm" table renamed "Owner-supplied subjects" and filled;
+   - no prompt is provisional now.
+2. `tasks.md`: T-IMG-PROMPTS ticked.
+
+No ADR change is needed: these decisions follow ADR-0025 and its addenda.
+
+**Test evidence**
+- `python3 scripts/check_image_prompts.py`: "42 paths match the legacy file names and GIF header sizes", exit 0.
+
+**Next:** the owner generates the images (owner action), then T-IMG-CHECK. The `fish1.jpg` scope question is still
+open.
+
+---
+
+## 2026-12-05 — T-IMG-PLACEHOLDERS: interim placeholder images
+
+**Input:** an owner request: a script (Python + Pillow, or ask) that writes a GIF at every legacy image path and size
+from the list. Each GIF is a flat tile in a per-category color with the subject name, labeled as a generated
+placeholder, made with no use of the original images.
+
+**Owner decisions** (this session; recorded in an ADR-0025 addendum)
+1. **Pillow:** not installed and no pip, so Claude asked. The owner installed Pillow 13.0.0 in a local `.venv/`.
+   `.venv/` is added to `.gitignore`.
+2. **Interim role:** the placeholders fill the 42 paths until the owner's AI images replace them file by file. The
+   AI-image step stays.
+3. **Tile text:** the Subject column of `docs/image-prompts.md` (seed, code and owner subjects in one place), not the
+   raw file name.
+
+**Changes**
+1. `scripts/make_placeholder_images.py`:
+   - It reads only the `docs/image-prompts.md` prompt list and never opens `legacy/`.
+   - It writes each GIF at the listed size to `app/src/main/resources/static/images/`:
+     - a flat tile in a category color, chosen by file name (birds, cats, dogs, fish, reptiles; gray otherwise);
+     - a 1-pixel darker border;
+     - the Subject text and "placeholder" where they fit;
+     - the GIF comment "Generated placeholder, not the legacy artwork (ADR-0025). Subject: …".
+   - It never overwrites a file without that comment (an owner image).
+   - Its output is deterministic.
+2. `scripts/test_make_placeholder_images.py`, 6 tests:
+   - all 42 paths at their sizes;
+   - the label comment;
+   - the category colors;
+   - an owner image is kept;
+   - identical bytes on a rerun;
+   - the category mapping.
+3. `app/src/main/resources/static/images/`: 42 generated GIFs, 172 KB.
+4. Docs:
+   - an ADR-0025 addendum (interim placeholders);
+   - a technology-guide row (the script; Pillow as a script-only tool);
+   - `tasks.md`: new T-IMG-PLACEHOLDERS, ticked;
+   - T-IMG-CHECK AC1 now also requires that no placeholder remains.
+
+**Test evidence**
+- TDD red: before Pillow was installed, the new test module failed on `import PIL`. That was the only error.
+- Green:
+  - `.venv/bin/python3 -m unittest discover -s scripts`: 14 tests OK.
+  - The script output: "42 placeholders written …; 0 owner images kept".
+  - `check_image_prompts.py --images app/src/main/resources/static/images`: "42 paths match …".
+- A contact sheet of sample tiles was viewed. The text is legible on the pet, icon, banner, logo and map tiles. The
+  flags (22x15), `search.gif` (42x18) and `separator.gif` (1x18) are too small for text and are plain tiles; their
+  GIF comment still labels them.
+- `./mvnw -q verify`: exit 0.
+- `scripts/check-legacy.sh`: `legacy/` unchanged.
+
+**Notes**
+- Run the scripts with `.venv/bin/python3` (Pillow lives there).
+- `main.screen` still gets its SVG map in the catalog slice (ADR-0025). `splash.gif` is a placeholder only for path
+  parity.
+
+---
+
+## 2026-12-05 — T-IMG-FISH1: Angelfish image at `images/fish1.jpg`
+
+**Input:** the owner asked about the open `fish1.jpg` point.
+- The seed names `fish1.jpg` as the Angelfish product's image (`Populate-UTF8.xml:281,286,291`).
+- No such file exists among the 42 legacy images.
+- On re-checking, Claude found that its earlier wording ("the legacy page shows a broken image") was wrong. Only
+  `item.jsp:65` renders an image, the item's, and the Angelfish items use `fish3.gif`.
+- The new JSON API exposes product images, so a client could request the missing path.
+
+**Owner decisions**
+1. **Add a new image at `images/fish1.jpg`** (option 2 of 3; recorded in an ADR-0025 addendum, which also corrects
+   the wording). The seed is unchanged.
+2. **Claude may change the earlier tasks' unit tests** (asked first, per CLAUDE.md): the 42-file counts become
+   42 + 1, and new tests are added. No existing assertion was loosened.
+
+**Changes**
+1. `docs/image-prompts.md`:
+   - a new "Additions (not legacy files)" table with the Angelfish row (JPEG, 120x90, seed subject, prompt);
+   - the open point replaced by a corrected note.
+2. `scripts/check_image_prompts.py`:
+   - It reads the additions table and a JPEG's size from its SOF segment (header only).
+   - Default mode (the legacy folder): additions must be absent.
+   - `--with-additions` (the app folder): additions must be present at their size.
+   - A path in both tables is an error.
+3. `scripts/make_placeholder_images.py`: reads both tables and writes a JPEG placeholder (with the same comment
+   label) for a `.jpg` path.
+4. Tests:
+   - `test_check_image_prompts.py`: new `Additions` tests (5) and a JPEG-size test.
+   - `test_make_placeholder_images.py`:
+     - counts 42 → 43 (the owner image test: 41 → 42);
+     - the size check covers both tables;
+     - a new JPEG placeholder test.
+5. `app/src/main/resources/static/images/fish1.jpg`: the interim placeholder.
+6. Docs:
+   - an ADR-0025 addendum;
+   - the technology guide (the check-script row);
+   - `tasks.md`: new T-IMG-FISH1, ticked; T-IMG-CHECK AC1 now covers the additions and the `--with-additions`
+     command.
+
+**Test evidence**
+- TDD red: 4 failures and 5 errors (the missing functions and the missing doc table).
+- One new test had a wrong expected string ("header says" instead of "JPEG header says"). It was a test written in
+  this task, and it was fixed to the script's actual wording, which matches the existing GIF message.
+- Green: 21 tests OK.
+- The generator wrote 43 files. The 42 existing GIFs are byte-identical to before (`diff -r`); only `fish1.jpg`
+  is new.
+- `check_image_prompts.py` (legacy folder): "42 paths match …", exit 0.
+- `check_image_prompts.py --images app/… --with-additions`: "42 paths match …; 1 addition matches", exit 0.
+
+---
+
+## 2026-12-05 — Merge `task/T-IMG` into `task/T-TOOLING-BUNDLES`
+
+**Input:** an owner request.
+- An uncommitted `.gitignore` change on `task/T-TOOLING-BUNDLES` blocked the merge. It added 1,252 lines, each a
+  single file under `.venv/`.
+- At the owner's choice it was discarded. The single `.venv/` rule from `task/T-IMG` covers those files.
+
+**Conflicts, all resolved by keeping both sides:**
+- `.gitignore`: the testdata re-include and `.venv/`;
+- `docs/technology-guide.md`: the tooling rows, keeping the updated `equivalence_matrix.py` row;
+- `docs/plan-of-record.md`: the T-TOOLING/T-BUNDLES entries, then the T-IMG entries.
+
+`docs/tasks.md` merged cleanly. T-TOOLING, T-BUNDLES, T-IMG-PROMPTS, T-IMG-PLACEHOLDERS and T-IMG-FISH1 are ticked.
+
+**Evidence after the merge**
+- `./mvnw -q verify` and `./mvnw verify -Pe2e`: green, Surefire 31 tests, 0 failures.
+- `.venv/bin/python3 -m unittest discover -s scripts`: OK.
+- `check_image_prompts.py --with-additions` on the app images: 42 paths plus 1 addition match.
+- `extract_bundles.py` regenerates identical bundles.
+- `scripts/check-legacy.sh`: `legacy/` unchanged.
+
+---
+
+## 2026-12-05 — T-IMG-LOCAL: local demo override with the legacy images
+
+**Branch:** `task/T-IMG-LOCAL` (from `task/T-TOOLING-BUNDLES`).
+
+**Input:** the owner asked to git-ignore `app/src/main/resources/static/images/` and copy the original images there
+for demos. Claude advised against it, for three reasons:
+- The placeholders are tracked, so `.gitignore` would not stop the originals from being committed and pushed.
+- `IMAGE_COPYRIGHT` restricts reproducing the graphics.
+- T-IMG-CHECK would wrongly pass on the originals.
+
+Claude offered a demo with the placeholders (A) or a local-only override (B). The owner chose B; it is recorded in
+an ADR-0025 addendum.
+
+**Changes**
+1. `shared.internal.LegacyImagesConfig`:
+   - It is active only under `@Profile("legacy-images & !prod")`.
+   - It serves `/images/**` from `petstore.legacy-images-dir`, then from `classpath:/static/images/`.
+   - It fails fast if the folder is missing, and logs a WARN.
+2. `application-legacy-images.yml`: the folder key, with the default `${PETSTORE_LEGACY_IMAGES_DIR:../legacy/…/images}`,
+   and a labeled "LOCAL DEMO ONLY" header.
+3. Tests (`shared.internal`):
+   - `LegacyImagesOverrideTests` (2): an image in the local folder is served; a missing one falls back to the
+     placeholder.
+   - `DefaultImagesTests` (1): without the profile, the placeholder is served.
+   - `LegacyImagesConfigTests` (3): active only with the profile, never with `prod`, and fails fast on a missing
+     folder.
+   - The fixture `src/test/resources/legacy-images-fixture/bird1.gif` is a generated 2x2 GIF.
+4. Docs:
+   - an ADR-0025 addendum;
+   - design-spec §11 (the profile and the key);
+   - `tasks.md`: T-IMG-LOCAL added and ticked.
+
+`app/src/main/resources/static/images/` is unchanged.
+
+**Test evidence**
+- TDD red: the new tests did not compile without `LegacyImagesConfig`.
+- Green: the 6 new tests pass.
+- Mutation check (throwaway, reverted): with the profile reduced to `@Profile("legacy-images")`, `isNeverActiveInProd`
+  failed. It passes with the real guard.
+- End-to-end run: the jar with `dev,legacy-images` on port 18080 and an in-memory H2.
+  - `bird1.gif` and `splash.gif` returned 200, with byte counts equal to the legacy file sizes (5295 B and
+    36097 B; the placeholders are 1515 B and 3972 B).
+  - `fish1.jpg` returned 200 with the placeholder (3923 B).
+  - Only sizes were compared. The legacy images were not opened.
+- `./mvnw -q verify` and `./mvnw verify -Pe2e`: green, Surefire 37 tests, 0 failures (31 before plus 6 new).
+
+**How to demo:** `cd app && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`. Images then come
+from your local `legacy/` folder. The demo screens will exist once T-SHARED and T-CATALOG are done.
+
+---
+
+## 2026-12-05 — Interim README (ahead of T-README)
+
+**Branch:** `task/T-IMG-LOCAL`.
+
+**Input:** the owner asked for a `README.md` that covers:
+- how to start the app locally;
+- the role of `legacy/` (the unzipped `petstore1.3.1_02` download);
+- how to enable the original images.
+
+T-README is scheduled after T-ORDER, so this is an interim README that T-README extends (`tasks.md` note).
+
+**Facts checked for the README**
+- `legacy/` is not needed to build, test or run the app; no test reads it. It is needed for:
+  - the `legacy-images` profile;
+  - `scripts/check-legacy.sh`;
+  - `scripts/extract_bundles.py`;
+  - `scripts/check_image_prompts.py` in its default mode.
+- `legacy/` holds `petstore1.3.1_02/` as unzipped. `.gitignore` lists the 747 legacy files one by one; there is no
+  folder rule.
+
+**Changes:** `README.md` (new) and the `tasks.md` T-README note.
+
+**Walkthrough evidence**
+- `cd app && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images
+  -Dspring-boot.run.arguments=--server.port=18081` started with the WARN line naming the legacy folder, and
+  "Tomcat started on port 18081 … context path '/petstore'".
+- `/petstore/images/bird1.gif` returned 200 with 5295 B (the legacy file's size).
+- `/petstore/images/fish1.jpg` returned 200 with 3923 B (the placeholder).
+- `/petstore/` returned 404 (no screens before T-SHARED and T-CATALOG; the README says so).
+- The dev H2 files were created in `app/data/`, which is git-ignored.
+- The jar run with `--spring.profiles.active=dev,legacy-images` was checked earlier in T-IMG-LOCAL.
+
+---
+
+## 2026-12-05 — `.gitignore`: one `legacy/` rule
+
+**Input:** an owner request, following the interim README entry above.
+- `.gitignore` listed the 747 legacy files one by one, with no rule for the folder.
+- So any extra file in `legacy/` (a second download, a stray build output) could have been committed by accident.
+
+**Changes**
+- `.gitignore`: the 747 per-file `legacy/…` lines are replaced by one commented `legacy/` rule (763 → 18 lines).
+- `README.md`: the sentence about how `legacy/` is ignored.
+- The earlier entry's remark "no folder rule" no longer holds.
+
+**Evidence**
+- `git ls-files legacy`: 0 tracked files before and after.
+- `git check-ignore` on every file under `legacy/`: all are ignored.
+- `git status --ignored` outside `legacy/`: unchanged apart from `.gitignore` itself.
+- `scripts/check-legacy.sh` reads files from disk, not Git, so it is unaffected.
+
+---
+
+## 2026-12-05 — Generated replacement images dropped; T-IMG-CHECK repurposed and done
+
+**Input:** the owner no longer wants to generate new images ("that will take too long"). The app relies on the
+placeholders, or on the original images when run locally.
+
+**Owner decisions** (recorded in an ADR-0025 addendum)
+1. **T-IMG-CHECK is repurposed and closed.** It now verifies the committed placeholders. The SVG home map moves to
+   T-CATALOG acceptance item 6. This was chosen over retiring the task without a check.
+2. **`docs/image-prompts.md` is kept, marked "not scheduled".** It still drives the placeholder generator and the
+   check. This was chosen over removing the prompts.
+
+**Changes**
+1. `scripts/test_committed_images.py` (new, 2 tests): every listed path is in the app's images folder at its format
+   and size, nothing extra (42 + 1 addition), and every one of the 43 files carries the placeholder label.
+2. `docs/tasks.md`:
+   - T-IMG-CHECK rewritten and ticked;
+   - T-CATALOG gains AC6, the SVG home map.
+3. `docs/adr/0025-placeholder-images.md`: a new addendum (it supersedes the AI-image addendum and the "interim"
+   wording).
+4. `docs/technology-guide.md`: the Images row.
+5. `docs/image-prompts.md`: a status note.
+6. `scripts/make_placeholder_images.py`: the docstring wording only; no code change.
+7. `README.md`:
+   - the private-use line now points to the placeholders;
+   - the description of `image-prompts.md` in the documentation table.
+
+**Test evidence**
+- The new test passed on first run against the committed folder. TDD red is not meaningful here, because the
+  checked files already existed.
+- Mutation check (throwaway, reverted): with `dog1.gif` swapped for an unlabeled GIF, the test failed with
+  `[] != ['dog1.gif']`. After the original was restored, `git status` showed no change.
+- Full script suite (`.venv/bin/python3 -m unittest discover -s scripts`): Ran 44 tests, OK.
+- `./mvnw -q verify`: exit 0.

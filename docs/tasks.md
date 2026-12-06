@@ -49,7 +49,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     and `PETSTORE_DB_URL`); `./mvnw verify` and `./mvnw verify -Pe2e` both green.
   - **Depends on:** —
 
-- [ ] **T-TOOLING — Equivalence report and tag rules**
+- [x] **T-TOOLING — Equivalence report and tag rules**
   - **Goal:** the report can show parity vs deviation and pending slices from real results (ADR-0022 + addenda).
   - **Inputs:** `scripts/equivalence_matrix.py`; the requirements header; design-spec §13 (names, FR → slice map).
   - **Acceptance:**
@@ -65,7 +65,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     the meta-test passes on an empty contract package.
   - **Depends on:** T-SCAFFOLD
 
-- [ ] **T-BUNDLES — Message bundles from legacy text**
+- [x] **T-BUNDLES — Message bundles from legacy text**
   - **Goal:** one template set can render each locale's legacy text (ADR-0003, FR-19).
   - **Inputs:** `P/docroot/*.jsp`, `ja/`, `zh/`, `screendefinitions_*.xml` (read-only).
   - **Acceptance:**
@@ -75,10 +75,11 @@ This file is the only place task status lives. Tick a task only when its "Done" 
     3. A per-locale text table in `app/src/test/resources/contract/text/` is produced for the contract tests.
     4. The new strings from design-spec §8 and §10 are in the base bundle only.
   - **Tests:** a unit test that every key in the ja and zh bundles exists in the base bundle and that no value is
-    empty.
+    empty. (Owner decision 2026-12-05, ADR-0003 addendum: the exception is an element a locale does not have, which
+    is empty by design; the allowed keys are listed with evidence in `i18n/empty-keys.tsv`.)
   - **Depends on:** T-SCAFFOLD
 
-- [ ] **T-IMG-PROMPTS — Image prompt list**
+- [x] **T-IMG-PROMPTS — Image prompt list**
   - **Goal:** prompts for new same-subject images (ADR-0025 addendum).
   - **Inputs:** image file names in `P/docroot/images` (names and GIF header sizes only); seed `image` columns.
   - **Acceptance:** `docs/image-prompts.md` lists path, pixel size, subject (from seed text or the file name) and the
@@ -86,15 +87,44 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** a script check that the list's paths equal the legacy file names.
   - **Depends on:** —
 
-- [ ] **T-IMG-CHECK — Verify owner-generated images**
-  - **Goal:** the images the owner generated sit at the legacy paths.
-  - **Inputs:** owner-added files under `app/src/main/resources/static/images/`.
+- [x] **T-IMG-PLACEHOLDERS — Interim placeholder images** (owner request 2026-12-05, ADR-0025 addendum)
+  - **Goal:** pages render real files at the 42 image paths before the owner's images exist.
+  - **Acceptance:** `scripts/make_placeholder_images.py` writes a labeled placeholder GIF at every listed path and
+    size into `app/src/main/resources/static/images/`, never opening a legacy image and never overwriting an owner
+    image; `scripts/check_image_prompts.py --images` passes on the output.
+  - **Tests:** `scripts/test_make_placeholder_images.py`.
+  - **Depends on:** T-IMG-PROMPTS; Pillow installed by the owner.
+
+- [x] **T-IMG-FISH1 — Angelfish image at the seed path** (owner decision 2026-12-05, ADR-0025 addendum)
+  - **Goal:** the seed's `images/fish1.jpg` (Angelfish product) resolves to a real file.
+  - **Acceptance:** an "Additions" row in `docs/image-prompts.md` (JPEG, 120x90, house style); the check script keeps
+    additions apart from the legacy list; an interim JPEG placeholder; the seed is unchanged (FR-12).
+  - **Tests:** `scripts/test_check_image_prompts.py`, `scripts/test_make_placeholder_images.py`.
+  - **Depends on:** T-IMG-PLACEHOLDERS
+
+- [x] **T-IMG-LOCAL — Local demo override with the legacy images** (owner request 2026-12-05, ADR-0025 addendum)
+  - **Goal:** the owner can demo locally with the legacy images, which are never copied into the app or committed.
   - **Acceptance:**
-    1. Every path in the list exists, is a GIF, and has the listed size.
-    2. The labeling note "generated replacements" is in place.
-    3. The SVG home map is in place.
-  - **Tests:** a unit test that compares the files against the list.
-  - **Depends on:** T-IMG-PROMPTS, owner action
+    1. Profile `legacy-images` (never with `prod`) serves `/images/**` from `petstore.legacy-images-dir` first,
+       then from the committed placeholders.
+    2. Startup fails fast on a missing folder.
+    3. `app/src/main/resources/static/images/` is unchanged.
+  - **Tests:** `LegacyImagesOverrideTests`, `DefaultImagesTests`, `LegacyImagesConfigTests`.
+  - **Depends on:** T-IMG-PLACEHOLDERS
+
+- [x] **T-IMG-CHECK — Verify the committed placeholder images** (repurposed 2026-12-05, ADR-0025 addendum: the owner
+  dropped the generated replacement images)
+  - **Goal:** the committed images are the labeled placeholders at every legacy path; no original artwork is
+    committed.
+  - **Inputs:** `docs/image-prompts.md` (paths, sizes, subjects); `app/src/main/resources/static/images/`.
+  - **Acceptance:**
+    1. Every path in the list and in its Additions table exists with its format (GIF; JPEG for `fish1.jpg`) and
+       size, and nothing else is in the folder:
+       `check_image_prompts.py --images app/src/main/resources/static/images --with-additions`.
+    2. Every file carries the "Generated placeholder, not the legacy artwork" label.
+    3. (Moved to T-CATALOG: the SVG home map.)
+  - **Tests:** `scripts/test_committed_images.py`.
+  - **Depends on:** T-IMG-PLACEHOLDERS, T-IMG-FISH1
 
 ## Contract suite (Phase 5; the human unlocks with `touch .claude/TESTS_UNLOCKED`)
 
@@ -168,6 +198,8 @@ All T-CT tasks follow these rules:
     3. The catalog templates and the `sidebarCategories` advice.
     4. `/api/v1` catalog endpoints.
     5. Tag `catalog` removed.
+    6. `main.screen` shows the original SVG home map with five labeled regions linking to
+       `category.screen?category_id=X` (ADR-0025; moved here from T-IMG-CHECK, 2026-12-05).
   - **Tests:** contract slice `catalog`; unit tests for keyword parsing (lower-case, ≤10, wildcards), the page
     parameter fallback and the item mapping (NFR-21); integration tests for the seed counts in `dev`/`test` and no
     demo data in `prod` (NFR-08), and `open-in-view=false` (NFR-09).
@@ -264,6 +296,9 @@ All T-CT tasks follow these rules:
   - **Acceptance:** a fresh clone can follow it to a running app.
   - **Tests:** manual walkthrough recorded in the plan of record.
   - **Depends on:** T-ORDER
+  - **Note (owner request 2026-12-05):** an interim `README.md` already exists. It covers the prerequisites, the
+    local run, the `legacy/` setup, the `legacy-images` profile, build and test, the scripts and the doc links.
+    T-README extends it (demo walkthrough, Boot 3.5 support note) rather than starting over.
 
 - [ ] **T-EVIDENCE — Reports and executive summary**
   - **Goal:** real numbers for the review.

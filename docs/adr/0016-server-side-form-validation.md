@@ -44,3 +44,17 @@ contains them. Decision (owner's choice from three):
 - Expiry month: `01`–`12`. Expiry year: `2001`–`2005` (the union of both screens).
 - A stored value that is not in a list (for example `VISA`, or year `04`) is rendered as an extra option, selected,
   and is accepted if it is submitted unchanged. Any other value outside the list is a field error.
+
+## Addendum (2026-12-05): option lists in every locale
+Raised in T-BUNDLES. The addendum above was checked against the English JSPs only. The ja/zh copies offer other
+state options: ja 東京都/大阪府/長野県 (`P/docroot/ja/enter_order_information.jsp:102-104`), zh 江苏省/北京市/上海市
+(`P/docroot/zh/create_customer.jsp:74-76`). They also carry other option values, such as `Blue Jay Club` in
+`P/docroot/ja/create_customer.jsp:137`. Owner decision:
+- The design-spec §8 value lists apply in every locale. The ja/zh state lists and their other option values are
+  not used.
+- Where legacy translates a label for one of those same values, it is in the bundles: country (アメリカ, 美国, …),
+  language and favourite category.
+- State labels show the English labels in every locale: "California" on the account forms, "CA" on the order form,
+  as in en legacy (`scripts/bundles/map.txt` `[fallback]`).
+- Card types, months and years are value = label, and are not bundle text.
+- The FR-19 text tables leave the dropped ja/zh options out.

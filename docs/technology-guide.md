@@ -40,7 +40,7 @@ how each one is used in this project, and which modern technology replaces which
 | Authentication | Custom SignOn component: `SignOnFilter` + `SignOnEJB`/`UserEJB` + `signon-config.xml` (4 protected URLs) | Spring Security form login on the legacy sign-on URLs | Replaces | Decided ([ADR-0009](adr/0009-authentication-and-sign-up.md), [ADR-0010](adr/0010-protected-pages-and-path-matching.md), [ADR-0011](adr/0011-csrf-and-post-for-state-changes.md)) |
 | Password storage | Plaintext, compared with `String.equals` (AUD-13) | BCrypt hashes | Replaces (improvement) | Decided ([ADR-0012](adr/0012-password-hashing-and-registration-rules.md)) |
 | Card data at rest | Plaintext card number, shown in full (AUD-17, AUD-18) | AES-GCM (JDK `javax.crypto`, no dependency), key from env var; masked display | Replaces (improvement) | Decided ([ADR-0013](adr/0013-card-data-encrypted-and-masked.md)) |
-| Images | 42 legacy GIFs (not redistributable) | New AI-generated GIFs of the same subjects at the same paths and sizes (owner-generated, originals not used as reference); SVG home image map | Replaces | Decided ([ADR-0025](adr/0025-placeholder-images.md)) |
+| Images | 42 legacy GIFs (not redistributable) | Generated, labeled placeholder tiles at the same paths and sizes (plus `fish1.jpg`), committed; the originals only through the local-only `legacy-images` profile; SVG home image map | Replaces | Decided ([ADR-0025](adr/0025-placeholder-images.md); AI-generated images dropped 2026-12-05) |
 | Catalog caching | `<waf:cache>` 300 s HTML fragment cache (AUD-58) | None | Removed | Decided ([ADR-0019](adr/0019-catalog-browse-search-paging.md)) |
 | Validation | Hand-written checks in web actions and EJBs; client-side JavaScript only for required fields | Jakarta Bean Validation (`@NotBlank`, `@Email`, …); one option list for create and edit | Replaces | Decided ([ADR-0016](adr/0016-server-side-form-validation.md)) |
 | Demo credential pre-fill | `signon.jsp` and `create_customer.jsp` pre-fill demo values in every deployment | Only when `petstore.demo-prefill=true` (dev/test) | Replaces (restricted) | Decided ([ADR-0026](adr/0026-demo-credential-prefill.md)) |
@@ -263,6 +263,9 @@ how each one is used in this project, and which modern technology replaces which
 
 ### Testing stack
 - **JUnit 5:** test framework; random test order is used to prove tests are independent.
+- **Maven Surefire / Failsafe:** run unit and integration tests. Both write `@DisplayName` values into the JUnit XML
+  (`JUnit5Xml30StatelessReporter`, `usePhrasedTestCaseMethodName=true`) for the equivalence report. _Decided,
+  ADR-0022 addendum._
 - **AssertJ, Mockito:** readable assertions; mocks for unit tests.
 - **Spring Boot Test + MockMvc:** contract and acceptance tests against controllers and full flows.
 - **Spring Modulith test support:** module-level tests, `Scenario` for published events, and Awaitility (brought in
@@ -299,7 +302,10 @@ how each one is used in this project, and which modern technology replaces which
 | `.claude/settings.json` | Enforced deny rules (legacy read-only, no pushes, no secret files) and the test-lock hook |
 | `.claude/hooks/guard-tests.sh` | Blocks edits to approved contract tests unless the human unlocks them |
 | `.claude/agents/reviewer.md` | Read-only Opus reviewer with a fixed migration checklist |
-| `scripts/equivalence_matrix.py` | Builds the functional-equivalence table from real JUnit results |
+| `scripts/equivalence_matrix.py` | Builds the functional-equivalence table from real JUnit results: parity vs deviation counts, ADR-prefix check, pending slices. Tested with Python's standard `unittest` (`python3 -m unittest discover -s scripts -v`; fixtures in `scripts/testdata/`) |
+| `scripts/extract_bundles.py` + `scripts/bundles/map.txt` | Generates the message bundles, the FR-19 legacy text tables and the empty-key allow-list from the legacy JSPs and screen definitions (T-BUNDLES, ADR-0003 addendum) |
+| `scripts/make_placeholder_images.py` (Python + Pillow) | Writes interim placeholder GIFs (flat tile, category color, subject text, labeled) at the 42 image paths until the owner's AI images replace them. Pillow is a script-only tool installed by the owner, not an app dependency. _Decided, ADR-0025 addendum (interim placeholders)._ |
+| `scripts/check_image_prompts.py` | Checks that `docs/image-prompts.md` lists exactly the 42 legacy image paths with their GIF header sizes, and keeps the additions (`images/fish1.jpg`) apart; `--with-additions` checks the app's images folder (T-IMG-PROMPTS, ADR-0025); tested with `unittest` |
 | `scripts/repeat-verify.sh` | Proves determinism: repeated runs in random order must match |
 | `docs/legacy-manifest.sha256` + `scripts/check-legacy.sh` | Proves `legacy/` is unchanged (legacy code is local only, not in Git, because of its license) |
 | Git history | Approved contract-suite commit, one commit per phase/task |

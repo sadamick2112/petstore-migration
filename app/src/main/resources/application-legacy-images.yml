@@ -1,0 +1,7 @@
+# legacy-images profile: LOCAL DEMO ONLY (ADR-0025 addendum). Serves /images/** from a local folder first, then the
+# committed placeholders. The legacy graphics may not be redistributed: never use this profile for anything shared,
+# never copy them into the app. Ignored in prod (LegacyImagesConfig is @Profile("legacy-images & !prod")).
+# Run: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images   (from app/)
+petstore:
+  # Relative to the working directory (app/ under spring-boot:run). Override with PETSTORE_LEGACY_IMAGES_DIR.
+  legacy-images-dir: ${PETSTORE_LEGACY_IMAGES_DIR:../legacy/petstore1.3.1_02/src/apps/petstore/src/docroot/images}
