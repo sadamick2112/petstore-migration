@@ -1636,3 +1636,61 @@ delete it.)
   error" no longer applies: Submit on the pre-filled form now signs up. This resolves the open finding of the entry above.
 - FR-31 stays Contract (parity); the single differing demo value is documented in the ADR instead of splitting the row.
 
+
+## 2026-12-06 — T-ORDER: checkout, order IDs, OrderPlaced event, PurchaseOrder 1.1 XML
+
+**What changed.** `order` slice built; `order` removed from `contract.pending` (now empty). Checkout, `/api/v1/orders`, the
+asynchronous OPC hand-off with hardened, DTD-checked XML, the order form with validation.
+
+**Decisions (owner)**
+- `CartLine` carries `productId` and `categoryId` (options: allow `order` → `catalog`; a second view type). ADR-0020
+  addendum, design-spec §1 cart row. `CartTotalsTests` helper updated with approval.
+- Locked journey `SignUpAndLocaleJourneyContractTest.switchLocaleStaysOnThePage` asserted that `main.title` is visible body
+  text; in legacy it is only the page `<title>` (`screendefinitions_ja_JP.xml:46`; `main.jsp` body is the image map). The owner
+  unlocked the file and approved one change: line 61 now checks `page.title()`. No other contract file was edited.
+
+**Files touched (main)**: `order/{CheckoutService,PlacedOrder,CartEmptyException,OrderIdAllocationException}`; `order/internal/*`
+(checkout, allocator, events, listener, `PurchaseOrderXml`, outbox, form/validator/options, both controllers, async config);
+`order` redacted `toString` on `OrderContact`, `OrderPlaced`, `PlacedOrderDocument`; `cart/CartLine`, `DefaultCartService`;
+`catalog/internal/DefaultCatalogService` (`noRollbackFor`); `V50_0__order_schema.sql`; `src/main/resources/dtd/*` (byte copies of
+the contract DTDs); `templates/order/*`; `application.yml` (Modulith republish); `pom.xml` (`contract.pending` empty).
+Docs: design-spec "As built (T-ORDER)" and §11, ADR-0020 addendum, tasks.md.
+
+**Findings**
+- Real bug found by the first checkout with an unpurchasable line: the catalog's transactional `NotFoundException`, which the cart
+  handles, marked the checkout transaction rollback-only (500). Fixed in `DefaultCatalogService`; test
+  `CatalogNotFoundInTransactionTests` written red first.
+- Order form lists are strict (no stored value added), so the seed state `CA` is not offered; a prefilled `j2ee` form shows
+  California. Required by the locked FR-58 test (exactly three options).
+- DEBUG logging of `org.hibernate` prints the stored `OrderPlaced` JSON (addresses, masked dummy card). Default INFO is clean (NFR-13 test).
+- Environment: `-Pe2e` here needed `PLAYWRIGHT_NODEJS_PATH` (bundled Playwright node lacks `libatomic.so.1`) and a one-time Chromium
+  download (build 1255). Not repo changes.
+
+**Test evidence**
+- Red: with `order` removed from `contract.pending`, all `contract.order.*` classes failed with `NoSuchBeanDefinitionException:
+  PurchaseOrderOutbox` (no order beans). The new unit tests were written before their production classes; for the pure classes
+  I did not run them red separately (they did not compile first). `CatalogNotFoundInTransactionTests` was run red.
+- After: all 55 `contract.order` tests pass; 3 E2E journeys pass with `-Pe2e`.
+- Unit/integration (new): `OrderRedactionTests`, `OrderIdsTests`, `InMemoryPurchaseOrderOutboxTests`, `PurchaseOrderXmlTests` (amount
+  format, masking, `StreetName` rule, XXE, DTD), `DefaultCheckoutServiceTests`, `OrderFormFieldsTests`, `OrderFormValidatorTests`,
+  `OrderOptionsTests`, `OrderControllerTests`, `OrderApiControllerTests`, `SequenceOrderIdAllocatorTests` (8×25 concurrent, NFR-17),
+  `OrderHandOffScenarioTests` (`Scenario`, failure and resubmission, NFR-18), `OrderLoggingTests` (NFR-13), `CartLineIdsTests`,
+  `CatalogNotFoundInTransactionTests`.
+- `cd app && ./mvnw spotless:apply && ./mvnw -q verify`: green (945 tests, 0 failures, 0 errors, 0 skipped, counted from the
+  Surefire/Failsafe XML, before the one-line test edit). JaCoCo: line 1527/1557 = 98.1%, branch 380/419 = 90.7%.
+  `./mvnw -q verify -Pe2e`: green after the test edit (3 journeys, 0 failures).
+- Live check, `dev` profile, curl: anonymous form shows sign-on; form prefilled; GET `order.do` 405; missing last name re-renders with
+  the message; valid order shows ID 10011 and `aaa@bbb.ccc`, cart then empty, log line `Order 10011 handed off`; empty checkout shows the
+  cart-empty error.
+- `legacy/` unchanged.
+
+**Demo walkthrough** (`./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` from `app/`, then http://localhost:8080/petstore/)
+- Browse, add an item (for example a Fish item), open the cart, click Check Out. Sign in as `j2ee` / `j2ee`; you return to the order form.
+- The form has billing and shipping blocks pre-filled from the account, state and country lists, and no card fields. Clear a required
+  field and submit to see the error with your values kept. Submit valid values: "Your Order is Complete" with the order ID (the
+  first order on a new database is `10011`, then `10012`) and the billing e-mail. The cart is empty afterwards. The server log shows
+  `Order <id> handed off`; the PurchaseOrder 1.1 XML is held in the in-memory outbox (inspect in tests).
+- Open `enter_order_information.screen` with an empty cart and submit: the cart-empty error page, and the next order still gets the next ID.
+- API: `POST /petstore/api/v1/orders` with `X-CSRF-TOKEN` (from `/api/v1/csrf`) and `{billTo, shipTo}` returns 201 `{orderId, email}`;
+  empty cart 409; invalid input 400 with `fields`; anonymous 401.
+- No dead links remain.

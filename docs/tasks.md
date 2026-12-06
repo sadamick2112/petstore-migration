@@ -262,7 +262,7 @@ All T-CT tasks follow these rules:
   - **Demo:** everything but checkout works. Check Out leads to the order form, which is dead until T-ORDER.
   - **Depends on:** T-SIGNON
 
-- [ ] **T-ORDER — Checkout and hand-off**
+- [x] **T-ORDER — Checkout and hand-off**
   - **Goal:** checkout, IDs, event, PurchaseOrder 1.1 XML.
   - **Inputs:** design-spec §3, §5, §6; `purchaseorder.md`, `uidgen.md`, `asyncsender.md`, `xmldocuments.md`;
     ADR-0006–0008 + addendum, 0016.

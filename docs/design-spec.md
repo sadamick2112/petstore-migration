@@ -28,7 +28,7 @@ flowchart LR
 | `catalog` | Browse, search, paging, seed catalog (FR-01–12, 69, 70) | `CatalogService`, `CategoryView`, `ProductView`, `ItemView`, `Page<T>` | One query API for screens, cart and REST (ADR-0019). |
 | `signon` | Sign-on and sign-off, cookie, protection, CSRF, sign-up step 1 (FR-21–34, 37–38) | `UserRegistration`, `PendingRegistration`, `SignedOn` (event), `SignOnUrls` | Owns the single `SecurityFilterChain` (ADR-0009–0011). The scaffold creates it permit-all with CSRF on; T-SIGNON adds login and protection. |
 | `customer` | Account, sign-up step 2, profile locale, my-list and advice banner (FR-13, 18, 35–36, 39–48) | `CustomerService`, `CustomerView`, `ProfileView`, `AccountForm`, `ContactInfo`, `Address` | Listens to `SignedOn` to set the locale. Reads products for my-list through `CatalogService`. |
-| `cart` | Session cart (FR-15, 49–57, 74) | `Cart` (session bean), `CartService`, `CartView`, `CartLine` | Prices are read from `catalog` at view time. |
+| `cart` | Session cart (FR-15, 49–57, 74) | `Cart` (session bean), `CartService`, `CartView`, `CartLine` (with `productId`, `categoryId` for `order`, ADR-0020 addendum 2026-12-06) | Prices are read from `catalog` at view time. |
 | `order` | Checkout, order ID, hand-off (FR-25, 57–68) | `CheckoutService`, `OrderPlaced`, `PurchaseOrderOutbox`, `PlacedOrderDocument` | Contains the OPC adapter (ADR-0007). |
 
 **Shared layout data.** The layout fragments in `shared` take their data from model attributes. Each owning module adds
@@ -515,6 +515,29 @@ As built (T-CUSTOMER, 2026-12-06):
 - Limits kept open: text fields have no length rule beyond the 255-character columns; a longer value is a 500 with a
   correlation ID, as any database failure (follow-up, not in scope).
 
+As built (T-ORDER, 2026-12-06):
+- Public API of `order`: `CheckoutService.checkout(userId, billTo, shipTo)` returning `PlacedOrder(orderId, email)`, and the
+  exceptions `CartEmptyException` and `OrderIdAllocationException`. Billing and shipping use the flat `customer.ContactInfo`.
+  `CartLine` gained `productId` and `categoryId` for the order lines (ADR-0020 addendum).
+- `DefaultCheckoutService` (`@Transactional`) reads the cart, checks for purchasable lines, then allocates the ID, publishes
+  `OrderPlaced` and registers the `afterCommit` cart clear. Lines are numbered `"0"`… over the purchasable lines only.
+  `OrderPlaced.locale` is the session locale; `orderDate` is `LocalDate.now(clock)` (zone `petstore.time-zone`).
+- `V50_0__order_schema.sql`: `order_id_seq` and `event_publication` with the columns of `JpaEventPublication`. `serialized_event`
+  is `VARCHAR(100000)`, not the reference script's 4000, because the JSON grows with the number of lines.
+- `OpcHandoffListener` (`@ApplicationModuleListener`, `@EnableAsync` in `OrderAsyncConfig`) writes the document through
+  `PurchaseOrderXml`: build a DOM, serialize with the DOCTYPE, then parse with the DTD (classpath copies in
+  `src/main/resources/dtd/`, a whitelist of five system IDs, no declared entities, external general entities off). A failure
+  leaves the publication incomplete; `spring.modulith.events.republish-outstanding-events-on-restart=true` resubmits at start.
+- Order form: `OrderFormValidator` applies the §8 contact rules to both blocks, then the lists: state one of three; country one
+  of four (billing) or three (shipping). Unlike the account forms, no stored value outside a list is accepted or added, so the
+  demo state `CA` of `j2ee` shows California selected.
+- REST: `POST /api/v1/orders` validates with the same class: 201 `{orderId, email}`, 400 `fields` via `BindException`, 409 for an
+  empty cart (body built in `OrderApiController`, because the shared handler cannot depend on `order`).
+- `DefaultCatalogService` is `noRollbackFor = NotFoundException`: the cart handles that exception inside the checkout
+  transaction, which it would otherwise mark rollback-only.
+- Limit: Hibernate's `EntityPrinter` prints entities at DEBUG, and the stored `OrderPlaced` JSON holds both addresses. Keep
+  `org.hibernate` at INFO outside local debugging (NFR-13).
+
 ## 11. Configuration (`application.yml`)
 
 | Key | Default | dev | test | prod |
@@ -530,6 +553,7 @@ As built (T-CUSTOMER, 2026-12-06):
 | `spring.flyway.locations` | `classpath:db/migration` | + `classpath:db/seed` | + `classpath:db/seed` | default |
 | `spring.flyway.clean-disabled` | `true` | | `false` | |
 | `spring.jpa.open-in-view` | `false` | | | |
+| `spring.modulith.events.republish-outstanding-events-on-restart` | `true` | | | |
 
 - **Local demo profile `legacy-images`** (ADR-0025 addendum; `application-legacy-images.yml`). It is not one of the
   environment profiles above; add it to `dev`: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`.
