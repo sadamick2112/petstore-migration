@@ -1728,3 +1728,20 @@ would need `GITLEAKS_LICENSE`. Tell me if you prefer the plain binary.
 `ci.yml`: `checkout` v4→v7, `setup-java` v4→v6, `upload-artifact` v4→v7, `gitleaks-action` v2→v3. Each new major declares `using: node24`
 (read from its `action.yml`); the Gitleaks v3 notes say inputs and behavior are unchanged. Clears the setup-java and Node 20 warnings. The workflow
 steps are otherwise unchanged. Confirmed: Actions run 47710695113 (commit 2b4397e) green, build and gitleaks; the owner reports the warnings are gone.
+
+## 2026-12-06 — T-README: README completed
+**Changes (README.md only):** replaced the interim status block with an overview and the Boot 3.5 support note (past open-source support,
+no free security patches, OOS-16, ADR-0001); added a "Demo walkthrough" (browse, locale, cart, sign-on with the four demo users, account,
+sign-up, checkout, sign-off, REST API, reset); updated "Build and test" (`contract.pending` now empty, how to build the equivalence matrix);
+added "Continuous integration". Legacy-source note, `scripts/check-legacy.sh` and the image sections were already there and are unchanged.
+**Manual walkthrough (acceptance: a fresh clone follows it to a running app):** `git clone` of branch `task/T-CI` at f83f890 into an empty
+folder (no `legacy/`, no `app/data/`); `./mvnw -q package -DskipTests` then `java -jar target/petstore-0.1.0-SNAPSHOT.jar
+--spring.profiles.active=dev --server.port=18081` started with no environment variable. Checked by curl: landing page; FISH lists
+Angelfish and Goldfish; search `koi` finds EST-4 and EST-5; `/api/v1/items/EST-1?locale=ja_JP` returns 1951 JPY; add to cart; sign on as
+`j2ee`/`j2ee` (Sign out, Rattlesnake and Iguana shown); account shows `****6789`; the order form is pre-filled; submit shows "Your Order is
+Complete", ID 10011, `aaa@bbb.ccc`, empty cart, log line `Order 10011 handed off`. Not checked in a browser: sign-up, locale switch, cart
+quantity edits, sign-off, and the walkthrough text for them comes from the earlier task entries and the contract tests.
+**Note:** the order form's state options have values such as `California` with the label `CA`; my first scripted submit used `CA` and failed
+validation, so the README says to use the form, not hand-built requests.
+**Evidence:** `cd app && ./mvnw -q verify` green; `equivalence_matrix.py`: parity 37/37, deviation 38/38, pending 0, gaps none.
+No code, test or contract file touched; `legacy/` untouched.

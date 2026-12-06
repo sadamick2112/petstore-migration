@@ -295,7 +295,7 @@ All T-CT tasks follow these rules:
     throwaway branch (run 47709994916): gitleaks failed, build passed. See the plan of record.
   - **Depends on:** T-ORDER
 
-- [ ] **T-README — README**
+- [x] **T-README — README**
   - **Goal:** prerequisites, build, run, test, demo walkthrough, doc links, the legacy-source note (not
     redistributed; how to place it in `legacy/`; `scripts/check-legacy.sh`), and the Boot 3.5 support note
     (OOS-16).
