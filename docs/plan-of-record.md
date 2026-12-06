@@ -1054,3 +1054,32 @@ type-level `@MockitoSpyBean`, injected through the constructor).
   empty app, so it now also requires the localized 404 page and fails.
 - `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures. The meta-test
   checked the new classes.
+
+## 2026-12-05 — T-CT-CART: contract tests for slice `cart`
+
+**What changed:** `app/src/test/java/com/example/petstore/contract/cart/`, all tagged `cart`. Forms are posted
+with the CSRF token read from the pages (REST: `GET /api/v1/csrf`). The only production import is the
+contract-surface `CatalogService` (the FR-74 seam).
+- `CartContract` (abstract): locale switch, CSRF, `cart.do` POSTs, and reading `cart.screen` (line order,
+  `itemQuantity_<id>` values, prices).
+- parity: `CartContractTest` (FR-15, 49, 50, 51), `CartTextContractTest` (FR-19 cart screen × 3 locales, empty
+  and with a line).
+- deviation: `CartRulesContractTest` (FR-53–56; ADR-0020), `CartTotalContractTest` (FR-57 cart total; ADR-0017,
+  exact `data-amount` at the currency scale), `CartPostOnlyContractTest` (FR-34 cart actions; ADR-0011, including
+  one REST case `[FR-34][ADR-0011][ADR-0004]`), `CartLookupFailureContractTest` (FR-74; ADR-0015),
+  `CartApiContractTest` (FR-75 cart; ADR-0004).
+- Prices come from `Populate-UTF8.xml` (lines cited). Totals were worked out by hand in comments.
+
+**Not testable in this slice or left open**
+- FR-56, "if no purchasable line remains, checkout behaves as an empty cart": this needs a signed-on checkout
+  (`order` slice), but the §13 map lists FR-56 under `cart` only. Not tested; raised with the owner.
+- FR-54 field message: `cart.quantity.max` is a new, base-only text with no legacy evidence. The test checks the
+  re-render (200, not 302) and the unchanged line, not the wording.
+- FR-56 "marked not purchasable": the marker's markup and text are not specified. The test checks the en_US text
+  and the missing price.
+
+**Test evidence**
+- Red, with `-Dcontract.pending=shared,catalog,signon,customer,order` (pom unchanged): 40 tests, 39 failures and
+  1 error. The causes: 404 instead of 302/200 (no endpoints), and the seam context fails to load (no
+  `CatalogService` bean).
+- `./mvnw clean verify` with all six slices pending: BUILD SUCCESS, Surefire 81 tests, 0 failures.
