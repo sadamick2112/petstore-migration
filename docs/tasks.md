@@ -21,7 +21,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
 ## Order at a glance
 `T-SCAFFOLD` → `T-TOOLING` + `T-BUNDLES` (+ `T-IMG-PROMPTS` any time) → `T-CT-BASE` → `T-CT-*` → `T-CT-APPROVE` →
 `T-SHARED` → `T-CATALOG` → `T-CART` → `T-SIGNON` → `T-CUSTOMER` → `T-ORDER` → `T-CI` → `T-README` →
-`T-EVIDENCE` → (`T-MONGO-SPIKE` → `T-MONGO-EXT`)
+`T-EVIDENCE` → (`T-MONGO-SPIKE` → `T-MONGO-EXT` → `T-MONGO-NOH2`)
 
 ---
 
@@ -369,3 +369,21 @@ All T-CT tasks follow these rules:
     Manual run against a replica set as in the README. Result in the ADR-0024 addendum; evidence in
     `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-MONGO-SPIKE
+
+- [ ] **T-MONGO-NOH2 — Optional: an H2-free `mongo` profile (spike branch)**
+  - **Goal:** on `mongo`, start no DataSource, JPA, Flyway or H2, and keep the Spring Modulith event registry in
+    MongoDB (ADR-0024 addendum "H2-free `mongo` profile", design-spec §14.1).
+  - **Acceptance:**
+    1. The decisions are recorded before the code.
+    2. On `mongo`, the context has no `DataSource` and no `EntityManagerFactory`, and the event registry stores in
+       the `event_publication` collection.
+    3. `mongo` has one transaction manager, a `MongoTransactionManager`; `accountTransactionManager` resolves to it.
+    4. The contract tests of the six slices pass on `./mvnw verify -Pmongo`, unedited, with the locked
+       `FlywayResetExtension` unchanged.
+    5. A `dev,mongo` run seeds the catalog and the demo accounts, takes an order, and stores its completed
+       `OrderPlaced` publication in MongoDB, with no H2 file.
+    6. The default `./mvnw verify` is unchanged in behavior and green.
+  - **Tests:** a `mongo`-tagged context test for 2–3; unit tests for the startup runner, the event-publication reset
+    callback and the test Flyway adapter; the contract tests on `-Pmongo`. `MongoCatalogRepositoryParityTests` is
+    retired (owner decision).
+  - **Depends on:** T-MONGO-EXT

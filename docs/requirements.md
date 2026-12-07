@@ -188,7 +188,7 @@ Functional (FR) and non-functional (NFR) requirements. Each one is traced to leg
 | OOS-12 | Native-speaker translation of untranslated ja/zh legacy strings and of strings new in this migration (they fall back to the base bundle). | ADR-0003 |
 | OOS-13 | NFRs the legacy app does not have: metrics and tracing, scalability and high availability, accessibility audit, performance targets. | Brief; `audit.md` |
 | OOS-14 | A side-by-side runtime comparison with a running legacy app (the legacy app was never run). | `plan-of-record.md` Phase 1 |
-| OOS-15 | MongoDB: optional, time-boxed spike on its own branch (catalog, then account data and the order-ID counter; no order history; the event registry stays relational; ADR-0024 addenda 2026-12-06 and 2026-12-07). | ADR-0024 |
+| OOS-15 | MongoDB: optional, time-boxed spike on its own branch (catalog, then account data, the order-ID counter and the event registry, with no H2 on the `mongo` profile; no order history; ADR-0024 addenda 2026-12-06 and 2026-12-07). | ADR-0024 |
 | OOS-16 | Upgrade from Spring Boot 3.5.x (past open-source support) to Boot 4.x. | ADR-0001 addendum |
 
 ## 10. Audit coverage

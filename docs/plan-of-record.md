@@ -2020,3 +2020,17 @@ case as a known gap.
 - `./mvnw clean verify`: 1021 tests (1016 + 5 new), 0 failures, coverage met.
 - `./mvnw clean verify -Pmongo`: 596 tests, 0 failures, 2 min 18 s, including `MongoOrderIdAllocatorTests` (5).
   The new test class is untagged, so it runs in the default build, not in `-Pmongo`.
+
+## 2026-12-07 — T-MONGO-NOH2 start: an H2-free `mongo` profile (branch `spike/mongodb`)
+**Input:** the owner said keeping H2 for the spike seemed silly and asked to remove it.
+
+**Owner decisions:** only the `mongo` profile goes H2-free (the default build stays H2); the event registry moves to
+MongoDB with `spring-modulith-starter-mongodb` (a new dependency); a test-only `Flyway` adapter keeps the locked
+`FlywayResetExtension` working; `MongoCatalogRepositoryParityTests` is retired.
+
+**What changed (decisions only, before code):** the ADR-0024 addendum "an H2-free `mongo` profile", design-spec
+§14.1, the technology guide (MongoDB entry and table row), requirements OOS-15, and a new T-MONGO-NOH2 entry in
+tasks.md.
+
+**Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
+`docs/requirements.md`, `docs/tasks.md`, `docs/plan-of-record.md`.

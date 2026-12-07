@@ -283,3 +283,32 @@ sign-up case as a known gap.
 
 The reviewer also reported that a reset counter would collide with an H2 order table. There is no such table
 (`V50_0` creates only `order_id_seq` and `event_publication`); the real effect is the repeated IDs described above.
+
+## Addendum (2026-12-07): an H2-free `mongo` profile (T-MONGO-NOH2)
+**Input:** the owner asked to get rid of H2 for the spike. On `mongo`, H2 was still started for the Spring Modulith
+event registry and for Flyway, whose callbacks seed and reset MongoDB, and it held unused account tables (gap 14).
+
+**Owner decisions:**
+- **Scope:** only the `mongo` profile goes H2-free. The default build on the branch stays H2, as on `main`.
+- **Event registry:** it moves to MongoDB with `spring-modulith-starter-mongodb`, a new dependency, versioned by the
+  Modulith 1.4.14 BOM.
+- **Test reset:** a test-only `Flyway` adapter satisfies the locked `FlywayResetExtension`, which needs a `Flyway`
+  bean and calls `clean()` then `migrate()`. The adapter fires the existing MongoDB seed callbacks and touches no
+  database. The locked file does not change.
+- **`MongoCatalogRepositoryParityTests` is retired.** It compared MongoDB with H2 in one context. Its 243-case result
+  stays in the evidence; the catalog contract tests still run on MongoDB.
+
+**Decision**
+- On `mongo`, the DataSource, JPA, JPA repository, Flyway and Modulith JPA event auto-configurations are excluded.
+  The H2-only beans (`JdbcSignonUsers`, `JpaCustomerStore`, `SequenceOrderIdAllocator`, the `V30_1`/`V40_1` demo
+  migrations) are `!mongo`.
+- One transaction manager on `mongo`: a `MongoTransactionManager` named `transactionManager`. The
+  `accountTransactionManager` alias then points to it in every profile. Checkout runs in a MongoDB transaction, so
+  the `OrderPlaced` publication is saved atomically with it (NFR-18). The order-ID counter stays outside any
+  transaction (NFR-17).
+- Seeding on `mongo & dev` runs from a startup runner that fires the same callbacks Flyway's `afterMigrate` fired.
+  On `mongo & test`, an `afterClean` callback also empties the `event_publication` collection, as Flyway `clean`
+  dropped the H2 table.
+
+**Consequences:** this supersedes finding 8 (two transaction managers) and resolves gap 14 (leftover H2 data) on
+this branch. The comparison with H2 is no longer re-run.

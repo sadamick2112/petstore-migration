@@ -778,7 +778,9 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 | `customers` | `{_id: userId, status, familyName, givenName, email, phone, street1, street2, city, state, zip, country, cardNumberEnc: Binary, cardType, cardExpiry, preferredLanguage, favoriteCategory, myList: bool, banner: bool}` | `customer` |
 | `counters` | `{_id: "orderId", value: long}` | `order_id_seq` |
 
-- The event registry (`event_publication`) stays on JPA/H2.
+- The event registry is the `event_publication` collection (`spring-modulith-starter-mongodb`; T-MONGO-NOH2,
+  ADR-0024 addendum "H2-free `mongo` profile"). On `mongo` no DataSource, JPA, Flyway or H2 starts: those
+  auto-configurations are excluded in `application-mongo.yml`, and the H2-only beans are `!mongo`.
 - Implementations, all `@Primary @Profile("mongo")`:
   - `signon.internal.MongoSignonUsers` implements `SignonUsers`;
   - `order.internal.MongoOrderIdAllocator` implements `OrderIdAllocator`;
@@ -789,14 +791,18 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 - Transactions:
   - `shared.AccountTransactions.MANAGER` = `"accountTransactionManager"`, used by `DefaultUserRegistration` and
     `DefaultCustomerService`.
-  - Outside `mongo` it is an alias of the JPA `transactionManager`.
-  - On `mongo`, `shared.internal.MongoTransactionsConfig` defines a `MongoTransactionManager` under that name and the
-    JPA manager as `@Primary` `transactionManager`.
+  - It is an alias of `transactionManager` in every profile: the JPA manager outside `mongo`, and on `mongo` the
+    only manager, a `MongoTransactionManager`. Checkout and catalog reads then also run in MongoDB transactions.
   - The counter is never in a MongoDB transaction, so an ID is not given back on rollback (NFR-17).
   - A hand-edited counter may be an Int32 or a whole double; both are read as the next value. Anything else is
     `OrderIdAllocationException`.
-- Seed and reset: Flyway callbacks on `mongo & (dev | test)`. `afterClean` drops the module's collections.
-  `afterMigrate` inserts the missing demo users and customers from `db/seed/demo-accounts.yml`.
+- Seed and reset: the modules' Flyway `Callback` beans on `mongo & (dev | test)`, fired without a database.
+  `afterClean` drops the module's collections, and `shared.internal.MongoEventPublicationResetCallback` empties
+  `event_publication`. `afterMigrate` reloads the catalog and inserts the missing demo users and customers from
+  `db/seed/demo-accounts.yml`.
+  - On `mongo & dev`, `shared.internal.MongoDemoDataRunner` fires the `afterMigrate` callbacks at startup.
+  - On `test & mongo`, a test-only `Flyway` subclass (test sources, `shared.internal`) fires `afterClean` on
+    `clean()` and `afterMigrate` on `migrate()`, so the locked `FlywayResetExtension` resets MongoDB unchanged.
 - `./mvnw verify -Pmongo` runs every slice's contract tests (`shared`, `catalog`, `cart`, `signon`, `customer`,
   `order`) and the `mongo`-tagged tests. The `e2e` browser journeys are not included (`skipITs`); they run only
   under `-Pe2e`, on H2. MongoDB must be a replica set (Testcontainers' is; the README shows the
