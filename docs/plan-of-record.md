@@ -1827,3 +1827,49 @@ everywhere).
 - a drift test for the JSON seed in the default build.
 **Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/adr/README.md`, `docs/design-spec.md` (§14),
 `docs/technology-guide.md`, `docs/requirements.md` (OOS-15), `docs/discovery/audit.md`, `docs/tasks.md`.
+
+## 2026-12-06 — T-MONGO-SPIKE: MongoDB catalog spike (branch `spike/mongodb`)
+**Input:** task T-MONGO-SPIKE, with the start decisions in the entry above (ADR-0024 addendum).
+**Applied without a question (recorded in the ADR result addendum):**
+- `PETSTORE_MONGODB_URI` with a credential-free localhost fallback in `application-mongo.yml`;
+- an INFO log line for each seed load (reset evidence);
+- the `-Pmongo` Maven profile turns off JaCoCo enforcement and Failsafe, because it runs a subset of the tests.
+
+**What changed:**
+- `MongoCatalogRepository` (`@Primary @Profile("mongo")`) implements the existing `CatalogRepository`.
+- `CatalogDocuments` (mapping, LIKE-to-regex, locale guard), `MongoCatalogSeed` (reads the JSON),
+  `MongoCatalogLoader` (drop, insert, indexes) and `MongoCatalogSeedCallback` (Flyway `afterMigrate`).
+- Mongo auto-configuration excluded on `!mongo`.
+- Test-side: `MongoTestcontainersCustomizerFactory` + `MongoTestcontainersConfiguration` via `spring.factories`.
+- The generator `scripts/make_mongo_seed.py` and the seed `db/mongo/catalog-seed.json`.
+
+**Files touched:**
+- Code: `app/pom.xml`, `app/src/main/resources/application.yml`, `application-mongo.yml` (new),
+  `app/src/main/resources/db/mongo/catalog-seed.json` (new), and in
+  `app/src/main/java/com/example/petstore/catalog/internal/` the new `CatalogDocuments.java`,
+  `MongoCatalogLoader.java`, `MongoCatalogRepository.java`, `MongoCatalogSeed.java` and `MongoCatalogSeedCallback.java`.
+- Tests (all in `catalog.internal`, all new):
+  - `CatalogDocumentsTests`, `MongoCatalogSeedTests`, `MongoCatalogSeedDriftTests`, `MongoDisabledByDefaultTests`,
+    `MongoTestcontainersCustomizerTests` and `MongoCatalogSeedCallbackTests`, which run in the default build;
+  - `MongoCatalogLoaderTests` and `MongoCatalogRepositoryParityTests`, tagged `mongo`;
+  - the test wiring: `MongoTestcontainersCustomizerFactory`, `MongoTestcontainersConfiguration` and
+    `app/src/test/resources/META-INF/spring.factories`.
+- Scripts: `scripts/make_mongo_seed.py`, `scripts/test_make_mongo_seed.py`.
+- Docs: `docs/adr/0024-mongodb-branch-spike.md` (result addendum), `docs/tasks.md`, `docs/evidence/mongo-spike.txt`.
+
+**Not touched:** `contract/**`, `legacy/`, `main`.
+
+**Evidence** (`docs/evidence/mongo-spike.txt`):
+- TDD red:
+  - the new Java unit tests failed to compile before the classes existed;
+  - the Python test failed to import before the generator existed;
+  - with a stub repository, the catalog contract tests on `-Pmongo` gave 83 run, 81 failed with
+    `UnsupportedOperationException`.
+- Green:
+  - `./mvnw clean verify -Pmongo`: exit 0, 257 tests, 0 failures (83 catalog contract + 3 loader + 171 parity), 44.6 s;
+  - 13 Flyway resets and 17 MongoDB seed loads in that log;
+  - `./mvnw clean verify` (default): exit 0, 996 tests (957 before + 39 new), coverage gate met;
+  - Python: 62 tests OK, `make_mongo_seed.py --check` exit 0.
+
+**Demo:** `dev,mongo` against a local `mongo:8.0`: started, loaded 5/16/28, and FISH `category.screen` rendered its
+products. Every other screen is unchanged and stays relational.

@@ -330,7 +330,7 @@ All T-CT tasks follow these rules:
   - **Tests:** the matrix shows no gaps and no pending slices.
   - **Depends on:** T-CI, T-README
 
-- [ ] **T-MONGO-SPIKE — Optional MongoDB catalog spike**
+- [x] **T-MONGO-SPIKE — Optional MongoDB catalog spike**
   - **Goal:** the catalog on MongoDB behind the same repositories, on its own branch with a `mongo` profile
     (ADR-0024, design-spec §14).
   - **Acceptance:**
@@ -342,4 +342,7 @@ All T-CT tasks follow these rules:
   - **Start decisions (2026-12-06, ADR-0024 addendum):** catalog only (no order history); branch `spike/mongodb`; no
     fixed time limit (optional extra credit); `./mvnw verify -Pmongo` with a test-scope Testcontainers customizer and a
     Flyway `afterMigrate` reload; JSON seed generated from V10_1.
+  - **Status (2026-12-06):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 257 tests, 0 failures (83 catalog
+    contract tests). Default `./mvnw clean verify`: 996 tests, green. Result in the ADR-0024 addendum; evidence in
+    `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-EVIDENCE

@@ -71,3 +71,61 @@ Details that follow from the decisions above and design-spec §14 (no new behavi
   locale, as with the SQL join.
 - The keyword-to-regex rule follows the relational search, which uses H2 `LIKE` with its default escape character `\`:
   `%` → `.*`, `_` → `.`, `\x` → literal `x`, everything else quoted.
+
+## Addendum (2026-12-06): spike result (T-MONGO-SPIKE)
+**Outcome:** done. On branch `spike/mongodb`, all 83 locked `catalog` contract tests pass on the `mongo` profile,
+unedited, against a MongoDB Testcontainer. `./mvnw clean verify -Pmongo` ran 257 tests, 0 failures, in 44.6 s. The
+default `./mvnw clean verify` stays H2-only and green: 996 tests, coverage gate met. Evidence:
+`docs/evidence/mongo-spike.txt`.
+
+**What worked**
+- **The repository interface held as the swap point.** All the changes are in `catalog.internal` plus configuration.
+  `DefaultCatalogService`, the controllers, the REST API and the other modules did not change.
+- **The red step proved the contract tests really read MongoDB.** With a stub repository, 81 of the 83 failed with
+  its `UnsupportedOperationException`.
+- **A parity test compares both stores directly.** It runs every `CatalogRepository` method on MongoDB and on H2, side
+  by side, in one context: 171 cases covering all categories, products and items in 4 locales (one of them absent),
+  3 paging windows, and search keywords with `%`, `_`, `\%`, regex metacharacters and CJK. All equal.
+- **The reset needed no change to the locked tests.** The Flyway `afterMigrate` hook made the locked
+  `FlywayResetExtension` reset MongoDB too: 13 test classes, 13 resets, 17 seed loads (3 context starts, 13 resets
+  and 1 explicit reload).
+
+**Effort:** one working session after the owner's start decisions. About 440 lines of production Java and 740 lines
+of tests, plus a 134-line seed generator with its tests. The seed is a 2,052-line generated JSON file. Two small fixes
+came up along the way: a pom tag expression and one unit-test assertion.
+
+**Findings**
+1. **`CatalogRepository` is not persistence-neutral.** It extends Spring Data `Repository<CategoryDetailsEntity, …>`
+   and carries JPQL `@Query` annotations. On `mongo` the JPA proxy is still created, and the MongoDB class wins
+   through `@Primary`. A real migration should split it into a plain port with JPA and MongoDB adapters.
+2. **The §14 document shape needs a join.** Item rows and search need the product name, which lives in `products`.
+   That means a second read for item pages and a `$lookup` for search. Copying the product name into each item's
+   details would remove the join, at the cost of keeping duplicates in step. That is harmless for a read-only
+   catalog.
+3. **The LIKE semantics had to be reproduced by hand.** The relational search inherits H2's default `LIKE` escape
+   `\`. The regex rule mirrors it, and the parity test confirms `\%`. A trailing lone `\` is a literal backslash on
+   MongoDB. The H2 result for that input was not compared.
+4. **Ordering matches for the seed.** MongoDB's default binary string order equals H2's for the seed (parity green).
+   It was not tested for characters outside the Basic Multilingual Plane.
+5. **Catalog reads are outside any transaction on MongoDB.** `DefaultCatalogService`'s read-only `@Transactional`
+   still opens a JPA transaction, but the MongoDB reads don't take part in it. That is acceptable for a read-only
+   catalog, and it would matter for writes.
+6. **Running the tests costs Docker.** Each distinct cached test context starts its own container (3 per run). The
+   coverage gate is enforced only in the default build, because `-Pmongo` runs a subset. The MongoDB repository and
+   loader are covered by the `-Pmongo` run, not by the default build's JaCoCo numbers.
+7. **Seed drift has two guards:** `make_mongo_seed.py --check` and a drift test in the default build that compares the
+   JSON with the H2 tables.
+
+**Recommendation:** keep `main` relational and keep this spike as a separate branch that shows the extra-credit
+MongoDB path. The catalog is small, relational and read-mostly, so MongoDB adds infrastructure without a functional
+gain here. If it is ever merged, then first:
+- make `CatalogRepository` a neutral port (finding 1);
+- decide on product-name denormalization (finding 2);
+- add a CI job with Docker for `-Pmongo`;
+- write the new ADR this ADR requires.
+
+**Running it locally:** start a MongoDB, then run
+`PETSTORE_MONGODB_URI=mongodb://localhost:27017/petstore ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,mongo`.
+If the variable is unset, `application-mongo.yml` falls back to `mongodb://localhost:27017/petstore`, which holds no
+credentials. A smoke run with `dev,mongo` against a local `mongo:8.0` loaded the seed (5/16/28), and `category.screen`
+for FISH rendered its products from MongoDB.

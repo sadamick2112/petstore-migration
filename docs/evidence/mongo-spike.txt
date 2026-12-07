@@ -1,0 +1,39 @@
+# T-MONGO-SPIKE evidence (branch spike/mongodb), captured 2026-12-06 after commit c760dbf
+
+## ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.EscapingContractTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogTextContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.GeneralErrorContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.LocaleContractTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogUtf8ContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchRulesContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NoPopulateContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.BrowseContractTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NotInLocaleContractTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogApiContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogLoaderTests
+[INFO] Tests run: 171, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+[INFO] Tests run: 257, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+## Reset evidence in the same log
+Flyway resets ("Reset database (Flyway clean + migrate)"): 13
+MongoDB seed loads ("Loaded the MongoDB catalog seed"): 17
+MongoDB containers created (mongo:8.0): 3
+
+## Red step before the repository existed (stub threw UnsupportedOperationException)
+[ERROR] Tests run: 83, Failures: 81, Errors: 0, Skipped: 0
+
+## ./mvnw clean verify -Pmongo: duration
+[INFO] Total time:  44.570 s
+
+## Default build on the branch: ./mvnw clean verify (exit 0), summary lines as printed
+[INFO] Tests run: 996, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+(957 Surefire tests before the spike, per the T-IMG-MAP-LOCAL entry; 39 new unit tests that need no Docker.)
+
+## Scripts
+.venv/bin/python3 -m unittest discover -s scripts: Ran 62 tests, OK
+.venv/bin/python3 scripts/make_mongo_seed.py --check: exit 0
