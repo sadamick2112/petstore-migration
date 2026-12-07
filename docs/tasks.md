@@ -347,7 +347,7 @@ All T-CT tasks follow these rules:
     `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-EVIDENCE
 
-- [ ] **T-MONGO-EXT — Optional: account data and the order-ID counter on MongoDB (spike branch)**
+- [x] **T-MONGO-EXT — Optional: account data and the order-ID counter on MongoDB (spike branch)**
   - **Goal:** extend the spike to `signon_user`, `customer` and `order_id_seq` on the `mongo` profile (ADR-0024
     addendum 2026-12-07, design-spec §14.1). The event registry stays on JPA/H2.
   - **Acceptance:**
@@ -363,4 +363,8 @@ All T-CT tasks follow these rules:
   - **Tests:** the contract tests of all slices on `-Pmongo`; `mongo`-tagged integration tests for each new
     MongoDB class and for sign-up atomicity; unit tests (default build) for the mapping and the transaction-manager
     alias.
+  - **Status (2026-12-07):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 596 tests, 0 failures (every
+    slice's contract tests + 19 new `mongo` tests). Default `./mvnw clean verify`: 1016 tests, green, coverage met.
+    Manual run against a replica set as in the README. Result in the ADR-0024 addendum; evidence in
+    `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-MONGO-SPIKE

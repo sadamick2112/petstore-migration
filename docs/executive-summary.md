@@ -4,8 +4,8 @@
 > `docs/equivalence-matrix.md`, at commit `39922c6` (branch `task/T-EVIDENCE`). Each number names its source in brackets.
 > Where there is no evidence, the text says "not measured".
 >
-> **Branch `spike/mongodb` only:** §10 adds the optional MongoDB catalog spike (the brief's extra credit), from
-> `docs/evidence/mongo-spike.txt`, captured after commit `c760dbf` and rerun after the review fixes on 2026-12-07. Sections 1–9 describe the main migration and are
+> **Branch `spike/mongodb` only:** §10 adds the optional MongoDB spike (the brief's extra credit), from
+> `docs/evidence/mongo-spike.txt`, captured after commit `c760dbf`, rerun after the review fixes and extended for T-MONGO-EXT on 2026-12-07. Sections 1–9 describe the main migration and are
 > unchanged.
 
 ## 1. Outcome in one paragraph
@@ -159,34 +159,42 @@ Fixes with nothing observable (for example BCrypt passwords for AUD-13, AES-GCM 
 - **Traceability:** 27 ADRs and 46 dated `plan-of-record.md` entries [`doc-counts.txt`]; every number here is from a generated file
   under `docs/evidence/` or from `docs/equivalence-matrix.md`.
 
-## 10. MongoDB catalog spike (extra credit, branch `spike/mongodb`)
-**Result:** done. **All 83 locked `catalog` contract tests pass on MongoDB, unedited,** against a `mongo:8.0`
-Testcontainer [`mongo-spike.txt`]. The spike is the optional extra credit in the brief, done after the main migration.
-It covers the catalog only, with no order history (owner decision, ADR-0024 addendum 2026-12-06).
+## 10. MongoDB spike (extra credit, branch `spike/mongodb`)
+**Result:** done. **All 331 locked contract tests of every slice pass on MongoDB, unedited,** against `mongo:8.0`
+Testcontainers [`mongo-spike.txt`]. The spike is the optional extra credit in the brief, done after the main migration.
+On the `mongo` profile, these live in MongoDB:
+- the catalog (owner decision, ADR-0024 addendum 2026-12-06);
+- the sign-on users, the customer accounts and the order-ID counter (owner decision, ADR-0024 addendum 2026-12-07).
+
+The Spring Modulith event registry stays on H2. There is no order history.
 
 **Evidence** [`mongo-spike.txt`]:
-- **Proof the tests use MongoDB:** with a stub repository, 81 of 83 catalog contract tests failed before the real one
-  was written.
-- **`./mvnw clean verify -Pmongo`** (rerun after the review fixes): 329 tests, 0 failures, 44.1 s:
-  - 83 catalog contract tests;
+- **Proof the tests use MongoDB:**
+  - catalog: 81 of 83 catalog contract tests failed with a stub repository;
+  - accounts and counter: 140 of 577 tests failed with stub stores, all in `signon`, `customer` and `order`.
+- **`./mvnw clean verify -Pmongo`:** 596 tests, 0 failures, 2 min 14 s:
+  - 331 contract tests of all six slices;
   - 243 cases comparing every catalog repository method on MongoDB and H2 side by side;
-  - 3 seed-loader tests.
-- **Reset per test class:** 13 test classes, 13 Flyway resets, 17 MongoDB seed loads.
+  - 22 MongoDB store, seed and transaction tests, including atomic sign-up (FR-39) and order IDs not given back on
+    rollback (NFR-17).
+- **Reset per test class:** 49 Flyway resets, each clearing and reseeding the MongoDB collections.
 - **Review fixes:** the reviewer agent found one search difference: a backslash in a keyword. Hibernate's H2 `LIKE`
   has no escape character, and MongoDB now matches it (ADR-0024 addendum 2026-12-07).
-- **Default `./mvnw clean verify` on the branch:** 997 tests, coverage gate met. It still needs no Docker or MongoDB.
+- **Default `./mvnw clean verify` on the branch:** 1016 tests, coverage gate met. It still needs no Docker or MongoDB.
 - **Manual runs:**
-  - `dev,mongo` and `dev,mongo,legacy-images` against a real `mongo:8.0`. Both loaded the seed (5 categories,
-    16 products, 28 items) and rendered the catalog from MongoDB.
-  - The second run is the README's documented command.
+  - `dev,mongo` and `dev,mongo,legacy-images` against a real `mongo:8.0` rendered the catalog from MongoDB.
+  - Against a single-node replica set, a sign-up through the real forms stored the user and the customer in
+    MongoDB, with the card number encrypted, and the demo user signed on.
 
-**How:** the swap point was the existing `CatalogRepository` interface. A MongoDB implementation is chosen by the
-`mongo` profile. The controllers, the service, the REST API and the other modules did not change. Everything except
-the catalog stays relational.
+**How:** the swap points were existing interfaces (`CatalogRepository`, `SignonUsers`, `OrderIdAllocator`) plus one new
+one (`CustomerStore`). MongoDB implementations are chosen by the `mongo` profile. Sign-up runs in a MongoDB
+transaction, which needs a replica set. Checkout and the event registry keep the JPA transaction. The controllers,
+the REST API and the module boundaries did not change.
 
-**Recommendation** (ADR-0024 result addendum): keep `main` relational and keep this as a separate branch. Merging it
+**Recommendation** (ADR-0024 result addenda): keep `main` relational and keep this as a separate branch. Merging it
 would first need:
-- a persistence-neutral repository interface;
-- a decision on copying product names into items;
+- persistence-neutral repository interfaces;
+- validation for the field lengths H2 enforces;
+- a decision on running MongoDB as a replica set;
 - a CI job with Docker;
 - a new ADR.

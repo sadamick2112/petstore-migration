@@ -204,3 +204,50 @@ This replaces the "Customer, signon, the order-ID counter … stay relational-on
 
 **Known difference (accepted for the spike):** H2 enforces the `customer` column lengths (`VARCHAR(255)`), and
 MongoDB does not. No contract test covers values over these limits. The result addendum records it.
+
+## Addendum (2026-12-07): extension result (T-MONGO-EXT)
+**Outcome:** done. On `spike/mongodb`, with users, customers and the order-ID counter in MongoDB, `./mvnw clean
+verify -Pmongo` ran 596 tests with 0 failures in 2 min 14 s. That covers the contract tests of every slice, unedited,
+and 19 new `mongo`-tagged tests. The default `./mvnw clean verify` ran 1016 tests, coverage gate met. Evidence: the
+T-MONGO-EXT section of `docs/evidence/mongo-spike.txt`.
+
+**What worked**
+- **The red step proved the contract tests reach the new stores.** `-Pmongo` was first widened to every slice and run
+  green on the old stores (577 tests). With throwing stubs in place of the three MongoDB classes, 140 of the 577
+  failed, all in `signon`, `customer` and `order`.
+- **FR-39 holds on MongoDB.** A sign-up whose customer insert fails leaves no user, because the two inserts share one
+  MongoDB transaction. A taken name creates no customer.
+- **ADR-0006 and NFR-17 hold.** The counter starts at 1 after a reset. It gives unique IDs to 8 threads × 25 calls,
+  and it does not give an ID back when a JPA or a MongoDB transaction rolls back.
+- **The reset needed no change to the locked tests.** Flyway `afterClean`/`afterMigrate` callbacks reset the new
+  collections before each class: 49 resets and 50 clears of each account collection in one run.
+- **A manual run** followed the README steps against a single-node replica set:
+  - the demo accounts loaded once, and a restart added none;
+  - a sign-up through the real forms stored the user and the customer, with the card only as 44 bytes of
+    encrypted `Binary`;
+  - the demo user signed on.
+
+**Effort:** one working session after the owner's decisions. Production code: 18 files added or changed, 712 lines
+added and 13 removed. Tests: 11 new files, 748 lines.
+
+**Findings**
+8. **Two transaction managers need an explicit primary.** Declaring the `MongoTransactionManager` makes Boot's JPA
+   manager back off, so the `mongo` profile declares the JPA one itself. A name constant
+   (`AccountTransactions.MANAGER`) on the two account services keeps H2 unchanged through an alias. In a real
+   migration, where everything would move, there would be one manager and no alias.
+9. **MongoDB transactions change how it is run.** Sign-up needs a replica set. A standalone container still serves
+   the catalog and sign-on, but sign-up fails. With authentication on, a replica set also needs a key file, which
+   the spike does not cover.
+10. **H2's column lengths are not enforced on MongoDB.** On H2, a `customer` value over 255 characters fails the
+    insert. The H2 FR-39 test relies on that to force a rollback. MongoDB stores the value. No contract test covers
+    it. Before a merge, the limits should move into validation.
+11. **The customer module needed its own store interface.** `CustomerRepository` was a `JpaRepository`, and updates
+    relied on JPA dirty checking (finding 1 again). `CustomerStore` and `CustomerRecord` fixed that. The service now saves
+    explicitly, and the entity gained `toRecord`/`fromRecord`.
+12. **Test time.** `-Pmongo` now starts 6 containers, one per cached context, and takes about 2 min 14 s, against
+    44 s for the catalog alone.
+
+**Recommendation:** unchanged. Keep `main` relational and keep this branch as the extra-credit MongoDB path. A merge
+would now also need the field-length validation (finding 10) and a decision on running MongoDB as a replica set
+(finding 9). The Spring Modulith event registry would be the last table to move: it needs
+`spring-modulith-starter-mongodb`, which the design does not name.

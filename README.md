@@ -125,11 +125,13 @@ How it behaves:
 - **Private use only:** it is for your own machine. For anything shown to others, use the placeholders (the
   default).
 
-## MongoDB catalog (spike branch `spike/mongodb`)
+## MongoDB (spike branch `spike/mongodb`)
 
-On this branch only, the `mongo` profile reads the **catalog** from MongoDB. Sign-on, customer, cart and orders stay
-on H2. The default build and the default run do not use MongoDB or Docker. Why, how and what was found:
-`docs/adr/0024-mongodb-branch-spike.md` (addenda of 2026-12-06).
+On this branch only, the `mongo` profile keeps the **catalog**, the **sign-on users**, the **customer accounts** and
+the **order-ID counter** in MongoDB (collections `categories`, `products`, `items`, `signonUsers`, `customers`,
+`counters`). The Spring Modulith event registry stays on H2, and the cart lives in the session. The default build and
+the default run do not use MongoDB or Docker. Why, how and what was found: `docs/adr/0024-mongodb-branch-spike.md`
+(addenda of 2026-12-06 and 2026-12-07).
 
 ### 0. Check that Docker is running
 
@@ -146,24 +148,31 @@ distro (`sudo service docker start`).
 cd app && ./mvnw verify -Pmongo
 ```
 
-This runs the locked `catalog` contract tests and the MongoDB spike tests against MongoDB. Testcontainers pulls
-`mongo:8.0` on the first run, then starts throwaway containers (one per cached Spring test context) and removes them
-afterwards.
+This runs the locked contract tests of every slice and the MongoDB spike tests against MongoDB. Testcontainers pulls
+`mongo:8.0` on the first run, then starts throwaway single-node replica sets (one per cached Spring test context) and
+removes them afterwards.
 
 ### 2. Start MongoDB for a manual run
 
 ```bash
 docker pull mongo:8.0
-docker run -d --rm --name petstore-mongo -p 127.0.0.1:27017:27017 mongo:8.0
-docker exec petstore-mongo mongosh --quiet --eval 'db.runCommand({ping: 1})'   # { ok: 1 }
+docker run -d --rm --name petstore-mongo -p 127.0.0.1:27017:27017 mongo:8.0 --replSet rs0
+docker exec petstore-mongo mongosh --quiet --eval \
+  'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'   # { ok: 1 }
+docker exec petstore-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'   # true (may take a few seconds)
 ```
+
+- **Replica set:** sign-up writes the user and the customer in one MongoDB transaction (FR-39), and MongoDB allows
+  transactions only on a replica set. `--replSet rs0` with `rs.initiate` makes a single-node one. A container started
+  without `--replSet` still serves the catalog and sign-on, but sign-up and account changes fail.
 
 - **Localhost only:** `127.0.0.1:` keeps the port off the network. This container has no authentication.
 - **No volume needed:** the app drops and reloads the catalog every time it starts.
 - **Use a dedicated MongoDB:** with `dev`, every start drops the `categories`, `products` and `items` collections of
-  the database in `PETSTORE_MONGODB_URI` and loads the demo seed. Point it only at a throwaway container like this
-  one, never at a shared database.
-- **Port 27017 taken?** Map another one, e.g. `-p 127.0.0.1:27077:27017`, and use that port in the URI in step 3.
+  the database in `PETSTORE_MONGODB_URI` and loads the demo seed, and adds any missing demo users and customers. Point
+  it only at a throwaway container like this one, never at a shared database.
+- **Port 27017 taken?** With another host port, keep `host: "localhost:27017"` in `rs.initiate` and add
+  `?directConnection=true` to the URI, e.g. `mongodb://localhost:27077/petstore?directConnection=true`.
 
 ### 3a. Run the app with the placeholder images (`dev,mongo`)
 
@@ -189,10 +198,14 @@ This needs the legacy source in place. Everything in
 
 ### For both 3a and 3b
 
-- **Startup log:** look for `Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items`.
-- **Browse:** http://localhost:8080/petstore/main.screen. Only the catalog comes from MongoDB.
+- **Startup log:** look for `Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items` and, on the first
+  start, `Added 4 missing demo users to MongoDB` and `Added 4 missing demo customers to MongoDB`.
+- **Browse:** http://localhost:8080/petstore/main.screen. Sign on as a demo user (`j2ee` / `j2ee`, demo values) or
+  sign up: the account lives in MongoDB.
 - **Look at the data:** `docker exec -it petstore-mongo mongosh petstore --eval 'db.items.countDocuments()'`
-  prints 28.
+  prints 28; `db.signonUsers.find({}, {_id: 1})` lists the users; in `db.customers`, the card number is only the
+  encrypted `cardNumberEnc`.
+- **Accounts survive a restart** of the app, as with the H2 file. Stopping the `--rm` container deletes them.
 - **Without the variable:** if `PETSTORE_MONGODB_URI` is unset, the app uses `mongodb://localhost:27017/petstore`.
 
 ### 4. Stop
@@ -205,7 +218,9 @@ docker stop petstore-mongo   # --rm also removes the container
 
 ### Optional: authentication
 
-The setup above is for local demos only. To turn authentication on:
+The setup above is for local demos only. With a replica set, MongoDB also needs a key file (`--keyFile`) once
+authentication is on; this spike does not cover that setup. On a standalone container, which serves the catalog and
+sign-on but not sign-up:
 1. Put `MONGO_INITDB_ROOT_USERNAME` and `MONGO_INITDB_ROOT_PASSWORD` in a git-ignored `.env` file.
 2. Start the container with `docker run --env-file .env ...`.
 3. Put the credentials only in the environment variable:

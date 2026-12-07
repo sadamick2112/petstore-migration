@@ -1963,3 +1963,34 @@ two documents, so FR-39 does need one. The owner chose transactions once this wa
 
 **Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
 `docs/requirements.md`, `docs/tasks.md`, `docs/plan-of-record.md`.
+
+## 2026-12-07 — T-MONGO-EXT done: account data and the order-ID counter on MongoDB (branch `spike/mongodb`)
+**What changed:**
+- `-Pmongo` runs every slice's contract tests. Baseline green on the old stores: 577 tests.
+- Red step: throwing stubs. 140 of 577 failed, all in `signon`, `customer` and `order`.
+- `shared`:
+  - `AccountTransactions.MANAGER`;
+  - `AccountTransactionAlias` (`!mongo`: an alias of the JPA `transactionManager`);
+  - `MongoTransactionsConfig` (`mongo`: `MongoTransactionManager` plus the JPA manager as `@Primary`).
+- `signon`: `MongoSignonUsers`, `MongoSignonSeed` and `MongoSignonSeedCallback`. `DefaultUserRegistration` uses the
+  account manager.
+- `customer`:
+  - the new `CustomerStore` interface, with `JpaCustomerStore` as the default;
+  - `CustomerRecord`, with `CustomerEntity.toRecord`/`fromRecord`;
+  - `CustomerDocuments`, `MongoCustomerStore`, `MongoCustomerSeed` and `MongoCustomerSeedCallback`;
+  - `DefaultCustomerService` uses `CustomerStore`, saves explicitly, and uses the account manager.
+- `order`: `MongoOrderIdAllocator` (driver `findOneAndUpdate`, outside Spring transactions) and
+  `MongoOrderCounterCallback`.
+- Tests:
+  - 19 default-build unit tests: record, documents, callbacks, allocator failure, alias;
+  - 19 `mongo` tests: stores, FR-39 atomicity, counter rollback and concurrency, transaction wiring.
+- README: a replica-set `docker run` + `rs.initiate`, the account data, and a note on authentication.
+- Docs: the ADR-0024 result addendum (findings 8–12), evidence, executive summary §10, and tasks.md ticked.
+
+**Test evidence:**
+- `./mvnw clean verify -Pmongo`: 596 tests, 0 failures, 2 min 14 s.
+- `./mvnw clean verify`: 1016 tests, coverage met.
+- A manual run against a replica set (port 27078, app on 8099 because 8080 was in use): sign-up and sign-on worked,
+  and the card is stored encrypted.
+
+**Not done:** the event registry (owner decision). Field-length validation is recorded as finding 10, not changed.

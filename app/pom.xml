@@ -292,7 +292,7 @@
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-surefire-plugin</artifactId>
             <configuration>
-              <groups>catalog,mongo</groups>
+              <groups>shared,catalog,cart,signon,customer,order,mongo</groups>
               <excludedGroups>${contract.pending}</excludedGroups>
               <systemPropertyVariables>
                 <spring.profiles.include>mongo</spring.profiles.include>
