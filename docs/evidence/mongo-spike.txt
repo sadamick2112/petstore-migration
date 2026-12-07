@@ -37,3 +37,18 @@ MongoDB containers created (mongo:8.0): 3
 ## Scripts
 .venv/bin/python3 -m unittest discover -s scripts: Ran 62 tests, OK
 .venv/bin/python3 scripts/make_mongo_seed.py --check: exit 0
+
+## Manual runs against a real mongo:8.0 container (lines copied from the run logs and curl output)
+### 3a: dev,mongo, jar, container on port 27077 (T-MONGO-SPIKE)
+Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+category.screen?category_id=FISH rendered product links from MongoDB
+db.items.countDocuments(): 28
+
+### 3b: dev,mongo,legacy-images, exactly as in README.md: ./mvnw spring-boot:run, port 8080, container petstore-mongo on 27017
+Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+Profile legacy-images: serving /images/** from .../legacy/petstore1.3.1_02/src/apps/petstore/src/docroot/images
+Started PetstoreApplication in 3.89 seconds
+main.screen references splash.gif: 1
+images/splash.gif bytes: 36097 (the legacy file)
+category.screen?category_id=FISH product links: FI-FW-02 FI-SW-01 (legacy page size 2)
+db.items.countDocuments(): 28

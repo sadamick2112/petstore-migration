@@ -3,6 +3,10 @@
 > Filled in for T-EVIDENCE on 2026-12-06 from the generated reports under `docs/evidence/` and
 > `docs/equivalence-matrix.md`, at commit `39922c6` (branch `task/T-EVIDENCE`). Each number names its source in brackets.
 > Where there is no evidence, the text says "not measured".
+>
+> **Branch `spike/mongodb` only:** §10 adds the optional MongoDB catalog spike (the brief's extra credit), from
+> `docs/evidence/mongo-spike.txt`, captured after commit `c760dbf`. Sections 1–9 describe the main migration and are
+> unchanged.
 
 ## 1. Outcome in one paragraph
 The petstore application of Java Pet Store 1.3.1_02 (J2EE 1.3, EJB 2.x, JSP/WAF, JMS, Ant) is migrated to Java 21,
@@ -140,7 +144,7 @@ Fixes with nothing observable (for example BCrypt passwords for AUD-13, AES-GCM 
 | NFRs the legacy app lacks: metrics, tracing, scalability, accessibility, performance targets (OOS-13) | Production readiness | Customer follow-up |
 | Lockout and rate limiting (OOS-1); TLS at a proxy (OOS-2); card-key rotation (OOS-10) | Security hardening beyond legacy | Decide per deployment |
 | Untranslated ja/zh strings (OOS-12) | They fall back to English | Native-speaker review |
-| Orders are not persisted (OOS-7) and the XML goes to an in-memory outbox (OOS-6) | No order history; no real fulfilment | A real broker and OPC consumer; the MongoDB spike decides order history (ADR-0024) |
+| Orders are not persisted (OOS-7) and the XML goes to an in-memory outbox (OOS-6) | No order history; no real fulfilment | A real broker and OPC consumer. The MongoDB spike excluded order history (ADR-0024 addendum 2026-12-06) |
 
 ## 9. How AI was used, and how its output was controlled
 - **Models per phase (as planned in `PLAYBOOK.md`):** Opus for discovery, interview and design (Phases 1–3) and this summary;
@@ -154,3 +158,33 @@ Fixes with nothing observable (for example BCrypt passwords for AUD-13, AES-GCM 
   record before work continues. Two such stops happened in this task (the contract-diff wording and where evidence lives).
 - **Traceability:** 27 ADRs and 46 dated `plan-of-record.md` entries [`doc-counts.txt`]; every number here is from a generated file
   under `docs/evidence/` or from `docs/equivalence-matrix.md`.
+
+## 10. MongoDB catalog spike (extra credit, branch `spike/mongodb`)
+**Result:** done. **All 83 locked `catalog` contract tests pass on MongoDB, unedited,** against a `mongo:8.0`
+Testcontainer [`mongo-spike.txt`]. The spike is the optional extra credit in the brief, done after the main migration.
+It covers the catalog only, with no order history (owner decision, ADR-0024 addendum 2026-12-06).
+
+**Evidence** [`mongo-spike.txt`]:
+- **Proof the tests use MongoDB:** with a stub repository, 81 of 83 catalog contract tests failed before the real one
+  was written.
+- **`./mvnw clean verify -Pmongo`:** 257 tests, 0 failures, 44.6 s:
+  - 83 catalog contract tests;
+  - 171 cases comparing every catalog repository method on MongoDB and H2 side by side;
+  - 3 seed-loader tests.
+- **Reset per test class:** 13 test classes, 13 Flyway resets, 17 MongoDB seed loads.
+- **Default `./mvnw clean verify` on the branch:** 996 tests, coverage gate met. It still needs no Docker or MongoDB.
+- **Manual runs:**
+  - `dev,mongo` and `dev,mongo,legacy-images` against a real `mongo:8.0`. Both loaded the seed (5 categories,
+    16 products, 28 items) and rendered the catalog from MongoDB.
+  - The second run is the README's documented command.
+
+**How:** the swap point was the existing `CatalogRepository` interface. A MongoDB implementation is chosen by the
+`mongo` profile. The controllers, the service, the REST API and the other modules did not change. Everything except
+the catalog stays relational.
+
+**Recommendation** (ADR-0024 result addendum): keep `main` relational and keep this as a separate branch. Merging it
+would first need:
+- a persistence-neutral repository interface;
+- a decision on copying product names into items;
+- a CI job with Docker;
+- a new ADR.
