@@ -119,6 +119,8 @@ How it behaves:
 - **Missing images:** any image the folder does not have falls back to its placeholder. For example,
   `images/fish1.jpg`, which the legacy release never shipped.
 - **Missing folder:** if the folder does not exist, the app stops at startup with a message naming the path.
+- **Home page map:** the home page shows the original `splash.gif` image map, with its legacy clickable areas, instead
+  of the SVG map drawn by default.
 - **Only with `dev`:** the profile does nothing unless `dev` is also active, and never with `prod`.
 - **Private use only:** it is for your own machine. For anything shown to others, use the placeholders (the
   default).

@@ -167,3 +167,39 @@ staging profile, would have served the original images.
 `dev`, and never with `prod`, even when `dev` is also active. Tests cover the following:
 - `dev,legacy-images` is active;
 - `legacy-images` alone, `test,legacy-images`, `prod,legacy-images` and `dev,prod,legacy-images` are not active.
+
+## Addendum (2026-12-06): the legacy image map with `legacy-images`
+**Context.** The home screen always drew the original SVG map. The SVG requests no image, so the `legacy-images`
+profile could not show the legacy `splash.gif` there. The owner wants the original map in the private local demo.
+
+**Options offered.**
+1. **The template renders the legacy image map only when `legacy-images` is active (chosen by the owner).**
+2. Keep the SVG in every profile.
+
+**Decision.**
+- When `legacy-images` is active, `main.screen` renders the legacy image map:
+  - one `<img src="images/splash.gif" usemap="#petmap" width="350" height="355">`;
+  - `<map name="petmap">` with the **six** legacy areas and their `coords`, including the second BIRDS area
+    (`P/docroot/main.jsp:44-70`).
+- In every other profile the SVG map is unchanged.
+- `signon_welcome.screen` includes the same `map` fragment (FR-24), so it switches the same way. The fragment now
+  wraps both variants.
+- The image comes from the profile's resource handler, so the legacy file is never copied or committed. If the
+  folder lacks `splash.gif`, the labeled placeholder is served under the same map.
+- Alt text and labels use the existing `main.map.*` messages, the same text the SVG uses.
+- The template carries only markup from `main.jsp`: the area coordinates, hrefs and image attributes. That is
+  source code, which `LICENSE` §1b lets us redistribute, so the template keeps Sun's copyright notice and
+  disclaimer in a parser-level comment.
+- How the template knows the profile is active:
+  - `shared.internal.LegacyImagesModelAdvice` adds the model attribute `legacyImages = true`.
+  - It has the same profile expression as `LegacyImagesConfig`, held in one constant:
+    `LegacyImagesConfig.PROFILE = "legacy-images & dev & !prod"`.
+  - Without the advice the attribute is absent, and the template draws the SVG.
+
+**Consequences.**
+- Contract tests run under `test`, where the advice is absent, so FR-01 is still asserted on the SVG (five
+  links). The six-area map appears only in a local-only profile and is not a contract surface.
+- Unit tests:
+  - the advice is active only under the same profile combinations as `LegacyImagesConfig`;
+  - `main.screen` renders the image map with `dev,legacy-images`;
+  - `main.screen` renders the SVG without that profile.

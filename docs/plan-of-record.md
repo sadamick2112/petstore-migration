@@ -1772,3 +1772,38 @@ summaries from the matrix, `requirements.md`, `audit.md` and the JUnit/JaCoCo re
 **Findings recorded in the summary:** the random test order uses one fixed seed (`20260115`), so the repeat runs prove repeatability for
 one order, not independence across orders (follow-up proposed); 22 audit findings have mixed dispositions and count in each column they
 name. The template's example ADR rows did not match the real ADRs and were replaced by the real ones.
+
+## 2026-12-06 — T-IMG-MAP-LOCAL: legacy home image map with `legacy-images`
+**Input:** owner request. The home map is inline SVG, so the `legacy-images` profile could not show `splash.gif` there. The owner chose:
+render the legacy image map only when `legacy-images` is active (ADR-0025 addendum 2026-12-06; the alternative was to keep the SVG
+everywhere).
+**Applied without a question (recorded in the addendum):**
+- The six legacy areas, including the second BIRDS area, as in `main.jsp:44-70`.
+- Alt text from the existing `main.map.*` messages.
+- Sun's copyright notice and disclaimer kept in a parser-level comment, for the markup taken from `main.jsp` (LICENSE §1b, as with the DTDs).
+- `signon_welcome.screen` follows too, because it includes the same fragment.
+- DC-26 wording corrected from "new same-subject GIFs" to the placeholders actually committed.
+
+**What changed:**
+- `LegacyImagesConfig.PROFILE` (one profile expression).
+- New `shared.internal.LegacyImagesModelAdvice`, which adds `legacyImages = true` under that profile.
+- `catalog/main.html`: the `map` fragment now wraps `<map name="petmap">` plus `<img src="images/splash.gif" usemap>` when
+  `legacyImages` is set, and the unchanged SVG otherwise.
+
+**Files touched:**
+- Code: `app/src/main/java/com/example/petstore/shared/internal/LegacyImagesConfig.java`,
+  `LegacyImagesModelAdvice.java` (new), `app/src/main/resources/templates/catalog/main.html`.
+- Tests: `LegacyImagesModelAdviceTests`, `LegacyImageMapTests`, `DefaultHomeMapTests` (new, `shared.internal`).
+- Docs: `docs/adr/0025-placeholder-images.md`, `docs/adr/README.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
+  `docs/image-prompts.md`, `docs/tasks.md`, `README.md`.
+
+**Not touched:** contract tests, static images, `legacy/`.
+
+**Evidence:**
+- TDD red: `LegacyImagesModelAdviceTests` failed to compile before the advice existed.
+- The new tests were green after the change.
+- `cd app && ./mvnw -q verify`: exit 0, 957 Surefire tests, 0 failures (950 before, plus 7 new).
+- Manual run, `java -jar … --spring.profiles.active=dev,legacy-images` on an in-memory database:
+  - `main.screen` rendered the map with six areas and `/petstore/images/splash.gif`.
+  - The served image was 36097 bytes, the size of the legacy file (placeholder: 3972). Byte counts only; the image was not opened.
+

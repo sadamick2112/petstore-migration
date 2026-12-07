@@ -89,8 +89,9 @@ Subject sources:
 | `images/us_flag.gif` | 22x15 | Flag of the United States | code: `P/docroot/banner.jsp:81` (link to `changelocale.do?locale=en_US`) | The flag of the United States, flat, filling the whole frame, no margin. |
 | `images/zh_flag.gif` | 22x15 | Flag of the People's Republic of China | code: `P/docroot/banner.jsp:103` (link to `changelocale.do?locale=zh_CN`) | The flag of the People's Republic of China, flat, filling the whole frame, no margin. |
 
-`splash.gif` stays at its path for path parity. `main.screen` itself shows the new SVG map (ADR-0025), which is
-checked in T-IMG-CHECK.
+`splash.gif` stays at its path for path parity. `main.screen` itself shows the new SVG map (ADR-0025; built in
+T-CATALOG). With the local-only `legacy-images` profile it shows the legacy image map over `splash.gif` instead
+(ADR-0025 addendum 2026-12-06; T-IMG-MAP-LOCAL).
 
 ## Additions (not legacy files)
 
