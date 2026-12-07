@@ -99,6 +99,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-mongodb</artifactId>
     </dependency>
+    <!-- Event registry in MongoDB on the mongo profile (T-MONGO-NOH2, ADR-0024 addendum). Version from the Modulith BOM. -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-mongodb</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -275,10 +280,10 @@
 
   <profiles>
     <!--
-      MongoDB catalog spike (branch spike/mongodb, ADR-0024 addendum 2026-12-06): ./mvnw verify -Pmongo runs the locked
-      catalog contract slice and the "mongo"-tagged spike tests with the mongo Spring profile included, against a
-      MongoDB Testcontainer (needs Docker). Only a subset of the tests runs, so the coverage gate applies to the default
-      build only.
+      MongoDB spike (branch spike/mongodb, ADR-0024 addenda): ./mvnw verify -Pmongo runs the locked contract tests of
+      every slice (not the e2e journeys) and the "mongo"-tagged spike tests with the mongo Spring profile included,
+      against a MongoDB Testcontainer (needs Docker), with no relational database (T-MONGO-NOH2). Only a subset of the
+      tests runs, so the coverage gate applies to the default build only.
     -->
     <profile>
       <id>mongo</id>

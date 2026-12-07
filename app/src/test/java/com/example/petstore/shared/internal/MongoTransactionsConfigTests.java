@@ -8,13 +8,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.mongodb.MongoTransactionManager;
-import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * On {@code mongo} the account manager is MongoDB's, and the primary one stays JPA for checkout and
- * the event registry (design-spec §14.1). Needs Docker: runs with {@code ./mvnw verify -Pmongo}.
+ * On {@code mongo} there is one transaction manager, MongoDB's: checkout, the event registry and
+ * the account services all use it, the accounts through their alias (design-spec §14.1,
+ * T-MONGO-NOH2). Needs Docker: runs with {@code ./mvnw verify -Pmongo}.
  */
 @Tag("mongo")
 @SpringBootTest
@@ -28,11 +28,10 @@ class MongoTransactionsConfigTests {
   }
 
   @Test
-  void accountsUseMongoAndEverythingElseJpa() {
+  void theOnlyTransactionManagerIsMongoDbsAndTheAccountsShareIt() {
+    assertThat(context.getBeanNamesForType(PlatformTransactionManager.class)).hasSize(1);
+    assertThat(context.getBean("transactionManager")).isInstanceOf(MongoTransactionManager.class);
     assertThat(context.getBean(AccountTransactions.MANAGER))
-        .isInstanceOf(MongoTransactionManager.class);
-    assertThat(context.getBean(PlatformTransactionManager.class))
-        .isInstanceOf(JpaTransactionManager.class)
         .isSameAs(context.getBean("transactionManager"));
   }
 }

@@ -2,6 +2,7 @@ package com.example.petstore.order.internal;
 
 import com.example.petstore.order.OrderIdAllocationException;
 import com.example.petstore.order.OrderIdAllocator;
+import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
  * joins no transaction of its own: the sequence is atomic in the database.
  */
 @Component
+@Profile("!mongo")
 class SequenceOrderIdAllocator implements OrderIdAllocator {
 
   private final JdbcTemplate jdbc;

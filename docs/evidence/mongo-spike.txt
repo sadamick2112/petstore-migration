@@ -206,3 +206,29 @@ Sign-on j2ee/j2ee (demo values): 302; customer.do shows ABC, ****6789
 - ./mvnw clean verify -Pmongo: Tests run: 596, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS, 02:18 min
 - MongoOrderIdAllocatorStoredValueTests before the fix: Tests run: 5, Failures: 2, Errors: 2 (ClassCastException
   for Integer and Double); after: 5, 0 failures
+
+## T-MONGO-NOH2: an H2-free mongo profile (2026-12-07)
+### Red step: MongoWithoutH2Tests + MongoTransactionsConfigTests rewritten, before the code
+[ERROR] Tests run: 599, Failures: 4, Errors: 0, Skipped: 0 (the 4 new/rewritten assertions)
+### ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 356, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:08 min
+Relational log lines (HikariPool|jdbc:h2|HHH0|Flyway Community|Successfully applied): 0
+Resets ('Reset database (Flyway clean + migrate)'): 49
+Contract tests (surefire TEST-com.example.petstore.contract.*.xml): 331
+(596 before - 243 retired MongoCatalogRepositoryParityTests + 3 MongoWithoutH2Tests = 356.)
+### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 1029, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:05 min
+(1021 before + 8 new default-build unit tests.)
+### Manual run: dev,mongo from an empty scratch directory (container on port 27079 with --replSet rs0, app on 8099)
+Run 1: Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+Run 1: Added 4 missing demo customers to MongoDB / Added 4 missing demo users to MongoDB
+Run 1: sign-on j2ee 302, cart.do purchase EST-1 302, order.do 200 "Thank you for shopping with the Java Pet Store Demo." order 10011
+Run 1: db.event_publication: 1 publication, listenerId OpcHandoffListener.on(OrderPlaced), completionDate set; counters.value Long(1)
+Run 2 (restart): Added 0 missing demo customers / Added 0 missing demo users; order.do 200, order 10012
+Run 2: publications: 2, completed: 2; counter: 2
+Both runs: relational log lines (hikari|jdbc:h2|HHH0|flyway): 0; scratch directory has no data/ after both runs

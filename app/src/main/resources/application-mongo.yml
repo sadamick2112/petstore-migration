@@ -1,7 +1,21 @@
-# mongo profile: the catalog reads from MongoDB (branch spike/mongodb, ADR-0024 addendum 2026-12-06; design-spec §14).
-# Everything else stays on the relational database. Tests get the connection from a Testcontainer
-# (@ServiceConnection); a local run needs a MongoDB and its URI in the environment, never in this file.
+# mongo profile (branch spike/mongodb, ADR-0024 addenda; design-spec §14): the catalog, the accounts, the order-ID
+# counter and the Spring Modulith event registry are in MongoDB, and no relational database starts (T-MONGO-NOH2).
+# Tests get the connection from a Testcontainer (@ServiceConnection); a local run needs a MongoDB and its URI in the
+# environment, never in this file.
 spring:
   data:
     mongodb:
       uri: ${PETSTORE_MONGODB_URI:mongodb://localhost:27017/petstore}
+      # Only MongoTemplate is used; no Spring Data repository should be created for MongoDB.
+      repositories:
+        type: none
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+      - org.springframework.boot.autoconfigure.h2.H2ConsoleAutoConfiguration
+      - org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration
+      - org.springframework.modulith.events.jpa.archiving.ArchivingAutoConfiguration

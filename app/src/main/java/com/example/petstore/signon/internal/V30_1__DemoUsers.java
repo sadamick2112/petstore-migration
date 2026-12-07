@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * for version 30.1.
  */
 @Component
-@Profile({"dev", "test"})
+@Profile("(dev | test) & !mongo")
 class V30_1__DemoUsers extends BaseJavaMigration {
 
   private static final String RESOURCE = "db/seed/demo-accounts.yml";

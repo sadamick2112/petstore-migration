@@ -45,3 +45,6 @@ spring:
       - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
       - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
       - org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration
+      # The MongoDB event registry and its transaction manager (T-MONGO-NOH2): mongo only.
+      - org.springframework.modulith.events.mongodb.MongoDbEventPublicationAutoConfiguration
+      - org.springframework.modulith.events.mongodb.MongoDbTransactionAutoConfiguration

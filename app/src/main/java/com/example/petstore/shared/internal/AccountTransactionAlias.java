@@ -5,15 +5,14 @@ import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 
 /**
- * Outside {@code mongo}, {@link AccountTransactions#MANAGER} is an alias of Boot's JPA {@code
- * transactionManager}: account transactions run exactly as before (design-spec §14.1). An alias,
- * not a second bean, because any other transaction manager bean makes Boot's JPA one back off.
+ * {@link AccountTransactions#MANAGER} is an alias of {@code transactionManager}: Boot's JPA manager
+ * outside {@code mongo}, so account transactions run exactly as before, and on {@code mongo} the
+ * only manager, MongoDB's from Spring Modulith (design-spec §14.1, T-MONGO-NOH2). An alias, not a
+ * second bean, because any other transaction manager bean makes Boot's JPA one back off.
  */
 @Configuration(proxyBeanMethods = false)
-@Profile("!mongo")
 class AccountTransactionAlias {
 
   @Bean

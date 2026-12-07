@@ -2034,3 +2034,30 @@ tasks.md.
 
 **Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
 `docs/requirements.md`, `docs/tasks.md`, `docs/plan-of-record.md`.
+
+## 2026-12-07 — T-MONGO-NOH2 done: an H2-free `mongo` profile (branch `spike/mongodb`)
+**What changed:**
+- `pom.xml`: `spring-modulith-starter-mongodb` (Modulith BOM), approved by the owner.
+- `application-mongo.yml`: excludes the DataSource, JPA, JPA repository, Flyway, H2 console and Modulith JPA event
+  auto-configurations; Spring Data MongoDB repositories off. `application.yml` (`!mongo`): excludes the Modulith
+  MongoDB event and transaction auto-configurations.
+- `shared`: `MongoTransactionsConfig` deleted (Modulith provides the `MongoTransactionManager`); `AccountTransactionAlias`
+  now in every profile; new `MongoDemoDataRunner` (`mongo & dev`) and `MongoEventPublicationResetCallback`
+  (`mongo & test`).
+- `!mongo` on `JdbcSignonUsers`, `JpaCustomerStore`, `SequenceOrderIdAllocator`, and `(dev | test) & !mongo` on the
+  `V30_1`/`V40_1` demo migrations.
+- Tests: the test-only `MongoFlywayAdapterConfig` (a `Flyway` with no DataSource for the locked reset);
+  `MongoWithoutH2Tests` (3, `mongo`); `MongoTransactionsConfigTests` rewritten for one manager (approved);
+  `MongoDemoDataRunnerTests` (2), `MongoEventPublicationResetCallbackTests` (3), `MongoFlywayAdapterConfigTests` (3);
+  `MongoCatalogRepositoryParityTests` deleted (owner decision). No contract test touched.
+- Docs: ADR-0024 result addendum (findings 16–17), README, executive summary §10, evidence, tasks.md ticked.
+
+**Test evidence:**
+- Red: `-Pmongo` 599 tests, 4 failures (the new and rewritten assertions) before the code.
+- `./mvnw clean verify -Pmongo`: 356 tests, 0 failures, 2 min 08 s; no relational log line; 49 resets; 331 contract
+  tests.
+- `./mvnw clean verify`: 1029 tests, 0 failures, coverage met.
+- Manual `dev,mongo` run (port 27079, app on 8099): seeds loaded once; orders `10011` and `10012` across a restart;
+  both publications completed in MongoDB; no `data/` directory.
+
+**Decisions:** recorded in the ADR-0024 addendum "an H2-free `mongo` profile" before the code.

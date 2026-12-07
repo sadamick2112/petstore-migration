@@ -129,7 +129,8 @@ How it behaves:
 
 On this branch only, the `mongo` profile keeps the **catalog**, the **sign-on users**, the **customer accounts** and
 the **order-ID counter** in MongoDB (collections `categories`, `products`, `items`, `signonUsers`, `customers`,
-`counters`). The Spring Modulith event registry stays on H2, and the cart lives in the session. The default build and
+`counters`), and the Spring Modulith event registry too (`event_publication`). With `mongo`, no H2, JPA or Flyway
+starts and no `app/data/` file is written. The cart lives in the session. The default build and
 the default run do not use MongoDB or Docker. Why, how and what was found: `docs/adr/0024-mongodb-branch-spike.md`
 (addenda of 2026-12-06 and 2026-12-07).
 
@@ -210,7 +211,9 @@ This needs the legacy source in place. Everything in
 - **Look at the data:** `docker exec -it petstore-mongo mongosh petstore --eval 'db.items.countDocuments()'`
   prints 28; `db.signonUsers.find({}, {_id: 1})` lists the users; in `db.customers`, the card number is only the
   encrypted `cardNumberEnc`.
-- **Accounts survive a restart** of the app, as with the H2 file. Stopping the `--rm` container deletes them.
+- **Accounts and order IDs survive a restart** of the app. Stopping the `--rm` container deletes them.
+- **Order hand-offs:** `db.event_publication.find()` shows each order's `OrderPlaced` publication and its
+  `completionDate`.
 - **Without the variable:** if `PETSTORE_MONGODB_URI` is unset, the app uses `mongodb://localhost:27017/petstore`.
 
 ### 4. Stop

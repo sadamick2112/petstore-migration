@@ -165,31 +165,37 @@ H2 only), against `mongo:8.0`
 Testcontainers [`mongo-spike.txt`]. The spike is the optional extra credit in the brief, done after the main migration.
 On the `mongo` profile, these live in MongoDB:
 - the catalog (owner decision, ADR-0024 addendum 2026-12-06);
-- the sign-on users, the customer accounts and the order-ID counter (owner decision, ADR-0024 addendum 2026-12-07).
+- the sign-on users, the customer accounts and the order-ID counter (owner decision, ADR-0024 addendum 2026-12-07);
+- the Spring Modulith event registry (owner decision, ADR-0024 addendum "H2-free `mongo` profile").
 
-The Spring Modulith event registry stays on H2. There is no order history.
+With `mongo`, no H2, JPA or Flyway database starts. There is no order history.
 
 **Evidence** [`mongo-spike.txt`]:
 - **Proof the tests use MongoDB:**
   - catalog: 81 of 83 catalog contract tests failed with a stub repository;
   - accounts and counter: 140 of 577 tests failed with stub stores, all in `signon`, `customer` and `order`.
-- **`./mvnw clean verify -Pmongo`:** 596 tests, 0 failures, 2 min 14 s:
+- **`./mvnw clean verify -Pmongo` (no H2):** 356 tests, 0 failures, 2 min 08 s, with no Hikari, H2, Hibernate or
+  Flyway log line:
   - 331 contract tests of all six slices;
-  - 243 cases comparing every catalog repository method on MongoDB and H2 side by side;
-  - 22 MongoDB store, seed and transaction tests, including atomic sign-up (FR-39) and order IDs not given back on
-    rollback (NFR-17).
-- **Reset per test class:** 49 Flyway resets, each clearing and reseeding the MongoDB collections.
+  - 25 MongoDB store, seed, transaction and wiring tests, including atomic sign-up (FR-39), order IDs not given back
+    on rollback (NFR-17), and a context with no DataSource.
+- **Comparison with H2:** before H2 was removed, 243 cases compared every catalog repository method on MongoDB and H2
+  side by side, all equal. That test was then retired (owner decision).
+- **Reset per test class:** 49 resets through the locked Flyway extension, each clearing and reseeding MongoDB.
 - **Review fixes:** the reviewer agent found one search difference: a backslash in a keyword. Hibernate's H2 `LIKE`
   has no escape character, and MongoDB now matches it (ADR-0024 addendum 2026-12-07).
-- **Default `./mvnw clean verify` on the branch:** 1016 tests, coverage gate met. It still needs no Docker or MongoDB.
+- **Default `./mvnw clean verify` on the branch:** 1029 tests, coverage gate met. It still needs no Docker or MongoDB.
 - **Manual runs:**
   - `dev,mongo` and `dev,mongo,legacy-images` against a real `mongo:8.0` rendered the catalog from MongoDB.
   - Against a single-node replica set, a sign-up through the real forms stored the user and the customer in
     MongoDB, with the card number encrypted, and the demo user signed on.
+  - With no H2, two checkouts across a restart got order IDs `10011` and `10012`, and both `OrderPlaced`
+    publications were stored and completed in MongoDB. No `data/` directory was created.
 
 **How:** the swap points were existing interfaces (`CatalogRepository`, `SignonUsers`, `OrderIdAllocator`) plus one new
-one (`CustomerStore`). MongoDB implementations are chosen by the `mongo` profile. Sign-up runs in a MongoDB
-transaction, which needs a replica set. Checkout and the event registry keep the JPA transaction. The controllers,
+one (`CustomerStore`). MongoDB implementations are chosen by the `mongo` profile. Sign-up and checkout run in
+MongoDB transactions, which need a replica set; the event registry joins the checkout transaction. A test-only
+Flyway adapter lets the locked reset work with no database. The controllers,
 the REST API and the module boundaries did not change.
 
 **Recommendation** (ADR-0024 result addenda): keep `main` relational and keep this as a separate branch. Merging it

@@ -312,3 +312,36 @@ event registry and for Flyway, whose callbacks seed and reset MongoDB, and it he
 
 **Consequences:** this supersedes finding 8 (two transaction managers) and resolves gap 14 (leftover H2 data) on
 this branch. The comparison with H2 is no longer re-run.
+
+## Addendum (2026-12-07): H2-free `mongo` profile result (T-MONGO-NOH2)
+**Outcome:** done. `./mvnw clean verify -Pmongo` ran 356 tests with 0 failures in 2 min 08 s: the 331 contract tests
+of the six slices, unedited, and 25 `mongo`-tagged tests. The log has no Hikari, H2, Hibernate or Flyway line. The
+default `./mvnw clean verify` ran 1029 tests, coverage gate met. Evidence: the T-MONGO-NOH2 section of
+`docs/evidence/mongo-spike.txt`.
+
+**What worked**
+- **Modulith supplied the transaction manager.** `spring-modulith-starter-mongodb` registers a `MongoTransactionManager`
+  named `transactionManager`, so `MongoTransactionsConfig` was deleted and the existing alias now covers every
+  profile.
+- **The locked reset needed no change.** The test-only `Flyway` subclass has no DataSource; its `clean()` and
+  `migrate()` fire the same callbacks as before, plus one that empties `event_publication`. 49 resets ran.
+- **A manual `dev,mongo` run** from an empty directory, against a replica set:
+  - the catalog and the demo accounts loaded, and a restart added no accounts;
+  - two checkouts across the restart got `10011` and `10012`;
+  - both `OrderPlaced` publications were stored in MongoDB and completed;
+  - no `data/` directory was created.
+
+**Findings**
+16. **The order event is now atomic with checkout on MongoDB.** On H2, the publication and the checkout shared the
+    JPA transaction; on `mongo` they now share a MongoDB transaction. Catalog reads also run in (read-only) MongoDB
+    transactions, as the service methods are `@Transactional`.
+17. **Excluding auto-configuration is enough.** The H2-only beans needed `!mongo`; nothing else referred to JPA or
+    JDBC. Spring Data MongoDB repository scanning is off (`repositories.type: none`), since only `MongoTemplate` is
+    used.
+
+This supersedes finding 8 (two managers) and resolves gap 14 on this branch. The comparison with H2
+(`MongoCatalogRepositoryParityTests`, 243 cases, all equal) was retired by owner decision; its last result stays in
+the evidence.
+
+**Recommendation:** unchanged. The event registry was the last table; a merge would still need the field-length
+validation (finding 10), a replica-set decision (finding 9) and a CI job with Docker.
