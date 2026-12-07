@@ -1,0 +1,7 @@
+# mongo profile: the catalog reads from MongoDB (branch spike/mongodb, ADR-0024 addendum 2026-12-06; design-spec §14).
+# Everything else stays on the relational database. Tests get the connection from a Testcontainer
+# (@ServiceConnection); a local run needs a MongoDB and its URI in the environment, never in this file.
+spring:
+  data:
+    mongodb:
+      uri: ${PETSTORE_MONGODB_URI:mongodb://localhost:27017/petstore}

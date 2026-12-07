@@ -1,0 +1,4 @@
+# MongoDB catalog spike (branch spike/mongodb, ADR-0024 addendum 2026-12-06): a MongoDB Testcontainer for test contexts
+# where the mongo profile is active. A no-op otherwise.
+org.springframework.test.context.ContextCustomizerFactory=\
+com.example.petstore.catalog.internal.MongoTestcontainersCustomizerFactory
