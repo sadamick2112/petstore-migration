@@ -1807,3 +1807,17 @@ everywhere).
   - `main.screen` rendered the map with six areas and `/petstore/images/splash.gif`.
   - The served image was 36097 bytes, the size of the legacy file (placeholder: 3972). Byte counts only; the image was not opened.
 
+
+## 2026-12-07 — T-DEFAULT-PROFILE start: run as `dev` when no profile is set (branch `fix/default-dev-profile`)
+**Input:** the owner was concerned that someone trying the code with no profile would get no data and think it broken.
+A run with no profile failed at startup ("Could not resolve placeholder 'PETSTORE_CARD_KEY'"); with the key set it
+would start with an empty catalog, because demo data is `dev`/`test` only (ADR-0005).
+
+**Owner decisions:** default to `dev` with a startup warning; make the change on `main` through this branch, then
+merge `main` into `spike/mongodb`.
+
+**What changed (decisions only, before code):** ADR-0028 and its index row, design-spec §11, the technology guide
+Configuration row, and a new T-DEFAULT-PROFILE entry in tasks.md.
+
+**Files touched:** `docs/adr/0028-default-profile-dev.md`, `docs/adr/README.md`, `docs/design-spec.md`,
+`docs/technology-guide.md`, `docs/tasks.md`, `docs/plan-of-record.md`.
