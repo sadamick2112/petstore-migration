@@ -1873,3 +1873,27 @@ everywhere).
 
 **Demo:** `dev,mongo` against a local `mongo:8.0`: started, loaded 5/16/28, and FISH `category.screen` rendered its
 products. Every other screen is unchanged and stays relational.
+
+## 2026-12-06 — README: MongoDB spike run steps (branch `spike/mongodb`)
+**Input:** owner request: add the Docker steps for `mongo:8.0` to the README on `spike/mongodb`, with a separate option
+for the original images. The owner said "local-images"; the profile is `legacy-images` (ADR-0025).
+
+**What changed:** a new README section, "MongoDB catalog (spike branch `spike/mongodb`)". It covers:
+- the Docker check;
+- `./mvnw verify -Pmongo`;
+- starting `mongo:8.0` on localhost only;
+- 3a `dev,mongo` and 3b `dev,mongo,legacy-images`;
+- checks, stop, and optional authentication through a git-ignored `.env`.
+
+Docs only.
+
+**Files touched:** `README.md`, `docs/plan-of-record.md`.
+
+**Evidence:** a 3b smoke run with the jar against `mongo:8.0` on port 27077, using a separate H2 file because a
+running dev app held `app/data/petstore.mv.db`:
+- the seed log line `5 categories, 16 products, 28 items`;
+- the `legacy-images` log line;
+- `main.screen` referenced `splash.gif`, served at 36097 bytes (the legacy file);
+- the FISH category page listed FI-FW-02 and FI-SW-01 (legacy page size 2).
+
+3a was smoke-run in T-MONGO-SPIKE.

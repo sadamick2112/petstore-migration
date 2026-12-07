@@ -125,6 +125,91 @@ How it behaves:
 - **Private use only:** it is for your own machine. For anything shown to others, use the placeholders (the
   default).
 
+## MongoDB catalog (spike branch `spike/mongodb`)
+
+On this branch only, the `mongo` profile reads the **catalog** from MongoDB. Sign-on, customer, cart and orders stay
+on H2. The default build and the default run do not use MongoDB or Docker. Why, how and what was found:
+`docs/adr/0024-mongodb-branch-spike.md` (addenda of 2026-12-06).
+
+### 0. Check that Docker is running
+
+```bash
+docker info --format '{{.ServerVersion}}'   # prints a version; an error means Docker is not running
+```
+
+Under WSL, use Docker Desktop with WSL integration turned on for your distro, or Docker Engine installed in the
+distro (`sudo service docker start`).
+
+### 1. Tests: nothing else to set up
+
+```bash
+cd app && ./mvnw verify -Pmongo
+```
+
+This runs the locked `catalog` contract tests and the MongoDB spike tests against MongoDB. Testcontainers pulls
+`mongo:8.0` on the first run, then starts throwaway containers (one per cached Spring test context) and removes them
+afterwards.
+
+### 2. Start MongoDB for a manual run
+
+```bash
+docker pull mongo:8.0
+docker run -d --rm --name petstore-mongo -p 127.0.0.1:27017:27017 mongo:8.0
+docker exec petstore-mongo mongosh --quiet --eval 'db.runCommand({ping: 1})'   # { ok: 1 }
+```
+
+- **Localhost only:** `127.0.0.1:` keeps the port off the network. This container has no authentication.
+- **No volume needed:** the app drops and reloads the catalog every time it starts.
+- **Port 27017 taken?** Map another one, e.g. `-p 127.0.0.1:27077:27017`, and use that port in the URI in step 3.
+
+### 3a. Run the app with the placeholder images (`dev,mongo`)
+
+```bash
+cd app
+PETSTORE_MONGODB_URI=mongodb://localhost:27017/petstore \
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,mongo
+```
+
+### 3b. Run the app with the original images (`dev,mongo,legacy-images`)
+
+```bash
+cd app
+PETSTORE_MONGODB_URI=mongodb://localhost:27017/petstore \
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,mongo,legacy-images
+```
+
+This needs the legacy source in place. Everything in
+[Using the original images](#using-the-original-images-local-only) applies:
+- `PETSTORE_LEGACY_IMAGES_DIR` overrides the image folder.
+- The home page shows the `splash.gif` image map.
+- It is for private use only.
+
+### For both 3a and 3b
+
+- **Startup log:** look for `Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items`.
+- **Browse:** http://localhost:8080/petstore/main.screen. Only the catalog comes from MongoDB.
+- **Look at the data:** `docker exec -it petstore-mongo mongosh petstore --eval 'db.items.countDocuments()'`
+  prints 28.
+- **Without the variable:** if `PETSTORE_MONGODB_URI` is unset, the app uses `mongodb://localhost:27017/petstore`.
+
+### 4. Stop
+
+Stop the app, then:
+
+```bash
+docker stop petstore-mongo   # --rm also removes the container
+```
+
+### Optional: authentication
+
+The setup above is for local demos only. To turn authentication on:
+1. Put `MONGO_INITDB_ROOT_USERNAME` and `MONGO_INITDB_ROOT_PASSWORD` in a git-ignored `.env` file.
+2. Start the container with `docker run --env-file .env ...`.
+3. Put the credentials only in the environment variable:
+   `PETSTORE_MONGODB_URI=mongodb://<user>:<pass>@localhost:27017/petstore?authSource=admin`.
+
+Never commit real credentials.
+
 ## The legacy source (`legacy/`)
 
 `legacy/` holds the original Pet Store 1.3.1_02 source. It is used as read-only evidence for the migration. It is
