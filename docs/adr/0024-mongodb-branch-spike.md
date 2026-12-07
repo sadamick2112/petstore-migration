@@ -1,6 +1,6 @@
 # ADR-0024: MongoDB stretch goal as a branch spike
 
-- **Status:** Accepted, amended 2026-12-06 and 2026-12-07 (see the addenda)
+- **Status:** Accepted, amended 2026-12-06 and 2026-12-07 (see the addenda; extended to account data 2026-12-07)
 - **Date:** 2026-12-05
 - **Deciders:** project owner (Phase 2 interview)
 - **Related:** AUD-32; ADR-0005, ADR-0007
@@ -156,3 +156,51 @@ cases. The default `./mvnw clean verify` ran 997 tests, coverage gate met.
 
 Not done (reviewer nits, owner choice): the loader test that changes data and relies on the reload afterwards, the
 `#` accepted by the locale pattern, and ordering outside the Basic Multilingual Plane (finding 4).
+
+## Addendum (2026-12-07): extension to the account data and the order-ID counter (T-MONGO-EXT)
+**Owner decisions:**
+- extend the spike to the other tables, data only;
+- the event registry stays on JPA/H2;
+- keep FR-39 with MongoDB transactions;
+- `-Pmongo` runs the contract tests of every slice.
+
+This replaces the "Customer, signon, the order-ID counter … stay relational-only" consequence above, on
+`spike/mongodb` only. `main` is untouched.
+
+**Decision**
+- **Collections** (on the `mongo` profile; design-spec §14):
+  - `signonUsers` `{_id: username, passwordHash}`. `_id` makes the name unique and exact-match, as the primary key
+    does. A duplicate insert is Spring's `DuplicateKeyException` on both stores, so it maps to the same
+    `DuplicateUsernameException`.
+  - `customers` `{_id: userId, status, familyName, …, cardNumberEnc: Binary, cardType, cardExpiry, preferredLanguage,
+    favoriteCategory, myList, banner}`. The card number is encrypted with the same `CardCipher` (ADR-0013).
+  - `counters` `{_id: "orderId", value}`. `findAndModify` with `$inc`, upsert and return-new gives 1, 2, 3, … as
+    `order_id_seq` does. The format is unchanged (ADR-0006).
+- **Swap points.** `SignonUsers` and `OrderIdAllocator` are already interfaces. The MongoDB classes implement them
+  with `@Primary @Profile("mongo")`, as the catalog does. `CustomerRepository` is a `JpaRepository`, and `update()`
+  relies on JPA dirty checking. So the customer module gets a `CustomerStore` interface (insert, find, save), with a
+  JPA adapter over the existing repository and a MongoDB adapter. `CustomerEntity` keeps the business rules. A
+  plain `CustomerRecord` carries its fields to and from MongoDB, and its `toString` hides the card number (NFR-13).
+- **FR-39 stays atomic: MongoDB transactions.**
+  - Sign-up writes two documents, so it needs a transaction. The signon and customer services use
+    `@Transactional(transactionManager = AccountTransactions.MANAGER)` (`"accountTransactionManager"`, in `shared`).
+  - Outside `mongo`, that name is an alias of Boot's JPA `transactionManager`, so nothing changes on H2.
+  - On `mongo` it is a `MongoTransactionManager`. A second transaction manager makes Boot's JPA one back off, so the
+    same configuration declares the JPA manager explicitly, as `@Primary`.
+  - Checkout, the event registry and the catalog stay on the JPA manager.
+  - The order-ID counter runs outside the MongoDB transactions. `MongoTemplate` joins only a native MongoDB
+    transaction, so a failed checkout does not give an ID back, as with the sequence (NFR-17).
+  - MongoDB transactions need a replica set. Testcontainers' `MongoDBContainer` already is one. The README's
+    `docker run` adds `--replSet rs0` and a one-time `rs.initiate()`.
+- **Demo data and reset.** Flyway callbacks in each module, on `mongo` with `dev` or `test`:
+  - `afterClean` drops the module's collections. Clean is enabled only in `test`, where the locked
+    `FlywayResetExtension` runs clean + migrate before each class.
+  - `afterMigrate` inserts any missing demo users and customers from `db/seed/demo-accounts.yml`, as V30_1/V40_1 do.
+  - So accounts and the counter reset per test class, and in `dev` they survive a restart, as with the H2 file.
+- **Tests.**
+  - `./mvnw verify -Pmongo` runs the `shared`, `catalog`, `cart`, `signon`, `customer` and `order` contract tests,
+    unedited, plus the `mongo`-tagged tests. The `e2e` browser journeys are not run (`skipITs`), as before.
+  - The default build stays H2-only and needs no Docker.
+
+**Known difference (accepted for the spike):** H2 enforces the `customer` column lengths (`VARCHAR(255)`), and
+MongoDB does not. No contract test covers values over these limits. The result addendum records it.

@@ -1942,3 +1942,24 @@ then the escape-rule fix ("Fix to match H2"), which changes unit tests from the 
 - `./mvnw clean verify`: 997 tests, coverage gate met.
 
 **Not done:** the reviewer's nits, by owner choice. The data-only extension follows as its own entry.
+
+## 2026-12-07 — T-MONGO-EXT start: account data and the order-ID counter on MongoDB (branch `spike/mongodb`)
+**Input:** the owner asked to extend the spike to the other tables as collections.
+
+**Owner decisions:**
+- data only: `signon_user`, `customer` and `order_id_seq` move, and the event registry stays on JPA/H2;
+- FR-39 is kept with MongoDB transactions, which need a replica set;
+- `-Pmongo` runs the contract tests of every slice.
+
+**Correction:** while asking about scope, I described the data-only option as needing no replica set. Sign-up writes
+two documents, so FR-39 does need one. The owner chose transactions once this was explained.
+
+**What changed (decisions only, before code):**
+- the ADR-0024 addendum "extension to the account data and the order-ID counter";
+- design-spec §14.1;
+- technology guide: MongoDB entry and transactions;
+- requirements OOS-15;
+- tasks.md: a new T-MONGO-EXT entry.
+
+**Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
+`docs/requirements.md`, `docs/tasks.md`, `docs/plan-of-record.md`.

@@ -769,8 +769,35 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 - Testcontainers MongoDB (`mongo:8.0`) on the spike branch only: a test-scope `ContextCustomizerFactory` adds the
   container to contexts where `mongo` is active. `./mvnw verify -Pmongo` runs the `catalog` contract slice and the
   `mongo`-tagged tests with `spring.profiles.include=mongo`. The default build needs no Docker.
-- No `orderHistory` collection (owner decision 2026-12-06, ADR-0024 addendum). Customer, signon, `order_id_seq` and
-  the event registry stay relational.
+- No `orderHistory` collection (owner decision 2026-12-06, ADR-0024 addendum).
+
+### 14.1 Account data and the order-ID counter (T-MONGO-EXT, ADR-0024 addendum 2026-12-07)
+| Collection | Document | Replaces |
+|---|---|---|
+| `signonUsers` | `{_id: username, passwordHash}` | `signon_user` |
+| `customers` | `{_id: userId, status, familyName, givenName, email, phone, street1, street2, city, state, zip, country, cardNumberEnc: Binary, cardType, cardExpiry, preferredLanguage, favoriteCategory, myList: bool, banner: bool}` | `customer` |
+| `counters` | `{_id: "orderId", value: long}` | `order_id_seq` |
+
+- The event registry (`event_publication`) stays on JPA/H2.
+- Implementations, all `@Primary @Profile("mongo")`:
+  - `signon.internal.MongoSignonUsers` implements `SignonUsers`;
+  - `order.internal.MongoOrderIdAllocator` implements `OrderIdAllocator`;
+  - `customer.internal.MongoCustomerStore` implements the new `CustomerStore` (`insert`, `find`, `save`).
+    `JpaCustomerStore` is the default implementation over `CustomerRepository`.
+- `CustomerEntity` keeps the rules (`create`, `apply`, `toView`). `CustomerRecord` is its plain copy for MongoDB
+  (`toRecord`/`fromRecord`), and its `toString` hides the card number.
+- Transactions:
+  - `shared.AccountTransactions.MANAGER` = `"accountTransactionManager"`, used by `DefaultUserRegistration` and
+    `DefaultCustomerService`.
+  - Outside `mongo` it is an alias of the JPA `transactionManager`.
+  - On `mongo`, `shared.internal.MongoTransactionsConfig` defines a `MongoTransactionManager` under that name and the
+    JPA manager as `@Primary` `transactionManager`.
+  - The counter is never in a MongoDB transaction, so an ID is not given back on rollback (NFR-17).
+- Seed and reset: Flyway callbacks on `mongo & (dev | test)`. `afterClean` drops the module's collections.
+  `afterMigrate` inserts the missing demo users and customers from `db/seed/demo-accounts.yml`.
+- `./mvnw verify -Pmongo` runs every slice's contract tests (`shared`, `catalog`, `cart`, `signon`, `customer`,
+  `order`) and the `mongo`-tagged tests. MongoDB must be a replica set (Testcontainers' is; the README shows the
+  `docker run`).
 
 ## 15. Design choices
 

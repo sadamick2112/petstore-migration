@@ -21,7 +21,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
 ## Order at a glance
 `T-SCAFFOLD` → `T-TOOLING` + `T-BUNDLES` (+ `T-IMG-PROMPTS` any time) → `T-CT-BASE` → `T-CT-*` → `T-CT-APPROVE` →
 `T-SHARED` → `T-CATALOG` → `T-CART` → `T-SIGNON` → `T-CUSTOMER` → `T-ORDER` → `T-CI` → `T-README` →
-`T-EVIDENCE` → (`T-MONGO-SPIKE`)
+`T-EVIDENCE` → (`T-MONGO-SPIKE` → `T-MONGO-EXT`)
 
 ---
 
@@ -346,3 +346,21 @@ All T-CT tasks follow these rules:
     contract tests). Default `./mvnw clean verify`: 996 tests, green. Result in the ADR-0024 addendum; evidence in
     `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-EVIDENCE
+
+- [ ] **T-MONGO-EXT — Optional: account data and the order-ID counter on MongoDB (spike branch)**
+  - **Goal:** extend the spike to `signon_user`, `customer` and `order_id_seq` on the `mongo` profile (ADR-0024
+    addendum 2026-12-07, design-spec §14.1). The event registry stays on JPA/H2.
+  - **Acceptance:**
+    1. The decisions are recorded before the code (ADR-0024 addendum 2026-12-07).
+    2. On `mongo`, users, customers and the order-ID counter are read and written in MongoDB. The card number is
+       stored encrypted.
+    3. Sign-up is atomic on MongoDB (FR-39): when the customer insert fails, no user is left.
+    4. Order IDs keep the format and start of ADR-0006 and are not given back on rollback (NFR-17).
+    5. Every slice's contract tests pass on `./mvnw verify -Pmongo`, unedited, with the new collections reset per
+       test class.
+    6. The default `./mvnw verify` is unchanged in behavior and green. `main` is untouched.
+    7. The README run steps use a replica set. The result, evidence and executive summary are updated.
+  - **Tests:** the contract tests of all slices on `-Pmongo`; `mongo`-tagged integration tests for each new
+    MongoDB class and for sign-up atomicity; unit tests (default build) for the mapping and the transaction-manager
+    alias.
+  - **Depends on:** T-MONGO-SPIKE
