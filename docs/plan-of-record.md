@@ -1897,3 +1897,19 @@ running dev app held `app/data/petstore.mv.db`:
 - the FISH category page listed FI-FW-02 and FI-SW-01 (legacy page size 2).
 
 3a was smoke-run in T-MONGO-SPIKE.
+
+## 2026-12-06 — Executive summary and evidence: MongoDB spike (branch `spike/mongodb`)
+**Input:** owner request: record in the evidence and the executive summary that the MongoDB spike works, on
+`spike/mongodb` only.
+
+**What changed:**
+- `docs/evidence/mongo-spike.txt`: added the manual 3a and 3b runs. The lines are from the run logs and curl output.
+- `docs/executive-summary.md`:
+  - a branch note in the header;
+  - a new §10 with every number from `mongo-spike.txt`;
+  - §8: the stale "the MongoDB spike decides order history" corrected to "excluded" (ADR-0024 addendum).
+- §1–9 numbers for the main migration are unchanged.
+
+**Files touched:** `docs/executive-summary.md`, `docs/evidence/mongo-spike.txt`, `docs/plan-of-record.md`.
+
+**Not touched:** `main`. The same stale §8 line remains there, by owner choice.
