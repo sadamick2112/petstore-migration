@@ -339,4 +339,7 @@ All T-CT tasks follow these rules:
     3. The write-up (effort, findings, recommendation) is an ADR-0024 addendum.
     4. The main branch is untouched.
   - **Tests:** contract slice `catalog` with the `mongo` profile and Testcontainers.
+  - **Start decisions (2026-12-06, ADR-0024 addendum):** catalog only (no order history); branch `spike/mongodb`; no
+    fixed time limit (optional extra credit); `./mvnw verify -Pmongo` with a test-scope Testcontainers customizer and a
+    Flyway `afterMigrate` reload; JSON seed generated from V10_1.
   - **Depends on:** T-EVIDENCE

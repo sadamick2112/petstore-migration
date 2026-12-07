@@ -756,11 +756,20 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 - Search uses `$regex` with the `i` (case-insensitive) option on `details.<locale>.name`, `categoryId` and
   `details.<locale>.descn`. The keyword is regex-quoted, except that `%` maps to `.*` and `_` to `.` (FR-06, FR-07).
 - `Decimal128` ↔ `BigDecimal` converters keep the scale.
-- Seed: a loader on the spike branch reads the same seed source as `V10_1` and inserts the documents. The test reset
-  drops and reloads the collections before each class, as the Flyway reset does for H2.
-- Testcontainers MongoDB on the spike branch only.
-- Deferred: an `orderHistory` collection fed by an `OrderPlaced` listener (decided at the spike start). Customer,
-  signon, `order_id_seq` and the event registry stay relational.
+- Search follows H2 `LIKE` with its default escape `\`: `\x` is a literal `x`. The product name comes from
+  `products` (item reads look the product up; search uses `$lookup`). An item is visible in a locale only if its
+  product has details in that locale.
+- Implementation: `MongoCatalogRepository` (`@Primary @Profile("mongo")`) implements the existing `CatalogRepository`
+  with `MongoTemplate`. MongoDB auto-configuration is excluded outside the `mongo` profile.
+- Seed: `db/mongo/catalog-seed.json` (MongoDB Extended JSON), generated once from `V10_1` by
+  `scripts/make_mongo_seed.py` and committed. A drift test in the default build compares it with the H2 tables. A
+  Flyway `afterMigrate` callback (`mongo` with `dev` or `test`) drops the collections, reloads them and creates the
+  indexes. The Flyway reset before each test class therefore resets MongoDB too.
+- Testcontainers MongoDB (`mongo:8.0`) on the spike branch only: a test-scope `ContextCustomizerFactory` adds the
+  container to contexts where `mongo` is active. `./mvnw verify -Pmongo` runs the `catalog` contract slice and the
+  `mongo`-tagged tests with `spring.profiles.include=mongo`. The default build needs no Docker.
+- No `orderHistory` collection (owner decision 2026-12-06, ADR-0024 addendum). Customer, signon, `order_id_seq` and
+  the event registry stay relational.
 
 ## 15. Design choices
 

@@ -84,4 +84,4 @@ legacy) or *deviation* (an approved difference). Deviation tests carry the ADR I
 | OQ12 | Protected order/edit pages | 0010 | OQ24 | Mismatched account values | 0016 |
 
 ## Deferred
-- Whether the MongoDB spike includes an order-history collection: decided at the start of the spike (ADR-0024).
+- (None. The MongoDB spike's order-history question was decided on 2026-12-06: catalog only, ADR-0024 addendum.)

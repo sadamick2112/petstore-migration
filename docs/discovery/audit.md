@@ -126,7 +126,7 @@ A fix that changes user-visible behavior is an intentional deviation, marked *(d
 | AUD-77 | Maintainability | Routing (URL → action → event → EJB action → screen) is wired by class-name strings in XML, so a typo only fails at runtime (see AUD-51 and AUD-69). There are 40 `java:comp/env` literals in 21 files. | `mappings.xml:43-110`; `screendefinitions_en_US.xml:43-206` | Medium | **Preserve** (ADR-0003): the `*.do`/`*.screen` URLs and the screen flow, according to the FRs. **Fix in migration**: compile-time-checked controllers. |
 
 ## Notes for the interview
-> **Resolved 2026-12-05.** Every item below is decided; see the [ADR index](../adr/README.md). Deferred: whether the MongoDB spike includes order history (ADR-0024).
+> **Resolved 2026-12-05.** Every item below is decided; see the [ADR index](../adr/README.md). The MongoDB spike's order-history question was decided on 2026-12-06: catalog only (ADR-0024 addendum).
 
 - **Contract questions.** These rows ask "keep the legacy quirk or fix it?" and the answer changes contract tests: AUD-19, AUD-32, AUD-34 (ID format), AUD-44, AUD-46, AUD-48, AUD-58 and AUD-68.
 - **Deviations.** These rows propose a user-visible change and each needs an ADR if accepted: AUD-5, AUD-6, AUD-17, AUD-18 and AUD-51.

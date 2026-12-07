@@ -1807,3 +1807,23 @@ everywhere).
   - `main.screen` rendered the map with six areas and `/petstore/images/splash.gif`.
   - The served image was 36097 bytes, the size of the legacy file (placeholder: 3972). Byte counts only; the image was not opened.
 
+
+## 2026-12-06 — T-MONGO-SPIKE (start): decisions before the spike
+**Branch:** `spike/mongodb` (owner). `main` is not touched by the spike.
+**Input:** owner answers at the start of the spike (ADR-0024 addendum 2026-12-06):
+- order history is not included (catalog only);
+- "time-boxed" means optional extra credit, done if time allows, with no fixed limit;
+- the locked catalog contract tests run on MongoDB through `./mvnw verify -Pmongo`, with:
+  - `spring.profiles.include=mongo`;
+  - a test-scope `ContextCustomizerFactory` that adds a MongoDB Testcontainer;
+  - a Flyway `afterMigrate` reload;
+- the seed is a JSON file generated from V10_1. The owner chose it over copying from H2 or parsing the SQL at runtime.
+**Applied without a question (recorded in the addendum):**
+- Boot-BOM versions of the three dependencies;
+- image `mongo:8.0`;
+- Mongo auto-configuration excluded outside `mongo`;
+- `$lookup` for the product name, because §14's item document has none;
+- H2's default `LIKE` escape `\` mirrored in the regex;
+- a drift test for the JSON seed in the default build.
+**Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/adr/README.md`, `docs/design-spec.md` (§14),
+`docs/technology-guide.md`, `docs/requirements.md` (OOS-15), `docs/discovery/audit.md`, `docs/tasks.md`.
