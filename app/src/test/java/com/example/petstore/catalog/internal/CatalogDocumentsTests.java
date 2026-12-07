@@ -118,9 +118,6 @@ class CatalogDocumentsTests {
         "f%sh        | \\Qf\\E.*\\Qsh\\E",
         "f_sh        | \\Qf\\E.\\Qsh\\E",
         "a.b*c       | \\Qa.b*c\\E",
-        "\\%         | \\Q%\\E",
-        "a\\_b       | \\Qa_b\\E",
-        "x\\E(       | \\QxE(\\E",
       })
   void translatesALikeKeywordToAContainsRegex(String keyword, String regex) {
     assertThat(CatalogDocuments.likeToRegex(keyword)).isEqualTo(regex);
@@ -136,10 +133,14 @@ class CatalogDocumentsTests {
         "w_ter    | Salt Wter Fish    | false",
         "a.t      | Salt Water Fish   | false",
         "a.t      | a.t               | true",
-        "\\%      | 100% fish         | true",
-        "\\%      | 100 fish          | false",
-        "x\\E(    | axE(b             | true",
-        "x\\E(    | ax\\E(b           | false",
+        "\\%      | a\\b               | true",
+        "\\%      | 100% fish         | false",
+        "a\\_b    | a\\xb              | true",
+        "a\\_b    | a_b               | false",
+        "\\e      | x\\ey              | true",
+        "\\e      | xey               | false",
+        "x\\E(    | ax\\E(b           | true",
+        "x\\E(    | axE(b             | false",
         "犬        | 大きな犬          | true",
       })
   void theRegexMatchesLikeTheCaseInsensitiveLike(String keyword, String text, boolean matches) {
@@ -149,8 +150,12 @@ class CatalogDocumentsTests {
     assertThat(pattern.matcher(text).find()).isEqualTo(matches);
   }
 
+  /**
+   * Hibernate sends {@code like ? escape ''}: H2 then has no escape character, so a backslash is an
+   * ordinary character (checked on H2 2.3.232; ADR-0024 result addendum, finding 8).
+   */
   @Test
-  void aTrailingEscapeIsALiteralBackslash() {
+  void aBackslashIsAnOrdinaryCharacterEvenAtTheEnd() {
     Pattern pattern = Pattern.compile(CatalogDocuments.likeToRegex("a\\"));
     assertThat(pattern.matcher("xa\\y").find()).isTrue();
     assertThat(pattern.matcher("xay").find()).isFalse();

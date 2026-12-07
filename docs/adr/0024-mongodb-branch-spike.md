@@ -1,6 +1,6 @@
 # ADR-0024: MongoDB stretch goal as a branch spike
 
-- **Status:** Accepted, amended 2026-12-06 (see Addendum)
+- **Status:** Accepted, amended 2026-12-06 and 2026-12-07 (see the addenda)
 - **Date:** 2026-12-05
 - **Deciders:** project owner (Phase 2 interview)
 - **Related:** AUD-32; ADR-0005, ADR-0007
@@ -71,6 +71,8 @@ Details that follow from the decisions above and design-spec §14 (no new behavi
   locale, as with the SQL join.
 - The keyword-to-regex rule follows the relational search, which uses H2 `LIKE` with its default escape character `\`:
   `%` → `.*`, `_` → `.`, `\x` → literal `x`, everything else quoted.
+  *(Corrected 2026-12-07: Hibernate sends `escape ''`, so there is no escape character and `\` is quoted like
+  anything else. See the review-fixes addendum.)*
 
 ## Addendum (2026-12-06): spike result (T-MONGO-SPIKE)
 **Outcome:** done. On branch `spike/mongodb`, all 83 locked `catalog` contract tests pass on the `mongo` profile,
@@ -102,7 +104,8 @@ came up along the way: a pom tag expression and one unit-test assertion.
    That means a second read for item pages and a `$lookup` for search. Copying the product name into each item's
    details would remove the join, at the cost of keeping duplicates in step. That is harmless for a read-only
    catalog.
-3. **The LIKE semantics had to be reproduced by hand.** The relational search inherits H2's default `LIKE` escape
+3. *(Corrected 2026-12-07, see the review-fixes addendum: there is no escape character.)*
+   **The LIKE semantics had to be reproduced by hand.** The relational search inherits H2's default `LIKE` escape
    `\`. The regex rule mirrors it, and the parity test confirms `\%`. A trailing lone `\` is a literal backslash on
    MongoDB. The H2 result for that input was not compared.
 4. **Ordering matches for the seed.** MongoDB's default binary string order equals H2's for the seed (parity green).
@@ -129,3 +132,27 @@ gain here. If it is ever merged, then first:
 If the variable is unset, `application-mongo.yml` falls back to `mongodb://localhost:27017/petstore`, which holds no
 credentials. A smoke run with `dev,mongo` against a local `mongo:8.0` loaded the seed (5/16/28), and `category.screen`
 for FISH rendered its products from MongoDB.
+
+## Addendum (2026-12-07): review fixes (T-MONGO-SPIKE)
+The reviewer agent approved the spike with changes (no blockers). The owner approved fixes 1–4 and the correction
+of finding 3 below. Evidence: the "Review fixes" section of `docs/evidence/mongo-spike.txt`.
+
+1. **No keywords.** `MongoCatalogRepository.search` returns no rows for an empty keyword list, as the empty SQL `OR`
+   does on H2. Before, MongoDB rejected the query (`$or argument must be a non-empty array`). The service never
+   passes an empty list, so no user could reach it.
+2. **Finding 3 corrected: there is no LIKE escape character.** Hibernate sends `like ? escape ''` (seen with
+   `show-sql`), so on the real H2 path a backslash is an ordinary character, and `%` and `_` are always wildcards.
+   A direct probe of H2 2.3.232 with that clause confirms it. The earlier rule (H2's *default* escape `\`) was
+   wrong. The `\%` parity case passed only because the seed has no backslash. New parity cases: `\`, `a\`, `h\`,
+   `a\eb` and `\e`. The `\e` case failed in 3 locales before the fix. `CatalogDocuments.likeToRegex` now quotes a
+   backslash like any other character, and the backslash rows of `CatalogDocumentsTests` follow the H2 rule.
+3. **Coverage.** Finding 6 stands: the MongoDB repository and loader are not under the JaCoCo gate. The PR's
+   "Not verified" section says so.
+4. **README warning.** In `dev`, every start drops and reloads the three catalog collections at
+   `PETSTORE_MONGODB_URI`. The README says to use a dedicated container, never a shared database.
+
+**After the fixes:** `./mvnw clean verify -Pmongo` ran 329 tests, 0 failures, in 44.1 s; the parity test now has 243
+cases. The default `./mvnw clean verify` ran 997 tests, coverage gate met.
+
+Not done (reviewer nits, owner choice): the loader test that changes data and relies on the reload afterwards, the
+`#` accepted by the locale pattern, and ordering outside the Basic Multilingual Plane (finding 4).

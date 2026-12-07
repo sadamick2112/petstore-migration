@@ -52,3 +52,45 @@ main.screen references splash.gif: 1
 images/splash.gif bytes: 36097 (the legacy file)
 category.screen?category_id=FISH product links: FI-FW-02 FI-SW-01 (legacy page size 2)
 db.items.countDocuments(): 28
+
+## Review fixes (2026-12-07, ADR-0024 addendum 2026-12-07): rerun after the fixes
+### H2 LIKE probe (H2 2.3.232, the clause Hibernate sends: like ? escape '')
+SQL from show-sql: lower(pde1_0.name) like ? escape '' or lower(pe1_0.catid) like ? escape '' or lower(ide1_0.descn) like ? escape ''
+x\ey LIKE ESCAPE-none %\e% -> true
+xey LIKE ESCAPE-none %\e% -> false
+xy LIKE ESCAPE-none %\e% -> false
+ah% LIKE ESCAPE-none %h\% -> false
+ah%z LIKE ESCAPE-none %h\% -> false
+ah\ LIKE ESCAPE-none %h\% -> true
+ah\z LIKE ESCAPE-none %h\% -> true
+% LIKE ESCAPE-none %\% -> false
+a%b LIKE ESCAPE-none %\% -> false
+\ LIKE ESCAPE-none %\% -> true
+aeb LIKE ESCAPE-none %a\eb% -> false
+a\eb LIKE ESCAPE-none %a\eb% -> true
+### Parity red step with the new cases, before the fix
+[ERROR] Tests run: 243, Failures: 9, Errors: 12, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+Errors: keywords [] ($or argument must be a non-empty array). Failures: keyword \e in en_US, ja_JP, zh_CN.
+### ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.EscapingContractTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogTextContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.GeneralErrorContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.LocaleContractTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogUtf8ContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchRulesContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NoPopulateContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.BrowseContractTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NotInLocaleContractTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogApiContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogLoaderTests
+[INFO] Tests run: 243, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+[INFO] Tests run: 329, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  44.079 s
+Flyway resets: 13; MongoDB seed loads: 17; mongo:8.0 containers: 3
+### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 997, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+(996 before the fixes: CatalogDocumentsTests lost 3 regex-string rows with a backslash and gained 4 match rows.)

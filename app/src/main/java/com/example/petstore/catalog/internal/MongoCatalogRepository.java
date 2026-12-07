@@ -128,10 +128,14 @@ class MongoCatalogRepository implements CatalogRepository {
   /**
    * Legacy {@code SEARCH_ITEMS}: items of the locale whose product name, category ID or item
    * description contains ANY keyword (SQL {@code LIKE}, case-insensitive), ordered by item ID. The
-   * product name needs a {@code $lookup}; every keyword becomes a quoted regex, never raw input.
+   * product name needs a {@code $lookup}; every keyword becomes a quoted regex, never raw input. No
+   * keywords match nothing, as the empty SQL {@code OR} does ({@code $or} needs one entry).
    */
   @Override
   public List<ItemRow> search(List<String> keywords, String locale, Pageable page) {
+    if (keywords.isEmpty()) {
+      return List.of();
+    }
     String details = detailsPath(locale);
     String productDetails = PRODUCT + "." + details;
     List<Criteria> matchesAny = new ArrayList<>();

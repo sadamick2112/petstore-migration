@@ -160,6 +160,9 @@ docker exec petstore-mongo mongosh --quiet --eval 'db.runCommand({ping: 1})'   #
 
 - **Localhost only:** `127.0.0.1:` keeps the port off the network. This container has no authentication.
 - **No volume needed:** the app drops and reloads the catalog every time it starts.
+- **Use a dedicated MongoDB:** with `dev`, every start drops the `categories`, `products` and `items` collections of
+  the database in `PETSTORE_MONGODB_URI` and loads the demo seed. Point it only at a throwaway container like this
+  one, never at a shared database.
 - **Port 27017 taken?** Map another one, e.g. `-p 127.0.0.1:27077:27017`, and use that port in the URI in step 3.
 
 ### 3a. Run the app with the placeholder images (`dev,mongo`)

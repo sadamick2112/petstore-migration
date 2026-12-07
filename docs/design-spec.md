@@ -756,7 +756,8 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 - Search uses `$regex` with the `i` (case-insensitive) option on `details.<locale>.name`, `categoryId` and
   `details.<locale>.descn`. The keyword is regex-quoted, except that `%` maps to `.*` and `_` to `.` (FR-06, FR-07).
 - `Decimal128` ↔ `BigDecimal` converters keep the scale.
-- Search follows H2 `LIKE` with its default escape `\`: `\x` is a literal `x`. The product name comes from
+- Search follows H2 `LIKE` as Hibernate sends it (`escape ''`): there is no escape character, so `\` is literal
+  (ADR-0024 addendum 2026-12-07). No keywords match nothing. The product name comes from
   `products` (item reads look the product up; search uses `$lookup`). An item is visible in a locale only if its
   product has details in that locale.
 - Implementation: `MongoCatalogRepository` (`@Primary @Profile("mongo")`) implements the existing `CatalogRepository`

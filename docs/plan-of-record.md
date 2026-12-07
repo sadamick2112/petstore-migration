@@ -1913,3 +1913,32 @@ running dev app held `app/data/petstore.mv.db`:
 **Files touched:** `docs/executive-summary.md`, `docs/evidence/mongo-spike.txt`, `docs/plan-of-record.md`.
 
 **Not touched:** `main`. The same stale §8 line remains there, by owner choice.
+
+## 2026-12-07 — MongoDB spike: review fixes (branch `spike/mongodb`)
+**Input:** the reviewer agent approved PR #10 with changes, with no blockers. The owner approved fixes 1–4 ("First"),
+then the escape-rule fix ("Fix to match H2"), which changes unit tests from the earlier T-MONGO-SPIKE task.
+
+**What changed:**
+- `MongoCatalogRepository.search`: no keywords → no rows. Before, MongoDB rejected the empty `$or`.
+- `CatalogDocuments.likeToRegex`: a backslash is now literal. Hibernate sends `like ? escape ''`, seen with
+  `show-sql` and probed on H2 2.3.232. The old rule assumed H2's default escape `\`.
+- Tests:
+  - parity cases `[]`, `\`, `a\`, `h\`, `a\eb`, `\e` (red first: 12 errors, 9 failures);
+  - the `CatalogDocumentsTests` backslash rows rewritten to the H2 rule.
+- Docs:
+  - ADR-0024: the review-fixes addendum, and correction notes on the start decisions and finding 3;
+  - design-spec §14: the escape rule;
+  - README: a warning to use a dedicated MongoDB;
+  - evidence: a new "Review fixes" section;
+  - executive summary §10: the rerun numbers.
+
+**Files touched:** `app/src/main/java/com/example/petstore/catalog/internal/{CatalogDocuments,MongoCatalogRepository}.java`,
+`app/src/test/java/com/example/petstore/catalog/internal/{CatalogDocumentsTests,MongoCatalogRepositoryParityTests}.java`,
+`README.md`, `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/evidence/mongo-spike.txt`,
+`docs/executive-summary.md`, `docs/plan-of-record.md`.
+
+**Test evidence:**
+- `./mvnw clean verify -Pmongo`: 329 tests, 0 failures, 44.1 s, with 243 parity cases.
+- `./mvnw clean verify`: 997 tests, coverage gate met.
+
+**Not done:** the reviewer's nits, by owner choice. The data-only extension follows as its own entry.

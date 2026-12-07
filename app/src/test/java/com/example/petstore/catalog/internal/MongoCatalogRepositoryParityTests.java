@@ -113,7 +113,13 @@ class MongoCatalogRepositoryParityTests {
             List.of("犬"),
             List.of("鱼", "猫"),
             List.of("amazon", "nothing-matches-this"),
-            List.of("nothing-matches-this"));
+            List.of("nothing-matches-this"),
+            List.of(),
+            List.of("\\"),
+            List.of("a\\"),
+            List.of("h\\"),
+            List.of("a\\eb"),
+            List.of("\\e"));
     return LOCALES.stream()
         .flatMap(locale ->
             keywords.stream().flatMap(k -> WINDOWS.stream().map(w -> Arguments.of(k, locale, w))));

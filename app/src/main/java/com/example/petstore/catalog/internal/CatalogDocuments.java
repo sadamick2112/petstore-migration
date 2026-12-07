@@ -84,18 +84,15 @@ final class CatalogDocuments {
 
   /**
    * The regex for SQL {@code LIKE %keyword%} as the relational search runs it on H2: {@code %} is
-   * any run of characters, {@code _} one character, and {@code \} (H2's default escape) makes the
-   * next character literal. Everything else is quoted. Use it unanchored, case-insensitive and
-   * dot-all.
+   * any run of characters and {@code _} one character. Hibernate sends {@code escape ''}, so there
+   * is no escape character and a backslash is quoted like everything else (ADR-0024 result
+   * addendum, finding 8). Use it unanchored, case-insensitive and dot-all.
    */
   static String likeToRegex(String keyword) {
     StringBuilder regex = new StringBuilder();
     StringBuilder literal = new StringBuilder();
-    for (int i = 0; i < keyword.length(); i++) {
-      char c = keyword.charAt(i);
-      if (c == '\\') {
-        literal.append(i + 1 < keyword.length() ? keyword.charAt(++i) : c);
-      } else if (c == '%' || c == '_') {
+    for (char c : keyword.toCharArray()) {
+      if (c == '%' || c == '_') {
         flush(regex, literal);
         regex.append(c == '%' ? ".*" : ".");
       } else {

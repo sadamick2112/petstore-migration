@@ -5,7 +5,7 @@
 > Where there is no evidence, the text says "not measured".
 >
 > **Branch `spike/mongodb` only:** §10 adds the optional MongoDB catalog spike (the brief's extra credit), from
-> `docs/evidence/mongo-spike.txt`, captured after commit `c760dbf`. Sections 1–9 describe the main migration and are
+> `docs/evidence/mongo-spike.txt`, captured after commit `c760dbf` and rerun after the review fixes on 2026-12-07. Sections 1–9 describe the main migration and are
 > unchanged.
 
 ## 1. Outcome in one paragraph
@@ -167,12 +167,14 @@ It covers the catalog only, with no order history (owner decision, ADR-0024 adde
 **Evidence** [`mongo-spike.txt`]:
 - **Proof the tests use MongoDB:** with a stub repository, 81 of 83 catalog contract tests failed before the real one
   was written.
-- **`./mvnw clean verify -Pmongo`:** 257 tests, 0 failures, 44.6 s:
+- **`./mvnw clean verify -Pmongo`** (rerun after the review fixes): 329 tests, 0 failures, 44.1 s:
   - 83 catalog contract tests;
-  - 171 cases comparing every catalog repository method on MongoDB and H2 side by side;
+  - 243 cases comparing every catalog repository method on MongoDB and H2 side by side;
   - 3 seed-loader tests.
 - **Reset per test class:** 13 test classes, 13 Flyway resets, 17 MongoDB seed loads.
-- **Default `./mvnw clean verify` on the branch:** 996 tests, coverage gate met. It still needs no Docker or MongoDB.
+- **Review fixes:** the reviewer agent found one search difference: a backslash in a keyword. Hibernate's H2 `LIKE`
+  has no escape character, and MongoDB now matches it (ADR-0024 addendum 2026-12-07).
+- **Default `./mvnw clean verify` on the branch:** 997 tests, coverage gate met. It still needs no Docker or MongoDB.
 - **Manual runs:**
   - `dev,mongo` and `dev,mongo,legacy-images` against a real `mongo:8.0`. Both loaded the seed (5 categories,
     16 products, 28 items) and rendered the catalog from MongoDB.
