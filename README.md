@@ -164,9 +164,10 @@ docker exec petstore-mongo mongosh --quiet --eval \
 docker exec petstore-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'   # true (may take a few seconds)
 ```
 
-- **Replica set:** sign-up writes the user and the customer in one MongoDB transaction (FR-39), and MongoDB allows
-  transactions only on a replica set. `--replSet rs0` with `rs.initiate` makes a single-node one. A container started
-  without `--replSet` still serves the catalog and sign-on, but sign-up and account changes fail.
+- **Replica set required:** with `mongo`, every transaction is a MongoDB transaction (sign-up, checkout, catalog
+  reads, and the check for unfinished order hand-offs at startup), and MongoDB allows transactions only on a replica
+  set. `--replSet rs0` with `rs.initiate` makes a single-node one. Against a container started without `--replSet`,
+  the app does not start: "Transaction numbers are only allowed on a replica set member or mongos".
 
 - **Localhost only:** `127.0.0.1:` keeps the port off the network. This container has no authentication.
 - **No volume, so stopping deletes the data:** the app reloads the catalog and adds any missing demo accounts every
@@ -226,15 +227,20 @@ docker stop petstore-mongo   # a clean shutdown; --rm also removes the container
 
 ### Optional: authentication
 
-The setup above is for local demos only. With a replica set, MongoDB also needs a key file (`--keyFile`) once
-authentication is on; this spike does not cover that setup. On a standalone container, which serves the catalog and
-sign-on but not sign-up:
-1. Put `MONGO_INITDB_ROOT_USERNAME` and `MONGO_INITDB_ROOT_PASSWORD` in a git-ignored `.env` file.
-2. Start the container with `docker run --env-file .env ...`.
-3. Put the credentials only in the environment variable:
-   `PETSTORE_MONGODB_URI=mongodb://<user>:<pass>@localhost:27017/petstore?authSource=admin`.
+The setup above is for local demos only. This spike does not cover authentication: on a replica set, which the app
+needs, MongoDB requires a key file (`--keyFile`) as well as user credentials once authentication is on. If you set it
+up:
+- keep `MONGO_INITDB_ROOT_USERNAME` and `MONGO_INITDB_ROOT_PASSWORD` in a git-ignored `.env` file
+  (`docker run --env-file .env ...`);
+- put the credentials only in the environment variable:
+  `PETSTORE_MONGODB_URI=mongodb://<user>:<pass>@localhost:27017/petstore?authSource=admin`.
 
 Never commit real credentials.
+
+### Not covered: `prod,mongo`
+
+Seeding runs only with `dev` (and in tests). With `prod,mongo`, nothing loads the catalog or any account, and
+`PETSTORE_DB_URL` is not used. The spike does not support that combination.
 
 ## The legacy source (`legacy/`)
 

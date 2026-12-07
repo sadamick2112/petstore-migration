@@ -386,8 +386,8 @@ All T-CT tasks follow these rules:
   - **Tests:** a `mongo`-tagged context test for 2–3; unit tests for the startup runner, the event-publication reset
     callback and the test Flyway adapter; the contract tests on `-Pmongo`. `MongoCatalogRepositoryParityTests` is
     retired (owner decision).
-  - **Status (2026-12-07):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 356 tests, 0 failures (331
-    contract tests + 25 `mongo` tests), no relational log line. Default `./mvnw clean verify`: 1029 tests, green,
+  - **Status (2026-12-07):** done on `spike/mongodb`. After the review fixes, `./mvnw clean verify -Pmongo`: 358
+    tests, 0 failures (331 contract tests + 27 `mongo` tests), no relational log line. Default `./mvnw clean verify`: 1029 tests, green,
     coverage met. Manual `dev,mongo` run: two orders across a restart, publications completed in MongoDB, no H2
     file. Result in the ADR-0024 addendum; evidence in `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-MONGO-EXT

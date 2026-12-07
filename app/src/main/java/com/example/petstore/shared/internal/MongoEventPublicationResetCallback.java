@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * A test reset ({@code afterClean}) empties the MongoDB event registry, as Flyway {@code clean}
  * dropped the H2 {@code event_publication} table (design-spec §14.1, T-MONGO-NOH2). It deletes the
- * documents rather than dropping the collection, so the registry's indexes stay.
+ * documents and leaves the empty collection in place.
  */
 @Component
 @Profile("mongo & test")

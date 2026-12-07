@@ -2061,3 +2061,26 @@ tasks.md.
   both publications completed in MongoDB; no `data/` directory.
 
 **Decisions:** recorded in the ADR-0024 addendum "an H2-free `mongo` profile" before the code.
+
+## 2026-12-07 — T-MONGO-NOH2 review fixes (branch `spike/mongodb`)
+**Why:** the reviewer agent approved with changes; the owner said to take the recommendations.
+
+**What changed:**
+- `MongoDemoDataRunner` is a `SmartInitializingSingleton` instead of an `ApplicationRunner`, so dev seeding finishes
+  before Tomcat starts. Its unit tests (this task) call `afterSingletonsInstantiated()`; red (compile) before the change.
+- New `MongoOrderEventTransactionTests` (2, `mongo`): a rolled-back checkout transaction leaves no `OrderPlaced`
+  publication; a committed one stores one that completes. It checks Modulith behaviour and passed on its first run;
+  I did not see it fail.
+- `MongoEventPublicationResetCallback`: comment no longer claims indexes.
+- Docs: the README replica-set note (the app does not start on a standalone MongoDB), the authentication section (no
+  standalone route), a "Not covered: `prod,mongo`" section; design-spec §14.1; ADR-0024 review addendum (finding 9
+  corrected, gaps 18–20); executive summary; tasks.md.
+
+**Correction:** finding 9 and the README said a standalone MongoDB still served the catalog and sign-on. After
+T-MONGO-NOH2 that was wrong; a manual run showed the app fails at startup on a standalone MongoDB.
+
+**Test evidence:**
+- `./mvnw clean verify -Pmongo`: 358 tests, 0 failures, 1 min 59 s; no relational log line; 50 resets.
+- `./mvnw clean verify`: 1029 tests, 0 failures, coverage met.
+- Manual: standalone `mongo:8.0` → startup fails in Modulith's resubmission lookup; replica set → seeds logged
+  before "Tomcat started", catalog page 200.

@@ -232,3 +232,23 @@ Run 1: db.event_publication: 1 publication, listenerId OpcHandoffListener.on(Ord
 Run 2 (restart): Added 0 missing demo customers / Added 0 missing demo users; order.do 200, order 10012
 Run 2: publications: 2, completed: 2; counter: 2
 Both runs: relational log lines (hikari|jdbc:h2|HHH0|flyway): 0; scratch directory has no data/ after both runs
+
+### T-MONGO-NOH2 review fixes (2026-12-07)
+#### ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 358, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:59 min
+Relational log lines: 0; resets: 50; contract tests in the log: 331; mongo-tagged tests: 27
+(356 + 2 MongoOrderEventTransactionTests = 358; one more Spring Boot test class, so 50 resets.)
+#### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 1029, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:05 min
+#### Manual run against a standalone mongo:8.0 (no --replSet, port 27080), dev,mongo
+Seeds logged (catalog 5/16/28, 4 customers, 4 users), then startup failed:
+  MongoDbEventPublicationRepository.findIncompletePublications <- PersistentApplicationEventMulticaster.resubmitIncompletePublications
+  "Transaction numbers are only allowed on a replica set member or mongos"
+#### Manual run against a replica set (port 27079), dev,mongo: startup order
+21: Loaded the MongoDB catalog seed / 22: Added 4 missing demo customers / 23: Added 4 missing demo users
+24: Tomcat started on port 8099 / 26: Started PetstoreApplication; category.screen?category_id=FISH 200

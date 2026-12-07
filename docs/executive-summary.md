@@ -174,14 +174,14 @@ With `mongo`, no H2, JPA or Flyway database starts. There is no order history.
 - **Proof the tests use MongoDB:**
   - catalog: 81 of 83 catalog contract tests failed with a stub repository;
   - accounts and counter: 140 of 577 tests failed with stub stores, all in `signon`, `customer` and `order`.
-- **`./mvnw clean verify -Pmongo` (no H2):** 356 tests, 0 failures, 2 min 08 s, with no Hikari, H2, Hibernate or
+- **`./mvnw clean verify -Pmongo` (no H2):** 358 tests, 0 failures, 1 min 59 s, with no Hikari, H2, Hibernate or
   Flyway log line:
   - 331 contract tests of all six slices;
-  - 25 MongoDB store, seed, transaction and wiring tests, including atomic sign-up (FR-39), order IDs not given back
-    on rollback (NFR-17), and a context with no DataSource.
+  - 27 MongoDB store, seed, transaction and wiring tests, including atomic sign-up (FR-39), order IDs not given back
+    on rollback (NFR-17), a rolled-back checkout leaving no order event (NFR-18), and a context with no DataSource.
 - **Comparison with H2:** before H2 was removed, 243 cases compared every catalog repository method on MongoDB and H2
   side by side, all equal. That test was then retired (owner decision).
-- **Reset per test class:** 49 resets through the locked Flyway extension, each clearing and reseeding MongoDB.
+- **Reset per test class:** 50 resets through the locked Flyway extension, each clearing and reseeding MongoDB.
 - **Review fixes:** the reviewer agent found one search difference: a backslash in a keyword. Hibernate's H2 `LIKE`
   has no escape character, and MongoDB now matches it (ADR-0024 addendum 2026-12-07).
 - **Default `./mvnw clean verify` on the branch:** 1029 tests, coverage gate met. It still needs no Docker or MongoDB.
@@ -193,8 +193,8 @@ With `mongo`, no H2, JPA or Flyway database starts. There is no order history.
     publications were stored and completed in MongoDB. No `data/` directory was created.
 
 **How:** the swap points were existing interfaces (`CatalogRepository`, `SignonUsers`, `OrderIdAllocator`) plus one new
-one (`CustomerStore`). MongoDB implementations are chosen by the `mongo` profile. Sign-up and checkout run in
-MongoDB transactions, which need a replica set; the event registry joins the checkout transaction. A test-only
+one (`CustomerStore`). MongoDB implementations are chosen by the `mongo` profile. Sign-up, checkout and catalog
+reads run in MongoDB transactions, so the app needs a replica set (it does not start on a standalone MongoDB); the event registry joins the checkout transaction. A test-only
 Flyway adapter lets the locked reset work with no database. The controllers,
 the REST API and the module boundaries did not change.
 

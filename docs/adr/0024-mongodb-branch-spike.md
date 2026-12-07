@@ -345,3 +345,34 @@ the evidence.
 
 **Recommendation:** unchanged. The event registry was the last table; a merge would still need the field-length
 validation (finding 10), a replica-set decision (finding 9) and a CI job with Docker.
+
+## Addendum (2026-12-07): review of the H2-free `mongo` profile (T-MONGO-NOH2)
+The reviewer agent approved with changes and found no blockers. Owner decision: take the recommendations.
+
+**Corrections**
+- **Finding 9 is corrected.** It said a standalone MongoDB "still serves the catalog and sign-on". On the H2-free
+  profile every transaction is a MongoDB transaction. A manual run against a standalone `mongo:8.0` confirmed the
+  app does not start at all: Spring Modulith's startup resubmission of unfinished publications
+  (`republish-outstanding-events-on-restart`) reads them in a transaction and fails with "Transaction numbers are
+  only allowed on a replica set member or mongos". The README, design spec and this ADR now say a replica set is
+  required.
+
+**Fixed**
+- **Seeding before the web server.** `MongoDemoDataRunner` was an `ApplicationRunner`, which runs after Tomcat
+  accepts requests. It is now a `SmartInitializingSingleton`; a manual run logged the catalog and account seeds before
+  "Tomcat started".
+- **Checkout atomicity is tested.** `MongoOrderEventTransactionTests` (`mongo`): an `OrderPlaced` published in a
+  rolled-back `transactionManager` transaction leaves no document in `event_publication`; a committed one stores one
+  document, which the hand-off completes.
+- The reset callback's comment no longer claims registry indexes.
+
+**Known gaps (accepted for the spike)**
+18. **`prod,mongo` is not supported.** Seeding runs only with `dev` and in tests, so `prod,mongo` would start with an
+    empty catalog. The README says so.
+19. **The restart re-send is only partly verified.** The standalone run shows the startup lookup reads
+    `event_publication` from MongoDB, and the manual runs show completed publications after a restart. No test
+    leaves a publication incomplete and restarts the context.
+20. **The test reset covers only collections that have a callback.** Flyway `clean` wiped the whole schema; the
+    adapter clears the catalog, account, counter and `event_publication` collections. A new collection without an
+    `afterClean` callback would keep its data between test classes. Callback order is Spring's list order, which
+    does not matter today because the collections are independent.

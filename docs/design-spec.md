@@ -800,13 +800,16 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
   `afterClean` drops the module's collections, and `shared.internal.MongoEventPublicationResetCallback` empties
   `event_publication`. `afterMigrate` reloads the catalog and inserts the missing demo users and customers from
   `db/seed/demo-accounts.yml`.
-  - On `mongo & dev`, `shared.internal.MongoDemoDataRunner` fires the `afterMigrate` callbacks at startup.
+  - On `mongo & dev`, `shared.internal.MongoDemoDataRunner` (a `SmartInitializingSingleton`) fires the
+    `afterMigrate` callbacks once all beans exist and before the web server starts, as Flyway did.
+  - `prod,mongo` has no seeding and is not supported by the spike.
   - On `test & mongo`, a test-only `Flyway` subclass (test sources, `shared.internal`) fires `afterClean` on
     `clean()` and `afterMigrate` on `migrate()`, so the locked `FlywayResetExtension` resets MongoDB unchanged.
 - `./mvnw verify -Pmongo` runs every slice's contract tests (`shared`, `catalog`, `cart`, `signon`, `customer`,
   `order`) and the `mongo`-tagged tests. The `e2e` browser journeys are not included (`skipITs`); they run only
   under `-Pe2e`, on H2. MongoDB must be a replica set (Testcontainers' is; the README shows the
-  `docker run`).
+  `docker run`). On `mongo` every transaction is a MongoDB one, including Modulith's startup lookup of unfinished
+  publications, so the app does not start on a standalone MongoDB.
 
 ## 15. Design choices
 
