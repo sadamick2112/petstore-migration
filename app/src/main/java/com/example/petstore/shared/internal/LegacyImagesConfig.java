@@ -18,8 +18,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * be redistributed.
  */
 @Configuration(proxyBeanMethods = false)
-@Profile("legacy-images & dev & !prod")
+@Profile(LegacyImagesConfig.PROFILE)
 class LegacyImagesConfig implements WebMvcConfigurer {
+
+  /**
+   * The one profile expression for the local legacy-images demo: this override and {@link
+   * LegacyImagesModelAdvice}.
+   */
+  static final String PROFILE = "legacy-images & dev & !prod";
 
   private static final Logger log = LoggerFactory.getLogger(LegacyImagesConfig.class);
 

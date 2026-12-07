@@ -483,6 +483,10 @@ As built (T-CATALOG, 2026-12-05):
   parameter works through the shared one-request override.
 - Home map: `catalog/main.html`, one inline SVG with five labeled links; the legacy sixth area (a second BIRDS region)
   is not reproduced.
+  With the local-only `legacy-images` profile (ADR-0025 addendum 2026-12-06), the template instead renders the
+  legacy image map: `images/splash.gif` with `<map name="petmap">` and its six areas (`P/docroot/main.jsp:44-70`). It
+  switches on the model attribute `legacyImages`, which `shared.internal.LegacyImagesModelAdvice` adds only under
+  `LegacyImagesConfig.PROFILE`.
 
 As built (T-CUSTOMER, 2026-12-06):
 - Card key: Base64 of 32 bytes, stored value `nonce(12) + ciphertext + tag(128 bit)` in `customer.card_number_enc` (ADR-0013
@@ -569,6 +573,9 @@ As built (T-ORDER, 2026-12-06):
   - `shared.internal.LegacyImagesConfig` (`@Profile("legacy-images & dev & !prod")`: only together with `dev`) serves `/images/**` from that
     folder first, then from `classpath:/static/images/`.
   - Startup fails if the folder does not exist, and a WARN line names the folder.
+  - `shared.internal.LegacyImagesModelAdvice` (same profile, `LegacyImagesConfig.PROFILE`) adds the model attribute
+    `legacyImages = true`, so `main.screen` renders the legacy image map instead of the SVG (ADR-0025 addendum
+    2026-12-06).
 - The card key is standard Base64 of exactly 32 bytes (AES-256); anything else, or a missing key, stops startup
   (owner decision 2026-12-06, ADR-0013 addendum). The labeled demo key is in `application-dev.yml` and
   `application-test.yml`; `prod` reads `PETSTORE_CARD_KEY` only.
@@ -784,6 +791,6 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 | DC-23 | Contract tags parity/deviation + latest slice; shrink-only pending list; failure seams; FR vs NFR rows; Playwright `e2e` | [0022](adr/0022-test-strategy.md) |
 | DC-24 | Minimal GitHub Actions + Gitleaks | [0023](adr/0023-ci-scope.md) |
 | DC-25 | MongoDB only as a catalog spike on a branch | [0024](adr/0024-mongodb-branch-spike.md) |
-| DC-26 | New same-subject GIFs at legacy paths; SVG home map | [0025](adr/0025-placeholder-images.md) |
+| DC-26 | Labeled placeholder GIFs at legacy paths; SVG home map (legacy image map only with `legacy-images`) | [0025](adr/0025-placeholder-images.md) |
 | DC-27 | Demo pre-fill behind `petstore.demo-prefill` | [0026](adr/0026-demo-credential-prefill.md) |
 | DC-28 | Context path `/petstore`; `/` → `main.screen` | [0027](adr/0027-context-root-and-landing.md) |

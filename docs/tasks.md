@@ -112,6 +112,19 @@ This file is the only place task status lives. Tick a task only when its "Done" 
   - **Tests:** `LegacyImagesOverrideTests`, `DefaultImagesTests`, `LegacyImagesConfigTests`.
   - **Depends on:** T-IMG-PLACEHOLDERS
 
+- [x] **T-IMG-MAP-LOCAL — Legacy home image map with `legacy-images`** (owner request 2026-12-06, ADR-0025 addendum)
+  - **Goal:** in the private local demo, `main.screen` shows the legacy `splash.gif` image map instead of the SVG.
+  - **Acceptance:**
+    1. With `dev,legacy-images`, `main.screen` renders `<img src=".../images/splash.gif" usemap="#petmap">` and
+       `<map name="petmap">` with the six legacy areas, hrefs and coords (`P/docroot/main.jsp:44-70`), and no SVG map. `signon_welcome.screen`,
+       which includes the same fragment, does the same.
+    2. In every other profile `main.screen` renders the SVG map unchanged; the contract suite is untouched.
+    3. One profile expression (`LegacyImagesConfig.PROFILE`) guards both the resource override and the new model advice.
+    4. No legacy image is copied or committed; `app/src/main/resources/static/images/` is unchanged.
+  - **Tests:** `LegacyImagesModelAdviceTests` (profile guards), `LegacyImageMapTests` (image map with
+    `dev,legacy-images`), `DefaultHomeMapTests` (SVG in `test`).
+  - **Depends on:** T-IMG-LOCAL, T-CATALOG
+
 - [x] **T-IMG-CHECK — Verify the committed placeholder images** (repurposed 2026-12-05, ADR-0025 addendum: the owner
   dropped the generated replacement images)
   - **Goal:** the committed images are the labeled placeholders at every legacy path; no original artwork is

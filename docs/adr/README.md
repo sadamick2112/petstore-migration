@@ -37,7 +37,7 @@ legacy) or *deviation* (an approved difference). Deviation tests carry the ADR I
 | [0022](0022-test-strategy.md) | Test strategy (addenda: FR vs NFR rows; slice tags and pending list; latest-slice tagging) |
 | [0023](0023-ci-scope.md) | CI scope (addendum: equivalence report and pending gate in CI) |
 | [0024](0024-mongodb-branch-spike.md) | MongoDB stretch goal as a branch spike |
-| [0025](0025-placeholder-images.md) | Placeholder images (amended: AI-generated images of the same subjects) |
+| [0025](0025-placeholder-images.md) | Placeholder images (amended: AI-generated images of the same subjects; legacy image map with `legacy-images`) |
 | [0026](0026-demo-credential-prefill.md) | Demo credential pre-fill only with the demo seed |
 | [0027](0027-context-root-and-landing.md) | Context root /petstore and landing page |
 

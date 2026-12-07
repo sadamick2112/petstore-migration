@@ -2,6 +2,47 @@
 <!--/*
   Home screen (FR-01, ADR-0025). One original SVG replaces the legacy image map: five labeled
   regions, each linking to category.screen?category_id=X. The shapes and colors are new artwork.
+
+  With the local-only legacy-images profile (model attribute legacyImages, ADR-0025 addendum
+  2026-12-06) the legacy image map is rendered instead (here and in signon_welcome, which includes
+  the map fragment), over images/splash.gif, which that profile
+  serves from the untracked legacy folder. The map markup (areas, hrefs, coords, image attributes)
+  comes from P/docroot/main.jsp:44-70, under this notice:
+
+  Copyright 2002 Sun Microsystems, Inc. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  - Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  - Redistribution in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  Neither the name of Sun Microsystems, Inc. or the names of
+  contributors may be used to endorse or promote products derived
+  from this software without specific prior written permission.
+
+  This software is provided "AS IS," without a warranty of any
+  kind. ALL EXPRESS OR IMPLIED CONDITIONS, REPRESENTATIONS AND
+  WARRANTIES, INCLUDING ANY IMPLIED WARRANTY OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT, ARE HEREBY
+  EXCLUDED. SUN AND ITS LICENSORS SHALL NOT BE LIABLE FOR ANY DAMAGES
+  SUFFERED BY LICENSEE AS A RESULT OF USING, MODIFYING OR
+  DISTRIBUTING THE SOFTWARE OR ITS DERIVATIVES. IN NO EVENT WILL SUN
+  OR ITS LICENSORS BE LIABLE FOR ANY LOST REVENUE, PROFIT OR DATA, OR
+  FOR DIRECT, INDIRECT, SPECIAL, CONSEQUENTIAL, INCIDENTAL OR
+  PUNITIVE DAMAGES, HOWEVER CAUSED AND REGARDLESS OF THE THEORY OF
+  LIABILITY, ARISING OUT OF THE USE OF OR INABILITY TO USE SOFTWARE,
+  EVEN IF SUN HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+  You acknowledge that Software is not designed, licensed or intended
+  for use in the design, construction, operation or maintenance of
+  any nuclear facility.
 */-->
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout :: page(~{::title}, ~{::section})}">
@@ -10,7 +51,20 @@
  </head>
  <body>
   <section>
-   <svg th:fragment="map" xmlns="http://www.w3.org/2000/svg" width="350" height="355" viewBox="0 0 350 355"
+   <th:block th:fragment="map">
+   <th:block th:if="${legacyImages}">
+    <map name="petmap">
+     <area th:href="@{/category.screen(category_id='BIRDS')}" th:alt="#{main.map.birds}" coords="72,2,280,250">
+     <area th:href="@{/category.screen(category_id='FISH')}" th:alt="#{main.map.fish}" coords="2,180,72,250">
+     <area th:href="@{/category.screen(category_id='DOGS')}" th:alt="#{main.map.dogs}" coords="60,250,130,320">
+     <area th:href="@{/category.screen(category_id='REPTILES')}" th:alt="#{main.map.reptiles}"
+           coords="140,270,210,340">
+     <area th:href="@{/category.screen(category_id='CATS')}" th:alt="#{main.map.cats}" coords="225,240,295,310">
+     <area th:href="@{/category.screen(category_id='BIRDS')}" th:alt="#{main.map.birds}" coords="280,180,350,250">
+    </map>
+    <img th:src="@{/images/splash.gif}" th:alt="#{main.map.alt}" usemap="#petmap" width="350" height="355">
+   </th:block>
+   <svg th:unless="${legacyImages}" xmlns="http://www.w3.org/2000/svg" width="350" height="355" viewBox="0 0 350 355"
         role="img" th:attr="aria-label=#{main.map.alt}">
     <title th:text="#{main.map.alt}">Pet Selection Map</title>
     <rect x="0" y="0" width="350" height="355" fill="#F3F7F7" stroke="#336666"/>
@@ -40,6 +94,7 @@
            fill="#1D3F3F" th:text="#{main.map.cats}">Cats</text>
     </a>
    </svg>
+   </th:block>
   </section>
  </body>
 </html>
