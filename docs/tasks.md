@@ -357,14 +357,15 @@ All T-CT tasks follow these rules:
     3. Sign-up is atomic on MongoDB (FR-39): when the customer insert fails, no user is left.
     4. Order IDs keep the format and start of ADR-0006 and are not given back on rollback (NFR-17).
     5. Every slice's contract tests pass on `./mvnw verify -Pmongo`, unedited, with the new collections reset per
-       test class.
+       test class. The two `e2e` browser journeys are not part of `-Pmongo`: they run only under `-Pe2e`
+       (wording clarified after the second review, 2026-12-07).
     6. The default `./mvnw verify` is unchanged in behavior and green. `main` is untouched.
     7. The README run steps use a replica set. The result, evidence and executive summary are updated.
   - **Tests:** the contract tests of all slices on `-Pmongo`; `mongo`-tagged integration tests for each new
     MongoDB class and for sign-up atomicity; unit tests (default build) for the mapping and the transaction-manager
     alias.
-  - **Status (2026-12-07):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 596 tests, 0 failures (every
-    slice's contract tests + 19 new `mongo` tests). Default `./mvnw clean verify`: 1016 tests, green, coverage met.
+  - **Status (2026-12-07):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 596 tests, 0 failures (the
+    contract tests of all six slices, without the `e2e` browser journeys, + 19 new `mongo` tests). Default `./mvnw clean verify`: 1016 tests, green, coverage met.
     Manual run against a replica set as in the README. Result in the ADR-0024 addendum; evidence in
     `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-MONGO-SPIKE

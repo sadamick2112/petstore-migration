@@ -200,3 +200,9 @@ Started PetstoreApplication in 4.783 seconds (process running for 5.182)
 Sign-up mongo-smoke1 through createuser.do + createcustomer.do: 302 -> signon_welcome.screen (the starting page); customer.do shows Smoke, ****4444
 MongoDB: signonUsers mongo-smoke1: 1; customers.familyName: Smoke; cardNumberEnc: Binary 44 bytes; plaintext card in document: false
 Sign-on j2ee/j2ee (demo values): 302; customer.do shows ABC, ****6789
+
+### Second review fixes (2026-12-07)
+- ./mvnw clean verify: Tests run: 1021, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS (coverage met)
+- ./mvnw clean verify -Pmongo: Tests run: 596, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS, 02:18 min
+- MongoOrderIdAllocatorStoredValueTests before the fix: Tests run: 5, Failures: 2, Errors: 2 (ClassCastException
+  for Integer and Double); after: 5, 0 failures

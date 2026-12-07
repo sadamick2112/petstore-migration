@@ -793,10 +793,13 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
   - On `mongo`, `shared.internal.MongoTransactionsConfig` defines a `MongoTransactionManager` under that name and the
     JPA manager as `@Primary` `transactionManager`.
   - The counter is never in a MongoDB transaction, so an ID is not given back on rollback (NFR-17).
+  - A hand-edited counter may be an Int32 or a whole double; both are read as the next value. Anything else is
+    `OrderIdAllocationException`.
 - Seed and reset: Flyway callbacks on `mongo & (dev | test)`. `afterClean` drops the module's collections.
   `afterMigrate` inserts the missing demo users and customers from `db/seed/demo-accounts.yml`.
 - `./mvnw verify -Pmongo` runs every slice's contract tests (`shared`, `catalog`, `cart`, `signon`, `customer`,
-  `order`) and the `mongo`-tagged tests. MongoDB must be a replica set (Testcontainers' is; the README shows the
+  `order`) and the `mongo`-tagged tests. The `e2e` browser journeys are not included (`skipITs`); they run only
+  under `-Pe2e`, on H2. MongoDB must be a replica set (Testcontainers' is; the README shows the
   `docker run`).
 
 ## 15. Design choices

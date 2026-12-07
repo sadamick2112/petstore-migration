@@ -1994,3 +1994,29 @@ two documents, so FR-39 does need one. The owner chose transactions once this wa
   and the card is stored encrypted.
 
 **Not done:** the event registry (owner decision). Field-length validation is recorded as finding 10, not changed.
+
+## 2026-12-07 — MongoDB spike: second review of T-MONGO-EXT (branch `spike/mongodb`)
+**Why:** the owner asked for another reviewer run. Verdict: approve with changes, no blockers. The owner chose:
+fix the counter type and the test-scope wording, document the data loss on stop, and record the concurrent sign-up
+case as a known gap.
+
+**What changed:**
+- `MongoOrderIdAllocator` reads the counter as any whole number (Int32, Int64, whole double). Anything else is
+  `OrderIdAllocationException`, not a raw `ClassCastException`. New `MongoOrderIdAllocatorStoredValueTests` (5,
+  default build), written first and seen failing (4 of 5) before the fix.
+- Wording: `-Pmongo` runs the six slices' contract tests but not the two `e2e` browser journeys (`skipITs`). Fixed in
+  `tasks.md` (acceptance 5 and status), `design-spec.md` §14.1, `executive-summary.md` §10, ADR-0024 and `README.md`.
+- `README.md`: stopping the `--rm` container deletes accounts and the counter, so order IDs restart and repeat; a
+  named volume keeps them.
+- ADR-0024: a "second review" addendum with the fixes and known gaps 13–15 (concurrent sign-up write conflict,
+  leftover H2 account data, read transactions). One reviewer finding, an H2 order-table key collision, was wrong:
+  there is no order table.
+
+**Files:** `app/src/main/java/com/example/petstore/order/internal/MongoOrderIdAllocator.java`,
+`app/src/test/java/com/example/petstore/order/internal/MongoOrderIdAllocatorStoredValueTests.java`, `README.md`,
+`docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/executive-summary.md`, `docs/tasks.md`.
+
+**Test evidence:**
+- `./mvnw clean verify`: 1021 tests (1016 + 5 new), 0 failures, coverage met.
+- `./mvnw clean verify -Pmongo`: 596 tests, 0 failures, 2 min 18 s, including `MongoOrderIdAllocatorTests` (5).
+  The new test class is untagged, so it runs in the default build, not in `-Pmongo`.

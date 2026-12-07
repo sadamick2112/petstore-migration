@@ -45,9 +45,24 @@ class MongoOrderIdAllocator implements OrderIdAllocator {
               .getCollection(COLLECTION)
               .findOneAndUpdate(
                   Filters.eq("_id", COUNTER_ID), Updates.inc(VALUE, 1L), UPSERT_RETURN_NEW);
-      return OrderIds.format(counter.getLong(VALUE));
+      return OrderIds.format(wholeNumber(counter.get(VALUE)));
     } catch (MongoException | NullPointerException e) {
       throw new OrderIdAllocationException(e);
     }
+  }
+
+  /**
+   * The counter as a long. A hand-edited counter can be an Int32 or a double (mongosh stores a
+   * plain {@code 10} as a double); a whole number of any of these types is accepted.
+   */
+  private static long wholeNumber(Object value) {
+    return switch (value) {
+      case Long l -> l;
+      case Integer i -> i;
+      case Double d when d == Math.rint(d) && Math.abs(d) < 0x1p63 -> d.longValue();
+      case null, default ->
+          throw new OrderIdAllocationException(
+              new IllegalStateException("The order-ID counter is not a whole number: " + value));
+    };
   }
 }

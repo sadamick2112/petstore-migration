@@ -160,7 +160,8 @@ Fixes with nothing observable (for example BCrypt passwords for AUD-13, AES-GCM 
   under `docs/evidence/` or from `docs/equivalence-matrix.md`.
 
 ## 10. MongoDB spike (extra credit, branch `spike/mongodb`)
-**Result:** done. **All 331 locked contract tests of every slice pass on MongoDB, unedited,** against `mongo:8.0`
+**Result:** done. **All 331 locked contract tests of the six slices pass on MongoDB, unedited** (the two `e2e` browser journeys run on
+H2 only), against `mongo:8.0`
 Testcontainers [`mongo-spike.txt`]. The spike is the optional extra credit in the brief, done after the main migration.
 On the `mongo` profile, these live in MongoDB:
 - the catalog (owner decision, ADR-0024 addendum 2026-12-06);

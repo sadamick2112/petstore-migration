@@ -148,7 +148,8 @@ distro (`sudo service docker start`).
 cd app && ./mvnw verify -Pmongo
 ```
 
-This runs the locked contract tests of every slice and the MongoDB spike tests against MongoDB. Testcontainers pulls
+This runs the locked contract tests of every slice (not the `e2e` browser journeys, which run only with `-Pe2e`)
+and the MongoDB spike tests against MongoDB. Testcontainers pulls
 `mongo:8.0` on the first run, then starts throwaway single-node replica sets (one per cached Spring test context) and
 removes them afterwards.
 
@@ -167,7 +168,11 @@ docker exec petstore-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'
   without `--replSet` still serves the catalog and sign-on, but sign-up and account changes fail.
 
 - **Localhost only:** `127.0.0.1:` keeps the port off the network. This container has no authentication.
-- **No volume needed:** the app drops and reloads the catalog every time it starts.
+- **No volume, so stopping deletes the data:** the app reloads the catalog and adds any missing demo accounts every
+  time it starts, but accounts signed up through the app and the order-ID counter are lost. The next order then
+  starts again at `10011`, so order IDs given out before are reused (NFR-17 assumes they never are). To keep them,
+  add a named volume, `-v petstore-mongo-data:/data/db`; `rs.initiate` is then needed only on the first start, and
+  `docker volume rm petstore-mongo-data` starts fresh.
 - **Use a dedicated MongoDB:** with `dev`, every start drops the `categories`, `products` and `items` collections of
   the database in `PETSTORE_MONGODB_URI` and loads the demo seed, and adds any missing demo users and customers. Point
   it only at a throwaway container like this one, never at a shared database.
@@ -213,7 +218,7 @@ This needs the legacy source in place. Everything in
 Stop the app, then:
 
 ```bash
-docker stop petstore-mongo   # --rm also removes the container
+docker stop petstore-mongo   # a clean shutdown; --rm also removes the container and its anonymous volumes
 ```
 
 ### Optional: authentication

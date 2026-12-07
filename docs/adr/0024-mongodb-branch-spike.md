@@ -208,7 +208,7 @@ MongoDB does not. No contract test covers values over these limits. The result a
 ## Addendum (2026-12-07): extension result (T-MONGO-EXT)
 **Outcome:** done. On `spike/mongodb`, with users, customers and the order-ID counter in MongoDB, `./mvnw clean
 verify -Pmongo` ran 596 tests with 0 failures in 2 min 14 s. That covers the contract tests of every slice, unedited,
-and 19 new `mongo`-tagged tests. The default `./mvnw clean verify` ran 1016 tests, coverage gate met. Evidence: the
+except the two `e2e` browser journeys, which run only under `-Pe2e`, and 19 new `mongo`-tagged tests. The default `./mvnw clean verify` ran 1016 tests, coverage gate met. Evidence: the
 T-MONGO-EXT section of `docs/evidence/mongo-spike.txt`.
 
 **What worked**
@@ -251,3 +251,35 @@ added and 13 removed. Tests: 11 new files, 748 lines.
 would now also need the field-length validation (finding 10) and a decision on running MongoDB as a replica set
 (finding 9). The Spring Modulith event registry would be the last table to move: it needs
 `spring-modulith-starter-mongodb`, which the design does not name.
+
+## Addendum (2026-12-07): second review (T-MONGO-EXT)
+The reviewer agent approved the extension with changes and found no blockers. Owner decisions: fix the counter
+type and the test-scope wording, document the data loss when the container stops, and record the concurrent
+sign-up case as a known gap.
+
+**Fixed**
+- **Counter type.** `MongoOrderIdAllocator` read the counter with `getLong`, so a counter edited by hand as an Int32
+  or a double (mongosh's default for a plain number) failed checkout with a raw `ClassCastException`. It now accepts
+  any whole number and throws `OrderIdAllocationException` for anything else
+  (`MongoOrderIdAllocatorStoredValueTests`, default build).
+- **Test-scope wording.** `-Pmongo` runs the contract tests of the six slices but not the two `e2e` browser journeys,
+  which run only under `-Pe2e` (on `main` too). The tasks entry, design spec, executive summary and README said
+  "every slice" without that exception; they now state it.
+- **Data loss on stop.** The README now says that stopping the `--rm` container deletes signed-up accounts and the
+  order-ID counter, after which order IDs restart at `10011` and repeat, and shows a named volume to keep them.
+
+**Known gaps (accepted for the spike)**
+13. **Concurrent sign-up with the same name.** Inside a MongoDB transaction, the second of two simultaneous inserts of
+    the same `_id` may fail with a transient write conflict rather than a duplicate-key error. `MongoSignonUsers`
+    maps only `DuplicateKeyException` to `DuplicateUsernameException`, so that user could get the error page instead
+    of the duplicate-account page. Not reproduced: the tests cover sequential sign-ups only. A merge would need a
+    concurrency test and a mapping or retry for the write conflict.
+14. **Leftover H2 account data.** On `mongo`, Flyway still creates the `signon_user`, `customer` and `order_id_seq`
+    objects, and `V30_1`/`V40_1` still load the demo accounts into H2. Nothing reads them. H2 itself is still needed
+    on `mongo` for the event registry and for the Flyway callbacks that seed and reset MongoDB.
+15. **Reads open a MongoDB transaction.** `DefaultCustomerService.find` is `@Transactional(readOnly = true)` on the
+    account manager, so each page for a signed-in user starts a MongoDB transaction to read the profile. Correct,
+    but more work than a plain read.
+
+The reviewer also reported that a reset counter would collide with an H2 order table. There is no such table
+(`V50_0` creates only `order_id_seq` and `event_publication`); the real effect is the repeated IDs described above.
