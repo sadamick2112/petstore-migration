@@ -40,6 +40,7 @@ legacy) or *deviation* (an approved difference). Deviation tests carry the ADR I
 | [0025](0025-placeholder-images.md) | Placeholder images (amended: AI-generated images of the same subjects; legacy image map with `legacy-images`) |
 | [0026](0026-demo-credential-prefill.md) | Demo credential pre-fill only with the demo seed |
 | [0027](0027-context-root-and-landing.md) | Context root /petstore and landing page |
+| [0028](0028-default-profile-dev.md) | Default to the `dev` profile when no profile is set |
 
 ## Audit findings → ADR
 

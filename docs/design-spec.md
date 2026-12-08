@@ -552,6 +552,7 @@ As built (T-ORDER, 2026-12-06):
 
 | Key | Default | dev | test | prod |
 |---|---|---|---|---|
+| `spring.profiles.default` | `dev` (ADR-0028) | | | |
 | `server.servlet.context-path` | `/petstore` | | | |
 | `server.servlet.session.timeout` | `15m` | | | |
 | `server.servlet.encoding.charset` / `force` | `UTF-8` / `true` | | | |
@@ -564,6 +565,10 @@ As built (T-ORDER, 2026-12-06):
 | `spring.flyway.clean-disabled` | `true` | | `false` | |
 | `spring.jpa.open-in-view` | `false` | | | |
 | `spring.modulith.events.republish-outstanding-events-on-restart` | `true` | | | |
+
+- **No profile set** (ADR-0028): `spring.profiles.default: dev`, so the app runs as `dev`.
+  `shared.internal.DemoProfileWarning` then logs one WARN line: demo catalog, demo accounts and demo card key; use
+  `--spring.profiles.active=prod` in production. Any explicit profile turns the default off.
 
 - **Local demo profile `legacy-images`** (ADR-0025 addendum; `application-legacy-images.yml`). It is not one of the
   environment profiles above; add it to `dev`: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,legacy-images`.
