@@ -26,11 +26,13 @@ From the repository root:
 
 ```bash
 cd app
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+./mvnw spring-boot:run
 ```
 
 - The app listens on **http://localhost:8080/petstore/**. For another port, add
   `-Dspring-boot.run.arguments=--server.port=9090`.
+- With no profile set, the app runs as `dev` and logs a warning saying so (ADR-0028). `-Dspring-boot.run.profiles=dev`
+  does the same without the warning.
 - The `dev` profile uses an H2 file database in `app/data/` (git-ignored) and the labeled demo data. Delete
   `app/data/` to start over.
 - Stop it with Ctrl+C.
@@ -40,13 +42,17 @@ To run the packaged jar instead:
 ```bash
 cd app
 ./mvnw package -DskipTests
-java -jar target/petstore-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
+java -jar target/petstore-0.1.0-SNAPSHOT.jar
 ```
 
+The jar also runs as `dev` when no profile is set. Its H2 file goes in `./data/` relative to the directory you start
+it from.
+
 Profiles (`docs/design-spec.md` §11):
-- `dev`: local runs;
+- `dev`: local runs, and the default when no profile is set (ADR-0028);
 - `test`: automated tests;
-- `prod`: needs `PETSTORE_DB_URL` and `PETSTORE_CARD_KEY` from the environment, never from the repository.
+- `prod`: needs `PETSTORE_DB_URL` and `PETSTORE_CARD_KEY` from the environment, never from the repository. Always set
+  it explicitly: without it, the app falls back to `dev` and its demo data.
 
 ## Demo walkthrough
 

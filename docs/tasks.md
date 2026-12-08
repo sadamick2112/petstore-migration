@@ -330,6 +330,23 @@ All T-CT tasks follow these rules:
   - **Tests:** the matrix shows no gaps and no pending slices.
   - **Depends on:** T-CI, T-README
 
+- [x] **T-DEFAULT-PROFILE — Run as `dev` when no profile is set**
+  - **Goal:** someone who starts the app with no profile gets the demo store, not a startup failure or an empty
+    catalog (ADR-0028, design-spec §11).
+  - **Acceptance:**
+    1. The decision is recorded before the code (ADR-0028).
+    2. With no profile, the app starts as `dev`: demo catalog and accounts, demo card key.
+    3. With no profile, one WARN line says the app runs with demo data and that production needs `prod`; with an
+       explicit profile there is no such line.
+    4. `prod` is unchanged: without `PETSTORE_DB_URL` and `PETSTORE_CARD_KEY` it still fails at startup.
+    5. `./mvnw verify` is green; no contract test changes.
+  - **Tests:** unit tests for the warning and for the default profile in `application.yml`; a manual run with no
+    profile and one with `prod`.
+  - **Status (2026-12-07):** done on branch `fix/default-dev-profile`. `./mvnw clean verify`: 962 tests, 0 failures,
+    coverage met. Manual runs: with no profile, the jar started as `dev` with the warning, showed the catalog and
+    signed on `j2ee`; with `prod` and no environment variables it still failed at startup.
+  - **Depends on:** T-README
+
 - [ ] **T-MONGO-SPIKE — Optional MongoDB catalog spike**
   - **Goal:** the catalog on MongoDB behind the same repositories, on its own branch with a `mongo` profile
     (ADR-0024, design-spec §14).

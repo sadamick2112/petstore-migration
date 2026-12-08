@@ -1807,3 +1807,41 @@ everywhere).
   - `main.screen` rendered the map with six areas and `/petstore/images/splash.gif`.
   - The served image was 36097 bytes, the size of the legacy file (placeholder: 3972). Byte counts only; the image was not opened.
 
+
+## 2026-12-07 — T-DEFAULT-PROFILE start: run as `dev` when no profile is set (branch `fix/default-dev-profile`)
+**Input:** the owner was concerned that someone trying the code with no profile would get no data and think it broken.
+A run with no profile failed at startup ("Could not resolve placeholder 'PETSTORE_CARD_KEY'"); with the key set it
+would start with an empty catalog, because demo data is `dev`/`test` only (ADR-0005).
+
+**Owner decisions:** default to `dev` with a startup warning; make the change on `main` through this branch, then
+merge `main` into `spike/mongodb`.
+
+**What changed (decisions only, before code):** ADR-0028 and its index row, design-spec §11, the technology guide
+Configuration row, and a new T-DEFAULT-PROFILE entry in tasks.md.
+
+**Files touched:** `docs/adr/0028-default-profile-dev.md`, `docs/adr/README.md`, `docs/design-spec.md`,
+`docs/technology-guide.md`, `docs/tasks.md`, `docs/plan-of-record.md`.
+
+## 2026-12-07 — T-DEFAULT-PROFILE done: run as `dev` when no profile is set (branch `fix/default-dev-profile`)
+**What changed:**
+- `application.yml`: `spring.profiles.default: dev` (ADR-0028).
+- New `shared.internal.DemoProfileWarning`: one WARN line at startup when the default `dev` is in use.
+- README: the Quick start runs `./mvnw spring-boot:run` and `java -jar …` with no profile; the profile list says `dev`
+  is the default and `prod` must be explicit.
+- Tests (new): `DemoProfileWarningTests` (4) and `DefaultProfileTests` (2). `DefaultProfileTests` failed first (the
+  default profile was `default`); the warning tests failed to compile before the class existed. No contract test
+  changed.
+
+**Files:** `app/src/main/resources/application.yml`,
+`app/src/main/java/com/example/petstore/shared/internal/DemoProfileWarning.java`,
+`app/src/test/java/com/example/petstore/shared/internal/DemoProfileWarningTests.java`,
+`app/src/test/java/com/example/petstore/shared/internal/DefaultProfileTests.java`, `README.md`, `docs/tasks.md`,
+`docs/plan-of-record.md`.
+
+**Test evidence:**
+- `./mvnw clean verify`: 962 tests, 0 failures, coverage met.
+- Manual, jar with no profile and no environment variables, from an empty directory: `falling back to 1 default
+  profile: "dev"`, the DemoProfileWarning WARN line, `category.screen?category_id=FISH` 200 with the fish products,
+  sign-on `j2ee` 302 to `main.screen`, and `./data/` created.
+- Manual, jar with `prod` and no environment variables: startup failed (`'url' must start with "jdbc"`), with no
+  warning and no fallback to `dev`.

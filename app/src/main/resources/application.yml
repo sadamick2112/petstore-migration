@@ -17,6 +17,10 @@ petstore:
   demo-prefill: false
 
 spring:
+  profiles:
+    # With no profile set, run as dev: the demo store, not a startup failure or an empty catalog (ADR-0028). Any
+    # explicit profile turns this off; production must set prod.
+    default: dev
   # Message bundles (design-spec §7): UTF-8, and a missing ja/zh key shows the base (en_US) text, not the
   # JVM's system-locale text.
   messages:
