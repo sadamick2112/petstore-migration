@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * The class name is Flyway's naming rule for version 40.1.
  */
 @Component
-@Profile({"dev", "test"})
+@Profile("(dev | test) & !mongo")
 class V40_1__DemoCustomers extends BaseJavaMigration {
 
   private static final String RESOURCE = "db/seed/demo-accounts.yml";

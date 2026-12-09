@@ -131,6 +131,125 @@ How it behaves:
 - **Private use only:** it is for your own machine. For anything shown to others, use the placeholders (the
   default).
 
+## MongoDB (spike branch `spike/mongodb`)
+
+On this branch only, the `mongo` profile keeps the **catalog**, the **sign-on users**, the **customer accounts** and
+the **order-ID counter** in MongoDB (collections `categories`, `products`, `items`, `signonUsers`, `customers`,
+`counters`), and the Spring Modulith event registry too (`event_publication`). With `mongo`, no H2, JPA or Flyway
+starts and no `app/data/` file is written. The cart lives in the session. The default build and
+the default run do not use MongoDB or Docker. Why, how and what was found: `docs/adr/0024-mongodb-branch-spike.md`
+(addenda of 2026-12-06 and 2026-12-07).
+
+### 0. Check that Docker is running
+
+```bash
+docker info --format '{{.ServerVersion}}'   # prints a version; an error means Docker is not running
+```
+
+Under WSL, use Docker Desktop with WSL integration turned on for your distro, or Docker Engine installed in the
+distro (`sudo service docker start`).
+
+### 1. Tests: nothing else to set up
+
+```bash
+cd app && ./mvnw verify -Pmongo
+```
+
+This runs the locked contract tests of every slice (not the `e2e` browser journeys, which run only with `-Pe2e`)
+and the MongoDB spike tests against MongoDB. Testcontainers pulls
+`mongo:8.0` on the first run, then starts throwaway single-node replica sets (one per cached Spring test context) and
+removes them afterwards.
+
+### 2. Start MongoDB for a manual run
+
+```bash
+docker pull mongo:8.0
+docker run -d --rm --name petstore-mongo -p 127.0.0.1:27017:27017 mongo:8.0 --replSet rs0
+docker exec petstore-mongo mongosh --quiet --eval \
+  'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'   # { ok: 1 }
+docker exec petstore-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'   # true (may take a few seconds)
+```
+
+- **Replica set required:** with `mongo`, every transaction is a MongoDB transaction (sign-up, checkout, catalog
+  reads, and the check for unfinished order hand-offs at startup), and MongoDB allows transactions only on a replica
+  set. `--replSet rs0` with `rs.initiate` makes a single-node one. Against a container started without `--replSet`,
+  the app does not start: "Transaction numbers are only allowed on a replica set member or mongos".
+
+- **Localhost only:** `127.0.0.1:` keeps the port off the network. This container has no authentication.
+- **No volume, so stopping deletes the data:** the app reloads the catalog and adds any missing demo accounts every
+  time it starts, but accounts signed up through the app and the order-ID counter are lost. The next order then
+  starts again at `10011`, so order IDs given out before are reused (NFR-17 assumes they never are). To keep them,
+  add a named volume, `-v petstore-mongo-data:/data/db`; `rs.initiate` is then needed only on the first start, and
+  `docker volume rm petstore-mongo-data` starts fresh.
+- **Use a dedicated MongoDB:** with `dev`, every start drops the `categories`, `products` and `items` collections of
+  the database in `PETSTORE_MONGODB_URI` and loads the demo seed, and adds any missing demo users and customers. Point
+  it only at a throwaway container like this one, never at a shared database.
+- **Port 27017 taken?** With another host port, keep `host: "localhost:27017"` in `rs.initiate` and add
+  `?directConnection=true` to the URI, e.g. `mongodb://localhost:27077/petstore?directConnection=true`.
+
+### 3a. Run the app with the placeholder images (`dev,mongo`)
+
+```bash
+cd app
+PETSTORE_MONGODB_URI=mongodb://localhost:27017/petstore \
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,mongo
+```
+
+### 3b. Run the app with the original images (`dev,mongo,legacy-images`)
+
+```bash
+cd app
+PETSTORE_MONGODB_URI=mongodb://localhost:27017/petstore \
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,mongo,legacy-images
+```
+
+This needs the legacy source in place. Everything in
+[Using the original images](#using-the-original-images-local-only) applies:
+- `PETSTORE_LEGACY_IMAGES_DIR` overrides the image folder.
+- The home page shows the `splash.gif` image map.
+- It is for private use only.
+
+### For both 3a and 3b
+
+- **Always include `dev`:** naming any profile switches off the no-profile default (ADR-0028), so `mongo` on its own
+  runs without the demo catalog and accounts. Use `dev,mongo`.
+- **Startup log:** look for `Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items` and, on the first
+  start, `Added 4 missing demo users to MongoDB` and `Added 4 missing demo customers to MongoDB`.
+- **Browse:** http://localhost:8080/petstore/main.screen. Sign on as a demo user (`j2ee` / `j2ee`, demo values) or
+  sign up: the account lives in MongoDB.
+- **Look at the data:** `docker exec -it petstore-mongo mongosh petstore --eval 'db.items.countDocuments()'`
+  prints 28; `db.signonUsers.find({}, {_id: 1})` lists the users; in `db.customers`, the card number is only the
+  encrypted `cardNumberEnc`.
+- **Accounts and order IDs survive a restart** of the app. Stopping the `--rm` container deletes them.
+- **Order hand-offs:** `db.event_publication.find()` shows each order's `OrderPlaced` publication and its
+  `completionDate`.
+- **Without the variable:** if `PETSTORE_MONGODB_URI` is unset, the app uses `mongodb://localhost:27017/petstore`.
+
+### 4. Stop
+
+Stop the app, then:
+
+```bash
+docker stop petstore-mongo   # a clean shutdown; --rm also removes the container and its anonymous volumes
+```
+
+### Optional: authentication
+
+The setup above is for local demos only. This spike does not cover authentication: on a replica set, which the app
+needs, MongoDB requires a key file (`--keyFile`) as well as user credentials once authentication is on. If you set it
+up:
+- keep `MONGO_INITDB_ROOT_USERNAME` and `MONGO_INITDB_ROOT_PASSWORD` in a git-ignored `.env` file
+  (`docker run --env-file .env ...`);
+- put the credentials only in the environment variable:
+  `PETSTORE_MONGODB_URI=mongodb://<user>:<pass>@localhost:27017/petstore?authSource=admin`.
+
+Never commit real credentials.
+
+### Not covered: `prod,mongo`
+
+Seeding runs only with `dev` (and in tests). With `prod,mongo`, nothing loads the catalog or any account, and
+`PETSTORE_DB_URL` is not used. The spike does not support that combination.
+
 ## The legacy source (`legacy/`)
 
 `legacy/` holds the original Pet Store 1.3.1_02 source. It is used as read-only evidence for the migration. It is

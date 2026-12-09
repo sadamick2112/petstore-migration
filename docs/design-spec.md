@@ -761,11 +761,60 @@ behind the same `catalog.internal` repository interfaces. Nothing changes on the
 - Search uses `$regex` with the `i` (case-insensitive) option on `details.<locale>.name`, `categoryId` and
   `details.<locale>.descn`. The keyword is regex-quoted, except that `%` maps to `.*` and `_` to `.` (FR-06, FR-07).
 - `Decimal128` ↔ `BigDecimal` converters keep the scale.
-- Seed: a loader on the spike branch reads the same seed source as `V10_1` and inserts the documents. The test reset
-  drops and reloads the collections before each class, as the Flyway reset does for H2.
-- Testcontainers MongoDB on the spike branch only.
-- Deferred: an `orderHistory` collection fed by an `OrderPlaced` listener (decided at the spike start). Customer,
-  signon, `order_id_seq` and the event registry stay relational.
+- Search follows H2 `LIKE` as Hibernate sends it (`escape ''`): there is no escape character, so `\` is literal
+  (ADR-0024 addendum 2026-12-07). No keywords match nothing. The product name comes from
+  `products` (item reads look the product up; search uses `$lookup`). An item is visible in a locale only if its
+  product has details in that locale.
+- Implementation: `MongoCatalogRepository` (`@Primary @Profile("mongo")`) implements the existing `CatalogRepository`
+  with `MongoTemplate`. MongoDB auto-configuration is excluded outside the `mongo` profile.
+- Seed: `db/mongo/catalog-seed.json` (MongoDB Extended JSON), generated once from `V10_1` by
+  `scripts/make_mongo_seed.py` and committed. A drift test in the default build compares it with the H2 tables. A
+  Flyway `afterMigrate` callback (`mongo` with `dev` or `test`) drops the collections, reloads them and creates the
+  indexes. The Flyway reset before each test class therefore resets MongoDB too.
+- Testcontainers MongoDB (`mongo:8.0`) on the spike branch only: a test-scope `ContextCustomizerFactory` adds the
+  container to contexts where `mongo` is active. `./mvnw verify -Pmongo` runs the `catalog` contract slice and the
+  `mongo`-tagged tests with `spring.profiles.include=mongo`. The default build needs no Docker.
+- No `orderHistory` collection (owner decision 2026-12-06, ADR-0024 addendum).
+
+### 14.1 Account data and the order-ID counter (T-MONGO-EXT, ADR-0024 addendum 2026-12-07)
+| Collection | Document | Replaces |
+|---|---|---|
+| `signonUsers` | `{_id: username, passwordHash}` | `signon_user` |
+| `customers` | `{_id: userId, status, familyName, givenName, email, phone, street1, street2, city, state, zip, country, cardNumberEnc: Binary, cardType, cardExpiry, preferredLanguage, favoriteCategory, myList: bool, banner: bool}` | `customer` |
+| `counters` | `{_id: "orderId", value: long}` | `order_id_seq` |
+
+- The event registry is the `event_publication` collection (`spring-modulith-starter-mongodb`; T-MONGO-NOH2,
+  ADR-0024 addendum "H2-free `mongo` profile"). On `mongo` no DataSource, JPA, Flyway or H2 starts: those
+  auto-configurations are excluded in `application-mongo.yml`, and the H2-only beans are `!mongo`.
+- Implementations, all `@Primary @Profile("mongo")`:
+  - `signon.internal.MongoSignonUsers` implements `SignonUsers`;
+  - `order.internal.MongoOrderIdAllocator` implements `OrderIdAllocator`;
+  - `customer.internal.MongoCustomerStore` implements the new `CustomerStore` (`insert`, `find`, `save`).
+    `JpaCustomerStore` is the default implementation over `CustomerRepository`.
+- `CustomerEntity` keeps the rules (`create`, `apply`, `toView`). `CustomerRecord` is its plain copy for MongoDB
+  (`toRecord`/`fromRecord`), and its `toString` hides the card number.
+- Transactions:
+  - `shared.AccountTransactions.MANAGER` = `"accountTransactionManager"`, used by `DefaultUserRegistration` and
+    `DefaultCustomerService`.
+  - It is an alias of `transactionManager` in every profile: the JPA manager outside `mongo`, and on `mongo` the
+    only manager, a `MongoTransactionManager`. Checkout and catalog reads then also run in MongoDB transactions.
+  - The counter is never in a MongoDB transaction, so an ID is not given back on rollback (NFR-17).
+  - A hand-edited counter may be an Int32 or a whole double; both are read as the next value. Anything else is
+    `OrderIdAllocationException`.
+- Seed and reset: the modules' Flyway `Callback` beans on `mongo & (dev | test)`, fired without a database.
+  `afterClean` drops the module's collections, and `shared.internal.MongoEventPublicationResetCallback` empties
+  `event_publication`. `afterMigrate` reloads the catalog and inserts the missing demo users and customers from
+  `db/seed/demo-accounts.yml`.
+  - On `mongo & dev`, `shared.internal.MongoDemoDataRunner` (a `SmartInitializingSingleton`) fires the
+    `afterMigrate` callbacks once all beans exist and before the web server starts, as Flyway did.
+  - `prod,mongo` has no seeding and is not supported by the spike.
+  - On `test & mongo`, a test-only `Flyway` subclass (test sources, `shared.internal`) fires `afterClean` on
+    `clean()` and `afterMigrate` on `migrate()`, so the locked `FlywayResetExtension` resets MongoDB unchanged.
+- `./mvnw verify -Pmongo` runs every slice's contract tests (`shared`, `catalog`, `cart`, `signon`, `customer`,
+  `order`) and the `mongo`-tagged tests. The `e2e` browser journeys are not included (`skipITs`); they run only
+  under `-Pe2e`, on H2. MongoDB must be a replica set (Testcontainers' is; the README shows the
+  `docker run`). On `mongo` every transaction is a MongoDB one, including Modulith's startup lookup of unfinished
+  publications, so the app does not start on a standalone MongoDB.
 
 ## 15. Design choices
 

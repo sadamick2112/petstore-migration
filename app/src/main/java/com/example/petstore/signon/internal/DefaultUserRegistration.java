@@ -1,5 +1,6 @@
 package com.example.petstore.signon.internal;
 
+import com.example.petstore.shared.AccountTransactions;
 import com.example.petstore.signon.UserRegistration;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +16,7 @@ class DefaultUserRegistration implements UserRegistration {
   }
 
   @Override
-  @Transactional
+  @Transactional(transactionManager = AccountTransactions.MANAGER)
   public void register(String username, String passwordHash) {
     users.insert(username, passwordHash);
   }

@@ -36,3 +36,19 @@ spring:
     events:
       # Incomplete OrderPlaced hand-offs are resubmitted when the application starts (design-spec §5, NFR-18).
       republish-outstanding-events-on-restart: true
+
+---
+# MongoDB catalog spike (branch spike/mongodb, ADR-0024 addendum 2026-12-06): outside the mongo profile the app is
+# H2-only and never opens a MongoDB client.
+spring:
+  config:
+    activate:
+      on-profile: "!mongo"
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration
+      # The MongoDB event registry and its transaction manager (T-MONGO-NOH2): mongo only.
+      - org.springframework.modulith.events.mongodb.MongoDbEventPublicationAutoConfiguration
+      - org.springframework.modulith.events.mongodb.MongoDbTransactionAutoConfiguration

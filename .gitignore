@@ -16,3 +16,5 @@ app/data/
 !scripts/testdata/*/app/target/
 # Local Python venv for script tools (Pillow; ADR-0025 addendum)
 .venv/
+# Python bytecode caches, created when the script tests run
+__pycache__/

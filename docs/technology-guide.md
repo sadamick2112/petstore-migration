@@ -49,7 +49,7 @@ how each one is used in this project, and which modern technology replaces which
 | Date/time, money, collections | `java.util.Date`; money as `double` (catalog, cart) and `float` (order total, line prices), no rounding; raw `Vector`/`Hashtable` | `java.time` with injected `Clock`, `BigDecimal` with per-currency scale, generic collections, records; currency shown with JDK locale formatting, tests assert amount + currency code | Replaces | Decided ([ADR-0017](adr/0017-money-bigdecimal-per-currency-scale.md), [ADR-0001](adr/0001-platform-and-dependency-baseline.md)) |
 | Testing | None | JUnit 5, AssertJ, Mockito, Spring Boot Test, Modulith tests; Playwright (`e2e` profile); contract tests tagged parity/deviation + slice, `contract.pending` gate | New | Decided ([ADR-0022](adr/0022-test-strategy.md)) |
 | Quality / CI | None | GitHub Actions (minimal), JaCoCo, Spotless, Gitleaks | New | Decided ([ADR-0021](adr/0021-coding-standard.md), [ADR-0023](adr/0023-ci-scope.md)); CodeQL, Dependabot, SonarCloud Out of scope (follow-up) |
-| Stretch: document database | — | MongoDB + Spring Data MongoDB, Testcontainers, on a spike branch only | Spike (catalog; order history deferred) | Optional ([ADR-0024](adr/0024-mongodb-branch-spike.md)) |
+| Stretch: document database | — | MongoDB + Spring Data MongoDB, Testcontainers, on a spike branch only | Spike on branch `spike/mongodb` (catalog, account data, order-ID counter, event registry; no order history; no H2 on the `mongo` profile) | Optional ([ADR-0024](adr/0024-mongodb-branch-spike.md)) |
 
 ---
 
@@ -287,9 +287,18 @@ how each one is used in this project, and which modern technology replaces which
 ### MongoDB and Spring Data MongoDB _(optional stretch goal: branch spike, ADR-0024)_
 - **Role:** a time-boxed spike on a separate branch, after the relational slices. The main build never depends on
   MongoDB or Docker.
-- **Used for:** the catalog (per-locale details embedded). Whether the spike also has an order-history collection
-  fed by `OrderPlaced` is deferred to the spike's start; the main app does not persist orders (AUD-32). There is no
+- **Used for:** on branch `spike/mongodb`: the catalog (per-locale details embedded), then the account data
+  (`signonUsers`, `customers`) and the order-ID counter (`counters`) (ADR-0024 addendum 2026-12-07). The Spring
+  Modulith event registry is in MongoDB too (`spring-modulith-starter-mongodb`, Modulith BOM; ADR-0024 addendum
+  "H2-free `mongo` profile"), so on `mongo` H2, JPA and Flyway do not start. No order-history collection (owner decision 2026-12-06, ADR-0024 addendum); the app does not persist orders (AUD-32). There is no
   inventory collection: petstore has no inventory (AUD-36). Module repository interfaces are the swap point.
+- **How:** `spring-boot-starter-data-mongodb` (Boot BOM) with `MongoTemplate`; auto-configuration excluded outside
+  the `mongo` profile. Tests: `spring-boot-testcontainers` + `org.testcontainers:mongodb` (image `mongo:8.0`), run
+  by `./mvnw verify -Pmongo` only. Seed: `db/mongo/catalog-seed.json`, generated from V10_1 by
+  `scripts/make_mongo_seed.py`; demo accounts from `db/seed/demo-accounts.yml`.
+- **Transactions:** on `mongo` the only manager is Spring Data MongoDB's `MongoTransactionManager`; sign-up (FR-39)
+  reaches it through the `accountTransactionManager` alias and checkout through `transactionManager`; MongoDB must be a replica
+  set (Testcontainers' is; the README `docker run` uses `--replSet rs0`). _Optional, ADR-0024 addendum 2026-12-07._
 
 ---
 

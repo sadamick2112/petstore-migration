@@ -141,6 +141,56 @@ class CustomerEntity implements Persistable<String> {
     return status;
   }
 
+  /** A plain copy of every field, for a store without JPA (design-spec §14.1). */
+  CustomerRecord toRecord() {
+    return new CustomerRecord(
+        userId,
+        status,
+        familyName,
+        givenName,
+        email,
+        phone,
+        street1,
+        street2,
+        city,
+        state,
+        zip,
+        country,
+        cardNumber,
+        cardType,
+        cardExpiry,
+        preferredLanguage,
+        favoriteCategory,
+        myList,
+        banner);
+  }
+
+  /** The customer stored as {@code record}: not new, so it can be updated. */
+  static CustomerEntity fromRecord(CustomerRecord record) {
+    CustomerEntity entity = new CustomerEntity();
+    entity.userId = record.userId();
+    entity.status = record.status();
+    entity.familyName = record.familyName();
+    entity.givenName = record.givenName();
+    entity.email = record.email();
+    entity.phone = record.phone();
+    entity.street1 = record.street1();
+    entity.street2 = record.street2();
+    entity.city = record.city();
+    entity.state = record.state();
+    entity.zip = record.zip();
+    entity.country = record.country();
+    entity.cardNumber = record.cardNumber();
+    entity.cardType = record.cardType();
+    entity.cardExpiry = record.cardExpiry();
+    entity.preferredLanguage = record.preferredLanguage();
+    entity.favoriteCategory = record.favoriteCategory();
+    entity.myList = record.myList();
+    entity.banner = record.banner();
+    entity.markNotNew();
+    return entity;
+  }
+
   /** For tests of the expiry parsing. */
   void setCardExpiryForTest(String expiry) {
     this.cardExpiry = expiry;
