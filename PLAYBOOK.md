@@ -92,7 +92,7 @@ requirement says so, so the equivalence report shows it as a deliberate, tested 
 Tasks (see `docs/tasks.md`): **T-SCAFFOLD** → **T-TOOLING** + **T-BUNDLES** (+ **T-IMG-PROMPTS** any time;
 **T-IMG-CHECK** after you add the generated images). One session per task.
 
-> Do task <ID> from `docs/tasks.md`. Follow CLAUDE.md "Working a task".
+> Do task \<ID\> from `docs/tasks.md`. Follow CLAUDE.md "Working a task".
 
 Task notes:
 - **T-TOOLING:** tests stay **locked** (its tag meta-test is a unit test outside `contract`).
@@ -116,7 +116,7 @@ touch .claude/TESTS_UNLOCKED
 ```
 
 Prompt for each T-CT task:
-> Do task <T-CT-…> from `docs/tasks.md`. Additionally:
+> Do task \<T-CT-…\> from `docs/tasks.md`. Additionally:
 > - Each test's `@DisplayName` starts with its FR ID, e.g. `[FR-03] …`; deviation tests carry their ADR as tasks.md
 >   and T-TOOLING define.
 > - Tag every test class with its slice tag and with `parity` or `deviation`.
@@ -151,7 +151,7 @@ Prompt for each T-CT task:
 ## Phase 6 — Slices  [Sonnet, one fresh session per task, Auto mode]
 Order: **T-SHARED → T-CATALOG → T-CART → T-SIGNON → T-CUSTOMER → T-ORDER**. Branch `task/<ID>` each.
 
-> Do task <ID> from `docs/tasks.md`. Follow CLAUDE.md "Working a task": remove only this slice's tag from
+> Do task \<ID\> from `docs/tasks.md`. Follow CLAUDE.md "Working a task": remove only this slice's tag from
 > `contract.pending`, run its contract tests and confirm they fail for the expected reason, then work test-first with
 > unit tests next to the code. End with the demo walkthrough in the plan-of-record entry.
 
@@ -160,10 +160,10 @@ Skim the main classes so you can explain them in the review. Tag `main` with `sl
 
 Reviewer (`.claude/agents/reviewer.md`, now on Sonnet): run it at least once on the whole change set before
 Phase 7, and on any slice that felt messy:
-> Use the reviewer subagent to review task <ID>: the commits on this branch compared with main.
+> Use the reviewer subagent to review task \<ID\>: the commits on this branch compared with main.
 
 - **REQUEST CHANGES:** paste the blocker and should-fix findings into a Sonnet session: "Fix these review findings
-  for task <ID>". Then re-check.
+  for task \<ID>". Then re-check.
 - **Questions for the human:** answer them yourself; a design change follows the change-control protocol.
 - You approve every merge. The reviewer is a second opinion, not a sign-off.
 
@@ -172,7 +172,7 @@ Near the end, also run the built-in security review on the whole change set.
 ## Phase 7 — Harden and present  [Sonnet, then Opus for the summary]
 Tasks: **T-CI → T-README → T-EVIDENCE** (→ optional **T-MONGO-SPIKE** on its own branch).
 
-> Do task <ID> from `docs/tasks.md`.
+> Do task \<ID\> from `docs/tasks.md`.
 
 - **T-CI:** you push; the green run on GitHub is the test. The Gitleaks proof uses a throwaway branch that is never
   merged. Afterward, consider branch protection on `main` (require PR + passing CI).

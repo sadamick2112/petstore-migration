@@ -21,7 +21,7 @@ This file is the only place task status lives. Tick a task only when its "Done" 
 ## Order at a glance
 `T-SCAFFOLD` → `T-TOOLING` + `T-BUNDLES` (+ `T-IMG-PROMPTS` any time) → `T-CT-BASE` → `T-CT-*` → `T-CT-APPROVE` →
 `T-SHARED` → `T-CATALOG` → `T-CART` → `T-SIGNON` → `T-CUSTOMER` → `T-ORDER` → `T-CI` → `T-README` →
-`T-EVIDENCE` → (`T-MONGO-SPIKE`)
+`T-EVIDENCE` → (`T-MONGO-SPIKE` → `T-MONGO-EXT` → `T-MONGO-NOH2`)
 
 ---
 
@@ -347,7 +347,7 @@ All T-CT tasks follow these rules:
     signed on `j2ee`; with `prod` and no environment variables it still failed at startup.
   - **Depends on:** T-README
 
-- [ ] **T-MONGO-SPIKE — Optional MongoDB catalog spike**
+- [x] **T-MONGO-SPIKE — Optional MongoDB catalog spike**
   - **Goal:** the catalog on MongoDB behind the same repositories, on its own branch with a `mongo` profile
     (ADR-0024, design-spec §14).
   - **Acceptance:**
@@ -356,4 +356,55 @@ All T-CT tasks follow these rules:
     3. The write-up (effort, findings, recommendation) is an ADR-0024 addendum.
     4. The main branch is untouched.
   - **Tests:** contract slice `catalog` with the `mongo` profile and Testcontainers.
+  - **Start decisions (2026-12-06, ADR-0024 addendum):** catalog only (no order history); branch `spike/mongodb`; no
+    fixed time limit (optional extra credit); `./mvnw verify -Pmongo` with a test-scope Testcontainers customizer and a
+    Flyway `afterMigrate` reload; JSON seed generated from V10_1.
+  - **Status (2026-12-06):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 257 tests, 0 failures (83 catalog
+    contract tests). Default `./mvnw clean verify`: 996 tests, green. Result in the ADR-0024 addendum; evidence in
+    `docs/evidence/mongo-spike.txt`.
   - **Depends on:** T-EVIDENCE
+
+- [x] **T-MONGO-EXT — Optional: account data and the order-ID counter on MongoDB (spike branch)**
+  - **Goal:** extend the spike to `signon_user`, `customer` and `order_id_seq` on the `mongo` profile (ADR-0024
+    addendum 2026-12-07, design-spec §14.1). The event registry stays on JPA/H2.
+  - **Acceptance:**
+    1. The decisions are recorded before the code (ADR-0024 addendum 2026-12-07).
+    2. On `mongo`, users, customers and the order-ID counter are read and written in MongoDB. The card number is
+       stored encrypted.
+    3. Sign-up is atomic on MongoDB (FR-39): when the customer insert fails, no user is left.
+    4. Order IDs keep the format and start of ADR-0006 and are not given back on rollback (NFR-17).
+    5. Every slice's contract tests pass on `./mvnw verify -Pmongo`, unedited, with the new collections reset per
+       test class. The two `e2e` browser journeys are not part of `-Pmongo`: they run only under `-Pe2e`
+       (wording clarified after the second review, 2026-12-07).
+    6. The default `./mvnw verify` is unchanged in behavior and green. `main` is untouched.
+    7. The README run steps use a replica set. The result, evidence and executive summary are updated.
+  - **Tests:** the contract tests of all slices on `-Pmongo`; `mongo`-tagged integration tests for each new
+    MongoDB class and for sign-up atomicity; unit tests (default build) for the mapping and the transaction-manager
+    alias.
+  - **Status (2026-12-07):** done on `spike/mongodb`. `./mvnw clean verify -Pmongo`: 596 tests, 0 failures (the
+    contract tests of all six slices, without the `e2e` browser journeys, + 19 new `mongo` tests). Default `./mvnw clean verify`: 1016 tests, green, coverage met.
+    Manual run against a replica set as in the README. Result in the ADR-0024 addendum; evidence in
+    `docs/evidence/mongo-spike.txt`.
+  - **Depends on:** T-MONGO-SPIKE
+
+- [x] **T-MONGO-NOH2 — Optional: an H2-free `mongo` profile (spike branch)**
+  - **Goal:** on `mongo`, start no DataSource, JPA, Flyway or H2, and keep the Spring Modulith event registry in
+    MongoDB (ADR-0024 addendum "H2-free `mongo` profile", design-spec §14.1).
+  - **Acceptance:**
+    1. The decisions are recorded before the code.
+    2. On `mongo`, the context has no `DataSource` and no `EntityManagerFactory`, and the event registry stores in
+       the `event_publication` collection.
+    3. `mongo` has one transaction manager, a `MongoTransactionManager`; `accountTransactionManager` resolves to it.
+    4. The contract tests of the six slices pass on `./mvnw verify -Pmongo`, unedited, with the locked
+       `FlywayResetExtension` unchanged.
+    5. A `dev,mongo` run seeds the catalog and the demo accounts, takes an order, and stores its completed
+       `OrderPlaced` publication in MongoDB, with no H2 file.
+    6. The default `./mvnw verify` is unchanged in behavior and green.
+  - **Tests:** a `mongo`-tagged context test for 2–3; unit tests for the startup runner, the event-publication reset
+    callback and the test Flyway adapter; the contract tests on `-Pmongo`. `MongoCatalogRepositoryParityTests` is
+    retired (owner decision).
+  - **Status (2026-12-07):** done on `spike/mongodb`. After the review fixes, `./mvnw clean verify -Pmongo`: 358
+    tests, 0 failures (331 contract tests + 27 `mongo` tests), no relational log line. Default `./mvnw clean verify`: 1029 tests, green,
+    coverage met. Manual `dev,mongo` run: two orders across a restart, publications completed in MongoDB, no H2
+    file. Result in the ADR-0024 addendum; evidence in `docs/evidence/mongo-spike.txt`.
+  - **Depends on:** T-MONGO-EXT

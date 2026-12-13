@@ -1808,6 +1808,283 @@ everywhere).
   - The served image was 36097 bytes, the size of the legacy file (placeholder: 3972). Byte counts only; the image was not opened.
 
 
+## 2026-12-06 — T-MONGO-SPIKE (start): decisions before the spike
+**Branch:** `spike/mongodb` (owner). `main` is not touched by the spike.
+**Input:** owner answers at the start of the spike (ADR-0024 addendum 2026-12-06):
+- order history is not included (catalog only);
+- "time-boxed" means optional extra credit, done if time allows, with no fixed limit;
+- the locked catalog contract tests run on MongoDB through `./mvnw verify -Pmongo`, with:
+  - `spring.profiles.include=mongo`;
+  - a test-scope `ContextCustomizerFactory` that adds a MongoDB Testcontainer;
+  - a Flyway `afterMigrate` reload;
+- the seed is a JSON file generated from V10_1. The owner chose it over copying from H2 or parsing the SQL at runtime.
+**Applied without a question (recorded in the addendum):**
+- Boot-BOM versions of the three dependencies;
+- image `mongo:8.0`;
+- Mongo auto-configuration excluded outside `mongo`;
+- `$lookup` for the product name, because §14's item document has none;
+- H2's default `LIKE` escape `\` mirrored in the regex;
+- a drift test for the JSON seed in the default build.
+**Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/adr/README.md`, `docs/design-spec.md` (§14),
+`docs/technology-guide.md`, `docs/requirements.md` (OOS-15), `docs/discovery/audit.md`, `docs/tasks.md`.
+
+## 2026-12-06 — T-MONGO-SPIKE: MongoDB catalog spike (branch `spike/mongodb`)
+**Input:** task T-MONGO-SPIKE, with the start decisions in the entry above (ADR-0024 addendum).
+**Applied without a question (recorded in the ADR result addendum):**
+- `PETSTORE_MONGODB_URI` with a credential-free localhost fallback in `application-mongo.yml`;
+- an INFO log line for each seed load (reset evidence);
+- the `-Pmongo` Maven profile turns off JaCoCo enforcement and Failsafe, because it runs a subset of the tests.
+
+**What changed:**
+- `MongoCatalogRepository` (`@Primary @Profile("mongo")`) implements the existing `CatalogRepository`.
+- `CatalogDocuments` (mapping, LIKE-to-regex, locale guard), `MongoCatalogSeed` (reads the JSON),
+  `MongoCatalogLoader` (drop, insert, indexes) and `MongoCatalogSeedCallback` (Flyway `afterMigrate`).
+- Mongo auto-configuration excluded on `!mongo`.
+- Test-side: `MongoTestcontainersCustomizerFactory` + `MongoTestcontainersConfiguration` via `spring.factories`.
+- The generator `scripts/make_mongo_seed.py` and the seed `db/mongo/catalog-seed.json`.
+
+**Files touched:**
+- Code: `app/pom.xml`, `app/src/main/resources/application.yml`, `application-mongo.yml` (new),
+  `app/src/main/resources/db/mongo/catalog-seed.json` (new), and in
+  `app/src/main/java/com/example/petstore/catalog/internal/` the new `CatalogDocuments.java`,
+  `MongoCatalogLoader.java`, `MongoCatalogRepository.java`, `MongoCatalogSeed.java` and `MongoCatalogSeedCallback.java`.
+- Tests (all in `catalog.internal`, all new):
+  - `CatalogDocumentsTests`, `MongoCatalogSeedTests`, `MongoCatalogSeedDriftTests`, `MongoDisabledByDefaultTests`,
+    `MongoTestcontainersCustomizerTests` and `MongoCatalogSeedCallbackTests`, which run in the default build;
+  - `MongoCatalogLoaderTests` and `MongoCatalogRepositoryParityTests`, tagged `mongo`;
+  - the test wiring: `MongoTestcontainersCustomizerFactory`, `MongoTestcontainersConfiguration` and
+    `app/src/test/resources/META-INF/spring.factories`.
+- Scripts: `scripts/make_mongo_seed.py`, `scripts/test_make_mongo_seed.py`.
+- Docs: `docs/adr/0024-mongodb-branch-spike.md` (result addendum), `docs/tasks.md`, `docs/evidence/mongo-spike.txt`.
+
+**Not touched:** `contract/**`, `legacy/`, `main`.
+
+**Evidence** (`docs/evidence/mongo-spike.txt`):
+- TDD red:
+  - the new Java unit tests failed to compile before the classes existed;
+  - the Python test failed to import before the generator existed;
+  - with a stub repository, the catalog contract tests on `-Pmongo` gave 83 run, 81 failed with
+    `UnsupportedOperationException`.
+- Green:
+  - `./mvnw clean verify -Pmongo`: exit 0, 257 tests, 0 failures (83 catalog contract + 3 loader + 171 parity), 44.6 s;
+  - 13 Flyway resets and 17 MongoDB seed loads in that log;
+  - `./mvnw clean verify` (default): exit 0, 996 tests (957 before + 39 new), coverage gate met;
+  - Python: 62 tests OK, `make_mongo_seed.py --check` exit 0.
+
+**Demo:** `dev,mongo` against a local `mongo:8.0`: started, loaded 5/16/28, and FISH `category.screen` rendered its
+products. Every other screen is unchanged and stays relational.
+
+## 2026-12-06 — README: MongoDB spike run steps (branch `spike/mongodb`)
+**Input:** owner request: add the Docker steps for `mongo:8.0` to the README on `spike/mongodb`, with a separate option
+for the original images. The owner said "local-images"; the profile is `legacy-images` (ADR-0025).
+
+**What changed:** a new README section, "MongoDB catalog (spike branch `spike/mongodb`)". It covers:
+- the Docker check;
+- `./mvnw verify -Pmongo`;
+- starting `mongo:8.0` on localhost only;
+- 3a `dev,mongo` and 3b `dev,mongo,legacy-images`;
+- checks, stop, and optional authentication through a git-ignored `.env`.
+
+Docs only.
+
+**Files touched:** `README.md`, `docs/plan-of-record.md`.
+
+**Evidence:** a 3b smoke run with the jar against `mongo:8.0` on port 27077, using a separate H2 file because a
+running dev app held `app/data/petstore.mv.db`:
+- the seed log line `5 categories, 16 products, 28 items`;
+- the `legacy-images` log line;
+- `main.screen` referenced `splash.gif`, served at 36097 bytes (the legacy file);
+- the FISH category page listed FI-FW-02 and FI-SW-01 (legacy page size 2).
+
+3a was smoke-run in T-MONGO-SPIKE.
+
+## 2026-12-06 — Executive summary and evidence: MongoDB spike (branch `spike/mongodb`)
+**Input:** owner request: record in the evidence and the executive summary that the MongoDB spike works, on
+`spike/mongodb` only.
+
+**What changed:**
+- `docs/evidence/mongo-spike.txt`: added the manual 3a and 3b runs. The lines are from the run logs and curl output.
+- `docs/executive-summary.md`:
+  - a branch note in the header;
+  - a new §10 with every number from `mongo-spike.txt`;
+  - §8: the stale "the MongoDB spike decides order history" corrected to "excluded" (ADR-0024 addendum).
+- §1–9 numbers for the main migration are unchanged.
+
+**Files touched:** `docs/executive-summary.md`, `docs/evidence/mongo-spike.txt`, `docs/plan-of-record.md`.
+
+**Not touched:** `main`. The same stale §8 line remains there, by owner choice.
+
+## 2026-12-07 — MongoDB spike: review fixes (branch `spike/mongodb`)
+**Input:** the reviewer agent approved PR #10 with changes, with no blockers. The owner approved fixes 1–4 ("First"),
+then the escape-rule fix ("Fix to match H2"), which changes unit tests from the earlier T-MONGO-SPIKE task.
+
+**What changed:**
+- `MongoCatalogRepository.search`: no keywords → no rows. Before, MongoDB rejected the empty `$or`.
+- `CatalogDocuments.likeToRegex`: a backslash is now literal. Hibernate sends `like ? escape ''`, seen with
+  `show-sql` and probed on H2 2.3.232. The old rule assumed H2's default escape `\`.
+- Tests:
+  - parity cases `[]`, `\`, `a\`, `h\`, `a\eb`, `\e` (red first: 12 errors, 9 failures);
+  - the `CatalogDocumentsTests` backslash rows rewritten to the H2 rule.
+- Docs:
+  - ADR-0024: the review-fixes addendum, and correction notes on the start decisions and finding 3;
+  - design-spec §14: the escape rule;
+  - README: a warning to use a dedicated MongoDB;
+  - evidence: a new "Review fixes" section;
+  - executive summary §10: the rerun numbers.
+
+**Files touched:** `app/src/main/java/com/example/petstore/catalog/internal/{CatalogDocuments,MongoCatalogRepository}.java`,
+`app/src/test/java/com/example/petstore/catalog/internal/{CatalogDocumentsTests,MongoCatalogRepositoryParityTests}.java`,
+`README.md`, `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/evidence/mongo-spike.txt`,
+`docs/executive-summary.md`, `docs/plan-of-record.md`.
+
+**Test evidence:**
+- `./mvnw clean verify -Pmongo`: 329 tests, 0 failures, 44.1 s, with 243 parity cases.
+- `./mvnw clean verify`: 997 tests, coverage gate met.
+
+**Not done:** the reviewer's nits, by owner choice. The data-only extension follows as its own entry.
+
+## 2026-12-07 — T-MONGO-EXT start: account data and the order-ID counter on MongoDB (branch `spike/mongodb`)
+**Input:** the owner asked to extend the spike to the other tables as collections.
+
+**Owner decisions:**
+- data only: `signon_user`, `customer` and `order_id_seq` move, and the event registry stays on JPA/H2;
+- FR-39 is kept with MongoDB transactions, which need a replica set;
+- `-Pmongo` runs the contract tests of every slice.
+
+**Correction:** while asking about scope, I described the data-only option as needing no replica set. Sign-up writes
+two documents, so FR-39 does need one. The owner chose transactions once this was explained.
+
+**What changed (decisions only, before code):**
+- the ADR-0024 addendum "extension to the account data and the order-ID counter";
+- design-spec §14.1;
+- technology guide: MongoDB entry and transactions;
+- requirements OOS-15;
+- tasks.md: a new T-MONGO-EXT entry.
+
+**Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
+`docs/requirements.md`, `docs/tasks.md`, `docs/plan-of-record.md`.
+
+## 2026-12-07 — T-MONGO-EXT done: account data and the order-ID counter on MongoDB (branch `spike/mongodb`)
+**What changed:**
+- `-Pmongo` runs every slice's contract tests. Baseline green on the old stores: 577 tests.
+- Red step: throwing stubs. 140 of 577 failed, all in `signon`, `customer` and `order`.
+- `shared`:
+  - `AccountTransactions.MANAGER`;
+  - `AccountTransactionAlias` (`!mongo`: an alias of the JPA `transactionManager`);
+  - `MongoTransactionsConfig` (`mongo`: `MongoTransactionManager` plus the JPA manager as `@Primary`).
+- `signon`: `MongoSignonUsers`, `MongoSignonSeed` and `MongoSignonSeedCallback`. `DefaultUserRegistration` uses the
+  account manager.
+- `customer`:
+  - the new `CustomerStore` interface, with `JpaCustomerStore` as the default;
+  - `CustomerRecord`, with `CustomerEntity.toRecord`/`fromRecord`;
+  - `CustomerDocuments`, `MongoCustomerStore`, `MongoCustomerSeed` and `MongoCustomerSeedCallback`;
+  - `DefaultCustomerService` uses `CustomerStore`, saves explicitly, and uses the account manager.
+- `order`: `MongoOrderIdAllocator` (driver `findOneAndUpdate`, outside Spring transactions) and
+  `MongoOrderCounterCallback`.
+- Tests:
+  - 19 default-build unit tests: record, documents, callbacks, allocator failure, alias;
+  - 19 `mongo` tests: stores, FR-39 atomicity, counter rollback and concurrency, transaction wiring.
+- README: a replica-set `docker run` + `rs.initiate`, the account data, and a note on authentication.
+- Docs: the ADR-0024 result addendum (findings 8–12), evidence, executive summary §10, and tasks.md ticked.
+
+**Test evidence:**
+- `./mvnw clean verify -Pmongo`: 596 tests, 0 failures, 2 min 14 s.
+- `./mvnw clean verify`: 1016 tests, coverage met.
+- A manual run against a replica set (port 27078, app on 8099 because 8080 was in use): sign-up and sign-on worked,
+  and the card is stored encrypted.
+
+**Not done:** the event registry (owner decision). Field-length validation is recorded as finding 10, not changed.
+
+## 2026-12-07 — MongoDB spike: second review of T-MONGO-EXT (branch `spike/mongodb`)
+**Why:** the owner asked for another reviewer run. Verdict: approve with changes, no blockers. The owner chose:
+fix the counter type and the test-scope wording, document the data loss on stop, and record the concurrent sign-up
+case as a known gap.
+
+**What changed:**
+- `MongoOrderIdAllocator` reads the counter as any whole number (Int32, Int64, whole double). Anything else is
+  `OrderIdAllocationException`, not a raw `ClassCastException`. New `MongoOrderIdAllocatorStoredValueTests` (5,
+  default build), written first and seen failing (4 of 5) before the fix.
+- Wording: `-Pmongo` runs the six slices' contract tests but not the two `e2e` browser journeys (`skipITs`). Fixed in
+  `tasks.md` (acceptance 5 and status), `design-spec.md` §14.1, `executive-summary.md` §10, ADR-0024 and `README.md`.
+- `README.md`: stopping the `--rm` container deletes accounts and the counter, so order IDs restart and repeat; a
+  named volume keeps them.
+- ADR-0024: a "second review" addendum with the fixes and known gaps 13–15 (concurrent sign-up write conflict,
+  leftover H2 account data, read transactions). One reviewer finding, an H2 order-table key collision, was wrong:
+  there is no order table.
+
+**Files:** `app/src/main/java/com/example/petstore/order/internal/MongoOrderIdAllocator.java`,
+`app/src/test/java/com/example/petstore/order/internal/MongoOrderIdAllocatorStoredValueTests.java`, `README.md`,
+`docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/executive-summary.md`, `docs/tasks.md`.
+
+**Test evidence:**
+- `./mvnw clean verify`: 1021 tests (1016 + 5 new), 0 failures, coverage met.
+- `./mvnw clean verify -Pmongo`: 596 tests, 0 failures, 2 min 18 s, including `MongoOrderIdAllocatorTests` (5).
+  The new test class is untagged, so it runs in the default build, not in `-Pmongo`.
+
+## 2026-12-07 — T-MONGO-NOH2 start: an H2-free `mongo` profile (branch `spike/mongodb`)
+**Input:** the owner said keeping H2 for the spike seemed silly and asked to remove it.
+
+**Owner decisions:** only the `mongo` profile goes H2-free (the default build stays H2); the event registry moves to
+MongoDB with `spring-modulith-starter-mongodb` (a new dependency); a test-only `Flyway` adapter keeps the locked
+`FlywayResetExtension` working; `MongoCatalogRepositoryParityTests` is retired.
+
+**What changed (decisions only, before code):** the ADR-0024 addendum "an H2-free `mongo` profile", design-spec
+§14.1, the technology guide (MongoDB entry and table row), requirements OOS-15, and a new T-MONGO-NOH2 entry in
+tasks.md.
+
+**Files touched:** `docs/adr/0024-mongodb-branch-spike.md`, `docs/design-spec.md`, `docs/technology-guide.md`,
+`docs/requirements.md`, `docs/tasks.md`, `docs/plan-of-record.md`.
+
+## 2026-12-07 — T-MONGO-NOH2 done: an H2-free `mongo` profile (branch `spike/mongodb`)
+**What changed:**
+- `pom.xml`: `spring-modulith-starter-mongodb` (Modulith BOM), approved by the owner.
+- `application-mongo.yml`: excludes the DataSource, JPA, JPA repository, Flyway, H2 console and Modulith JPA event
+  auto-configurations; Spring Data MongoDB repositories off. `application.yml` (`!mongo`): excludes the Modulith
+  MongoDB event and transaction auto-configurations.
+- `shared`: `MongoTransactionsConfig` deleted (Modulith provides the `MongoTransactionManager`); `AccountTransactionAlias`
+  now in every profile; new `MongoDemoDataRunner` (`mongo & dev`) and `MongoEventPublicationResetCallback`
+  (`mongo & test`).
+- `!mongo` on `JdbcSignonUsers`, `JpaCustomerStore`, `SequenceOrderIdAllocator`, and `(dev | test) & !mongo` on the
+  `V30_1`/`V40_1` demo migrations.
+- Tests: the test-only `MongoFlywayAdapterConfig` (a `Flyway` with no DataSource for the locked reset);
+  `MongoWithoutH2Tests` (3, `mongo`); `MongoTransactionsConfigTests` rewritten for one manager (approved);
+  `MongoDemoDataRunnerTests` (2), `MongoEventPublicationResetCallbackTests` (3), `MongoFlywayAdapterConfigTests` (3);
+  `MongoCatalogRepositoryParityTests` deleted (owner decision). No contract test touched.
+- Docs: ADR-0024 result addendum (findings 16–17), README, executive summary §10, evidence, tasks.md ticked.
+
+**Test evidence:**
+- Red: `-Pmongo` 599 tests, 4 failures (the new and rewritten assertions) before the code.
+- `./mvnw clean verify -Pmongo`: 356 tests, 0 failures, 2 min 08 s; no relational log line; 49 resets; 331 contract
+  tests.
+- `./mvnw clean verify`: 1029 tests, 0 failures, coverage met.
+- Manual `dev,mongo` run (port 27079, app on 8099): seeds loaded once; orders `10011` and `10012` across a restart;
+  both publications completed in MongoDB; no `data/` directory.
+
+**Decisions:** recorded in the ADR-0024 addendum "an H2-free `mongo` profile" before the code.
+
+## 2026-12-07 — T-MONGO-NOH2 review fixes (branch `spike/mongodb`)
+**Why:** the reviewer agent approved with changes; the owner said to take the recommendations.
+
+**What changed:**
+- `MongoDemoDataRunner` is a `SmartInitializingSingleton` instead of an `ApplicationRunner`, so dev seeding finishes
+  before Tomcat starts. Its unit tests (this task) call `afterSingletonsInstantiated()`; red (compile) before the change.
+- New `MongoOrderEventTransactionTests` (2, `mongo`): a rolled-back checkout transaction leaves no `OrderPlaced`
+  publication; a committed one stores one that completes. It checks Modulith behaviour and passed on its first run;
+  I did not see it fail.
+- `MongoEventPublicationResetCallback`: comment no longer claims indexes.
+- Docs: the README replica-set note (the app does not start on a standalone MongoDB), the authentication section (no
+  standalone route), a "Not covered: `prod,mongo`" section; design-spec §14.1; ADR-0024 review addendum (finding 9
+  corrected, gaps 18–20); executive summary; tasks.md.
+
+**Correction:** finding 9 and the README said a standalone MongoDB still served the catalog and sign-on. After
+T-MONGO-NOH2 that was wrong; a manual run showed the app fails at startup on a standalone MongoDB.
+
+**Test evidence:**
+- `./mvnw clean verify -Pmongo`: 358 tests, 0 failures, 1 min 59 s; no relational log line; 50 resets.
+- `./mvnw clean verify`: 1029 tests, 0 failures, coverage met.
+- Manual: standalone `mongo:8.0` → startup fails in Modulith's resubmission lookup; replica set → seeds logged
+  before "Tomcat started", catalog page 200.
+
 ## 2026-12-07 — T-DEFAULT-PROFILE start: run as `dev` when no profile is set (branch `fix/default-dev-profile`)
 **Input:** the owner was concerned that someone trying the code with no profile would get no data and think it broken.
 A run with no profile failed at startup ("Could not resolve placeholder 'PETSTORE_CARD_KEY'"); with the key set it
@@ -1845,3 +2122,12 @@ Configuration row, and a new T-DEFAULT-PROFILE entry in tasks.md.
   sign-on `j2ee` 302 to `main.screen`, and `./data/` created.
 - Manual, jar with `prod` and no environment variables: startup failed (`'url' must start with "jdbc"`), with no
   warning and no fallback to `dev`.
+
+## 2026-12-07 — Merge `main` (T-DEFAULT-PROFILE, PR #11) into `spike/mongodb`
+**What changed:** `main` merged into the spike branch with a merge commit (no rebase). Conflicts were in
+`docs/tasks.md` and this file only, where both branches had added entries; both sides were kept. The spike README
+now says to always include `dev`, because `mongo` on its own switches off the no-profile `dev` default (ADR-0028).
+
+**Test evidence:**
+- `./mvnw clean verify`: 1035 tests (1029 + 6 from T-DEFAULT-PROFILE), 0 failures, coverage met.
+- `./mvnw clean verify -Pmongo`: 358 tests, 0 failures (the new tests are untagged, so they run in the default build).

@@ -1,0 +1,254 @@
+# T-MONGO-SPIKE evidence (branch spike/mongodb), captured 2026-12-06 after commit c760dbf
+
+## ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.EscapingContractTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogTextContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.GeneralErrorContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.LocaleContractTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogUtf8ContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchRulesContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NoPopulateContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.BrowseContractTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NotInLocaleContractTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogApiContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogLoaderTests
+[INFO] Tests run: 171, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+[INFO] Tests run: 257, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+## Reset evidence in the same log
+Flyway resets ("Reset database (Flyway clean + migrate)"): 13
+MongoDB seed loads ("Loaded the MongoDB catalog seed"): 17
+MongoDB containers created (mongo:8.0): 3
+
+## Red step before the repository existed (stub threw UnsupportedOperationException)
+[ERROR] Tests run: 83, Failures: 81, Errors: 0, Skipped: 0
+
+## ./mvnw clean verify -Pmongo: duration
+[INFO] Total time:  44.570 s
+
+## Default build on the branch: ./mvnw clean verify (exit 0), summary lines as printed
+[INFO] Tests run: 996, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+(957 Surefire tests before the spike, per the T-IMG-MAP-LOCAL entry; 39 new unit tests that need no Docker.)
+
+## Scripts
+.venv/bin/python3 -m unittest discover -s scripts: Ran 62 tests, OK
+.venv/bin/python3 scripts/make_mongo_seed.py --check: exit 0
+
+## Manual runs against a real mongo:8.0 container (lines copied from the run logs and curl output)
+### 3a: dev,mongo, jar, container on port 27077 (T-MONGO-SPIKE)
+Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+category.screen?category_id=FISH rendered product links from MongoDB
+db.items.countDocuments(): 28
+
+### 3b: dev,mongo,legacy-images, exactly as in README.md: ./mvnw spring-boot:run, port 8080, container petstore-mongo on 27017
+Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+Profile legacy-images: serving /images/** from .../legacy/petstore1.3.1_02/src/apps/petstore/src/docroot/images
+Started PetstoreApplication in 3.89 seconds
+main.screen references splash.gif: 1
+images/splash.gif bytes: 36097 (the legacy file)
+category.screen?category_id=FISH product links: FI-FW-02 FI-SW-01 (legacy page size 2)
+db.items.countDocuments(): 28
+
+## Review fixes (2026-12-07, ADR-0024 addendum 2026-12-07): rerun after the fixes
+### H2 LIKE probe (H2 2.3.232, the clause Hibernate sends: like ? escape '')
+SQL from show-sql: lower(pde1_0.name) like ? escape '' or lower(pe1_0.catid) like ? escape '' or lower(ide1_0.descn) like ? escape ''
+x\ey LIKE ESCAPE-none %\e% -> true
+xey LIKE ESCAPE-none %\e% -> false
+xy LIKE ESCAPE-none %\e% -> false
+ah% LIKE ESCAPE-none %h\% -> false
+ah%z LIKE ESCAPE-none %h\% -> false
+ah\ LIKE ESCAPE-none %h\% -> true
+ah\z LIKE ESCAPE-none %h\% -> true
+% LIKE ESCAPE-none %\% -> false
+a%b LIKE ESCAPE-none %\% -> false
+\ LIKE ESCAPE-none %\% -> true
+aeb LIKE ESCAPE-none %a\eb% -> false
+a\eb LIKE ESCAPE-none %a\eb% -> true
+### Parity red step with the new cases, before the fix
+[ERROR] Tests run: 243, Failures: 9, Errors: 12, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+Errors: keywords [] ($or argument must be a non-empty array). Failures: keyword \e in en_US, ja_JP, zh_CN.
+### ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.EscapingContractTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogTextContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.GeneralErrorContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.LocaleContractTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogUtf8ContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchRulesContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NoPopulateContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.BrowseContractTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NotInLocaleContractTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogApiContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogLoaderTests
+[INFO] Tests run: 243, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+[INFO] Tests run: 329, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  44.079 s
+Flyway resets: 13; MongoDB seed loads: 17; mongo:8.0 containers: 3
+### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 997, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+(996 before the fixes: CatalogDocumentsTests lost 3 regex-string rows with a backslash and gained 4 match rows.)
+
+## T-MONGO-EXT (2026-12-07): account data and the order-ID counter on MongoDB
+### Baseline: -Pmongo widened to every slice, before any new MongoDB code (exit 0)
+[INFO] Tests run: 577, Failures: 0, Errors: 0, Skipped: 0
+### Red step: throwing stubs for MongoSignonUsers, MongoCustomerStore, MongoOrderIdAllocator (exit 1)
+[ERROR] Tests run: 577, Failures: 122, Errors: 18, Skipped: 0
+[ERROR] Tests run: 6, Failures: 2, Errors: 0, Skipped: 0 contract.signon.SignonUtf8ContractTest
+[ERROR] Tests run: 18, Failures: 2, Errors: 1, Skipped: 0 contract.signon.SignonFixesContractTest
+[ERROR] Tests run: 15, Failures: 6, Errors: 0, Skipped: 0 contract.signon.SignonTextContractTest
+[ERROR] Tests run: 19, Failures: 8, Errors: 2, Skipped: 0 contract.signon.SignonContractTest
+[ERROR] Tests run: 17, Failures: 17, Errors: 0, Skipped: 0 contract.customer.AccountContractTest
+[ERROR] Tests run: 5, Failures: 4, Errors: 0, Skipped: 0 contract.customer.AccountApiContractTest
+[ERROR] Tests run: 6, Failures: 6, Errors: 0, Skipped: 0 contract.customer.AccountUtf8ContractTest
+[ERROR] Tests run: 12, Failures: 12, Errors: 0, Skipped: 0 contract.customer.AccountTextContractTest
+[ERROR] Tests run: 28, Failures: 27, Errors: 0, Skipped: 0 contract.customer.AccountFixesContractTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0 contract.customer.SignUpFailureContractTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0 contract.order.OrderIdContractTest
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0 contract.order.CheckoutFailureContractTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0 contract.order.RollbackHandOffContractTest
+[ERROR] Tests run: 6, Failures: 6, Errors: 0, Skipped: 0 contract.order.CheckoutUtf8ContractTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0 contract.order.EmptyCartOrderContractTest
+[ERROR] Tests run: 5, Failures: 3, Errors: 0, Skipped: 0 contract.order.OrderApiContractTest
+[ERROR] Tests run: 6, Failures: 5, Errors: 1, Skipped: 0 contract.order.CheckoutContractTest
+[ERROR] Tests run: 9, Failures: 9, Errors: 0, Skipped: 0 contract.order.CheckoutTextContractTest
+[ERROR] Tests run: 24, Failures: 9, Errors: 14, Skipped: 0 contract.order.CheckoutRulesContractTest
+Stub exception lines in the log ("T-MONGO-EXT red step"): 575
+### ./mvnw clean verify -Pmongo with the implementations (exit 0): summary lines
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 shared.internal.MongoTransactionsConfigTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 signon.internal.MongoSignonUsersTests
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 contract.shared.LocaleReturnContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.shared.LandingContractTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 contract.shared.NotFoundContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.shared.Utf8ResponseContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.signon.SignonUtf8ContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.signon.CsrfApiContractTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 contract.signon.SignonFixesContractTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 contract.signon.SignonTextContractTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0 contract.signon.SignonContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartTextContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartApiContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartTotalContractTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartRulesContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartUtf8ContractTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartContractTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartPostOnlyContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 contract.cart.CartLookupFailureContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.EscapingContractTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogTextContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.GeneralErrorContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.LocaleContractTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogUtf8ContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchRulesContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NoPopulateContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.BrowseContractTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.NotInLocaleContractTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.SearchContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.catalog.CatalogApiContractTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0 contract.customer.AccountContractTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 contract.customer.AccountApiContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.customer.AccountUtf8ContractTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0 contract.customer.AccountTextContractTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0 contract.customer.AccountFixesContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 contract.customer.SignUpFailureContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 contract.order.OrderIdContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 contract.order.CheckoutFailureContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 contract.order.RollbackHandOffContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.order.CheckoutUtf8ContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 contract.order.EmptyCartOrderContractTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 contract.order.OrderApiContractTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 contract.order.CheckoutContractTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 contract.order.CheckoutTextContractTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0 contract.order.CheckoutRulesContractTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogLoaderTests
+[INFO] Tests run: 243, Failures: 0, Errors: 0, Skipped: 0 catalog.internal.MongoCatalogRepositoryParityTests
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 customer.internal.MongoCustomerStoreTests
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 order.internal.MongoOrderIdAllocatorTests
+[INFO] Tests run: 596, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:14 min
+### Reset evidence in the same log
+Reset database (Flyway clean + migrate): 49
+Cleared the MongoDB sign-on users: 50
+Cleared the MongoDB customers: 50
+Added 4 missing demo users: 56
+Added 4 missing demo customers: 56
+Loaded the MongoDB catalog seed: 56
+Creating container for image: mongo:8.0: 6
+(Clears = 49 resets + 1 explicit clear in each store test. Demo loads = 6 context starts + 49 resets + 1 reload after that clear.)
+### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 1016, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+(997 before + 19 new default-build unit tests.)
+### Manual run: README steps 2-3a against a replica set (container on port 27078, ?directConnection=true, app on 8099, scratch H2 file)
+rs.initiate: { ok: 1 }; db.hello().isWritablePrimary: true
+Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+Added 4 missing demo customers to MongoDB
+Added 4 missing demo users to MongoDB
+Port 8080 in use by another process: app restarted on 8099 against the same MongoDB:
+Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+Added 0 missing demo customers to MongoDB
+Added 0 missing demo users to MongoDB
+Started PetstoreApplication in 4.783 seconds (process running for 5.182)
+Sign-up mongo-smoke1 through createuser.do + createcustomer.do: 302 -> signon_welcome.screen (the starting page); customer.do shows Smoke, ****4444
+MongoDB: signonUsers mongo-smoke1: 1; customers.familyName: Smoke; cardNumberEnc: Binary 44 bytes; plaintext card in document: false
+Sign-on j2ee/j2ee (demo values): 302; customer.do shows ABC, ****6789
+
+### Second review fixes (2026-12-07)
+- ./mvnw clean verify: Tests run: 1021, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS (coverage met)
+- ./mvnw clean verify -Pmongo: Tests run: 596, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS, 02:18 min
+- MongoOrderIdAllocatorStoredValueTests before the fix: Tests run: 5, Failures: 2, Errors: 2 (ClassCastException
+  for Integer and Double); after: 5, 0 failures
+
+## T-MONGO-NOH2: an H2-free mongo profile (2026-12-07)
+### Red step: MongoWithoutH2Tests + MongoTransactionsConfigTests rewritten, before the code
+[ERROR] Tests run: 599, Failures: 4, Errors: 0, Skipped: 0 (the 4 new/rewritten assertions)
+### ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 356, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:08 min
+Relational log lines (HikariPool|jdbc:h2|HHH0|Flyway Community|Successfully applied): 0
+Resets ('Reset database (Flyway clean + migrate)'): 49
+Contract tests (surefire TEST-com.example.petstore.contract.*.xml): 331
+(596 before - 243 retired MongoCatalogRepositoryParityTests + 3 MongoWithoutH2Tests = 356.)
+### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 1029, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:05 min
+(1021 before + 8 new default-build unit tests.)
+### Manual run: dev,mongo from an empty scratch directory (container on port 27079 with --replSet rs0, app on 8099)
+Run 1: Loaded the MongoDB catalog seed: 5 categories, 16 products, 28 items
+Run 1: Added 4 missing demo customers to MongoDB / Added 4 missing demo users to MongoDB
+Run 1: sign-on j2ee 302, cart.do purchase EST-1 302, order.do 200 "Thank you for shopping with the Java Pet Store Demo." order 10011
+Run 1: db.event_publication: 1 publication, listenerId OpcHandoffListener.on(OrderPlaced), completionDate set; counters.value Long(1)
+Run 2 (restart): Added 0 missing demo customers / Added 0 missing demo users; order.do 200, order 10012
+Run 2: publications: 2, completed: 2; counter: 2
+Both runs: relational log lines (hikari|jdbc:h2|HHH0|flyway): 0; scratch directory has no data/ after both runs
+
+### T-MONGO-NOH2 review fixes (2026-12-07)
+#### ./mvnw clean verify -Pmongo (exit 0): summary lines
+[INFO] Tests run: 358, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:59 min
+Relational log lines: 0; resets: 50; contract tests in the log: 331; mongo-tagged tests: 27
+(356 + 2 MongoOrderEventTransactionTests = 358; one more Spring Boot test class, so 50 resets.)
+#### ./mvnw clean verify (default, exit 0): summary lines
+[INFO] Tests run: 1029, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:05 min
+#### Manual run against a standalone mongo:8.0 (no --replSet, port 27080), dev,mongo
+Seeds logged (catalog 5/16/28, 4 customers, 4 users), then startup failed:
+  MongoDbEventPublicationRepository.findIncompletePublications <- PersistentApplicationEventMulticaster.resubmitIncompletePublications
+  "Transaction numbers are only allowed on a replica set member or mongos"
+#### Manual run against a replica set (port 27079), dev,mongo: startup order
+21: Loaded the MongoDB catalog seed / 22: Added 4 missing demo customers / 23: Added 4 missing demo users
+24: Tomcat started on port 8099 / 26: Started PetstoreApplication; category.screen?category_id=FISH 200

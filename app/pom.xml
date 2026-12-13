@@ -36,6 +36,12 @@
 
     <!-- JaCoCo gate (80% line / 70% branch, ADR-0022). Enforcement is on since T-SHARED. -->
     <jacoco.haltOnFailure>true</jacoco.haltOnFailure>
+
+    <!--
+      MongoDB spike (branch spike/mongodb, ADR-0024 addendum 2026-12-06): tests tagged "mongo" need Docker and run only
+      with -Pmongo. The default build stays H2-only.
+    -->
+    <spike.excludedGroups>mongo</spike.excludedGroups>
   </properties>
 
   <dependencyManagement>
@@ -88,6 +94,16 @@
       <artifactId>h2</artifactId>
       <scope>runtime</scope>
     </dependency>
+    <!-- MongoDB catalog spike, branch spike/mongodb only (ADR-0024 addendum 2026-12-06). Versions from the Boot BOM. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-mongodb</artifactId>
+    </dependency>
+    <!-- Event registry in MongoDB on the mongo profile (T-MONGO-NOH2, ADR-0024 addendum). Version from the Modulith BOM. -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-mongodb</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -102,6 +118,17 @@
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- MongoDB catalog spike, branch spike/mongodb only (ADR-0024 addendum 2026-12-06). Versions from the Boot BOM. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-testcontainers</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>mongodb</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -142,7 +169,7 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <excludedGroups>${contract.pending}</excludedGroups>
+          <excludedGroups>${spike.excludedGroups},${contract.pending}</excludedGroups>
           <!-- Display names in the JUnit XML, so equivalence_matrix.py reads [FR-nn][ADR-nnnn] (ADR-0022 addendum). -->
           <statelessTestsetReporter
               implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
@@ -159,7 +186,7 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
         <configuration>
-          <excludedGroups>${contract.pending}</excludedGroups>
+          <excludedGroups>${spike.excludedGroups},${contract.pending}</excludedGroups>
           <!-- Display names in the JUnit XML, so equivalence_matrix.py reads [FR-nn][ADR-nnnn] (ADR-0022 addendum). -->
           <statelessTestsetReporter
               implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
@@ -252,6 +279,34 @@
   </build>
 
   <profiles>
+    <!--
+      MongoDB spike (branch spike/mongodb, ADR-0024 addenda): ./mvnw verify -Pmongo runs the locked contract tests of
+      every slice (not the e2e journeys) and the "mongo"-tagged spike tests with the mongo Spring profile included,
+      against a MongoDB Testcontainer (needs Docker), with no relational database (T-MONGO-NOH2). Only a subset of the
+      tests runs, so the coverage gate applies to the default build only.
+    -->
+    <profile>
+      <id>mongo</id>
+      <properties>
+        <jacoco.haltOnFailure>false</jacoco.haltOnFailure>
+        <skipITs>true</skipITs>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <groups>shared,catalog,cart,signon,customer,order,mongo</groups>
+              <excludedGroups>${contract.pending}</excludedGroups>
+              <systemPropertyVariables>
+                <spring.profiles.include>mongo</spring.profiles.include>
+              </systemPropertyVariables>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
     <!-- Browser journeys (ADR-0022): ./mvnw verify -Pe2e runs package contract.e2e with Failsafe. -->
     <profile>
       <id>e2e</id>

@@ -2,12 +2,14 @@ package com.example.petstore.signon.internal;
 
 import com.example.petstore.signon.DuplicateUsernameException;
 import java.util.Optional;
+import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /** {@link SignonUsers} over JDBC; it joins the caller's transaction (design-spec §3, FR-41). */
 @Repository
+@Profile("!mongo")
 class JdbcSignonUsers implements SignonUsers {
 
   private final JdbcClient jdbc;

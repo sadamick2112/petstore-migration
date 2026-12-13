@@ -3,6 +3,10 @@
 > Filled in for T-EVIDENCE on 2026-12-06 from the generated reports under `docs/evidence/` and
 > `docs/equivalence-matrix.md`, at commit `39922c6` (branch `task/T-EVIDENCE`). Each number names its source in brackets.
 > Where there is no evidence, the text says "not measured".
+>
+> **Branch `spike/mongodb` only:** §10 adds the optional MongoDB spike (the brief's extra credit), from
+> `docs/evidence/mongo-spike.txt`, captured after commit `c760dbf`, rerun after the review fixes and extended for T-MONGO-EXT on 2026-12-07. Sections 1–9 describe the main migration and are
+> unchanged.
 
 ## 1. Outcome in one paragraph
 The petstore application of Java Pet Store 1.3.1_02 (J2EE 1.3, EJB 2.x, JSP/WAF, JMS, Ant) is migrated to Java 21,
@@ -140,7 +144,7 @@ Fixes with nothing observable (for example BCrypt passwords for AUD-13, AES-GCM 
 | NFRs the legacy app lacks: metrics, tracing, scalability, accessibility, performance targets (OOS-13) | Production readiness | Customer follow-up |
 | Lockout and rate limiting (OOS-1); TLS at a proxy (OOS-2); card-key rotation (OOS-10) | Security hardening beyond legacy | Decide per deployment |
 | Untranslated ja/zh strings (OOS-12) | They fall back to English | Native-speaker review |
-| Orders are not persisted (OOS-7) and the XML goes to an in-memory outbox (OOS-6) | No order history; no real fulfilment | A real broker and OPC consumer; the MongoDB spike decides order history (ADR-0024) |
+| Orders are not persisted (OOS-7) and the XML goes to an in-memory outbox (OOS-6) | No order history; no real fulfilment | A real broker and OPC consumer. The MongoDB spike excluded order history (ADR-0024 addendum 2026-12-06) |
 
 ## 9. How AI was used, and how its output was controlled
 - **Models per phase (as planned in `PLAYBOOK.md`):** Opus for discovery, interview and design (Phases 1–3) and this summary;
@@ -154,3 +158,50 @@ Fixes with nothing observable (for example BCrypt passwords for AUD-13, AES-GCM 
   record before work continues. Two such stops happened in this task (the contract-diff wording and where evidence lives).
 - **Traceability:** 27 ADRs and 46 dated `plan-of-record.md` entries [`doc-counts.txt`]; every number here is from a generated file
   under `docs/evidence/` or from `docs/equivalence-matrix.md`.
+
+## 10. MongoDB spike (extra credit, branch `spike/mongodb`)
+**Result:** done. **All 331 locked contract tests of the six slices pass on MongoDB, unedited** (the two `e2e` browser journeys run on
+H2 only), against `mongo:8.0`
+Testcontainers [`mongo-spike.txt`]. The spike is the optional extra credit in the brief, done after the main migration.
+On the `mongo` profile, these live in MongoDB:
+- the catalog (owner decision, ADR-0024 addendum 2026-12-06);
+- the sign-on users, the customer accounts and the order-ID counter (owner decision, ADR-0024 addendum 2026-12-07);
+- the Spring Modulith event registry (owner decision, ADR-0024 addendum "H2-free `mongo` profile").
+
+With `mongo`, no H2, JPA or Flyway database starts. There is no order history.
+
+**Evidence** [`mongo-spike.txt`]:
+- **Proof the tests use MongoDB:**
+  - catalog: 81 of 83 catalog contract tests failed with a stub repository;
+  - accounts and counter: 140 of 577 tests failed with stub stores, all in `signon`, `customer` and `order`.
+- **`./mvnw clean verify -Pmongo` (no H2):** 358 tests, 0 failures, 1 min 59 s, with no Hikari, H2, Hibernate or
+  Flyway log line:
+  - 331 contract tests of all six slices;
+  - 27 MongoDB store, seed, transaction and wiring tests, including atomic sign-up (FR-39), order IDs not given back
+    on rollback (NFR-17), a rolled-back checkout leaving no order event (NFR-18), and a context with no DataSource.
+- **Comparison with H2:** before H2 was removed, 243 cases compared every catalog repository method on MongoDB and H2
+  side by side, all equal. That test was then retired (owner decision).
+- **Reset per test class:** 50 resets through the locked Flyway extension, each clearing and reseeding MongoDB.
+- **Review fixes:** the reviewer agent found one search difference: a backslash in a keyword. Hibernate's H2 `LIKE`
+  has no escape character, and MongoDB now matches it (ADR-0024 addendum 2026-12-07).
+- **Default `./mvnw clean verify` on the branch:** 1029 tests, coverage gate met. It still needs no Docker or MongoDB.
+- **Manual runs:**
+  - `dev,mongo` and `dev,mongo,legacy-images` against a real `mongo:8.0` rendered the catalog from MongoDB.
+  - Against a single-node replica set, a sign-up through the real forms stored the user and the customer in
+    MongoDB, with the card number encrypted, and the demo user signed on.
+  - With no H2, two checkouts across a restart got order IDs `10011` and `10012`, and both `OrderPlaced`
+    publications were stored and completed in MongoDB. No `data/` directory was created.
+
+**How:** the swap points were existing interfaces (`CatalogRepository`, `SignonUsers`, `OrderIdAllocator`) plus one new
+one (`CustomerStore`). MongoDB implementations are chosen by the `mongo` profile. Sign-up, checkout and catalog
+reads run in MongoDB transactions, so the app needs a replica set (it does not start on a standalone MongoDB); the event registry joins the checkout transaction. A test-only
+Flyway adapter lets the locked reset work with no database. The controllers,
+the REST API and the module boundaries did not change.
+
+**Recommendation** (ADR-0024 result addenda): keep `main` relational and keep this as a separate branch. Merging it
+would first need:
+- persistence-neutral repository interfaces;
+- validation for the field lengths H2 enforces;
+- a decision on running MongoDB as a replica set;
+- a CI job with Docker;
+- a new ADR.
